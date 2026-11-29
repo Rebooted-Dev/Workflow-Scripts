@@ -5,6 +5,8 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-29 | fixed | Validator silent passes in check-plan and check-learnings | fixed/2026-11-29-fixed-validator-silent-pass-defects.md | Criteria heading case; Date whitespace vs legacy cutoff |
+| 2026-11-29 | changed | Learnings rules and plan tick normalization per revamp v2 S1.3 | changed/2026-11-29-changed-learnings-rules-and-plan-fix-flag.md | Free-text Source, date-gated Notes, conf categories, check-plan --fix |
 | 2026-11-29 | added | wf CLI bookkeeping verbs (init, log, trouble, learn) | added/2026-11-29-added-wf-cli-bookkeeping-verbs.md | Stdlib-only; locked, hash-compared index writes; 19-test selftest incl. concurrency |
 | 2026-11-29 | fixed | Codex canary mixed command | fixed/2026-11-29-fixed-codex-canary-mixed-command.md | Avoid false failure |
 | 2026-11-29 | added | Codex deployment behavioral canary | added/2026-11-29-added-codex-deployment-canary.md | Isolated less-directed guide-read check and stub selftest |

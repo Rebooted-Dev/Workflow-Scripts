@@ -4,9 +4,13 @@
 # Checks: README.md and index.md exist; the index has one header row; rows are
 # newest first; each row's category is valid and matches its folder; each row's
 # file exists; each entry has exactly one row and matching Status and Category
-# fields; required sections exist; file names follow the pattern; ACTIVE rows
-# carry rule text; each entry names a Source (developer message, command, file,
-# or unverified); each ACTIVE entry has a verified Source and an Approved date.
+# fields; required sections exist (## Notes is optional for entries dated
+# before the legacy cutoff); file names follow the pattern; ACTIVE rows carry
+# rule text; each entry names a non-empty Source (free text; the old
+# developer-message/command/file/unverified prefix requirement is gone); each
+# ACTIVE entry has a Source that is not 'unverified' and an Approved date.
+# Categories and the cutoff come from <metadata-root>/wf.conf when present
+# (keys: learnings_categories, legacy_notes_cutoff), else the shared defaults.
 #
 # Usage:
 #   check-learnings.sh [DIR]     # DIR defaults to 00-project/learnings
@@ -15,8 +19,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DIR="${1:-$ROOT_DIR/00-project/learnings}"
 CATEGORIES='workflow code tooling facts communication'
-SOURCE_RE='^(developer message|command|file|unverified)([: ]|$)'
+LEGACY_NOTES_BEFORE='2026-11-29'
 APPROVED_RE='^\*\*Approved:\*\* [0-9]{4}-[0-9]{2}-[0-9]{2}'
+if [ -f "$(dirname "$DIR")/wf.conf" ]; then
+  conf_cats="$(sed -n 's/^learnings_categories=//p' "$(dirname "$DIR")/wf.conf" | head -1)"
+  conf_cutoff="$(sed -n 's/^legacy_notes_cutoff=//p' "$(dirname "$DIR")/wf.conf" | head -1)"
+  [ -n "$conf_cats" ] && CATEGORIES="$conf_cats"
+  [ -n "$conf_cutoff" ] && LEGACY_NOTES_BEFORE="$conf_cutoff"
+fi
 
 errors=0
 fail() { errors=$((errors + 1)); echo "check-learnings: $DIR: $*" >&2; }
@@ -57,15 +67,21 @@ while IFS='|' read -r _ date cat title file status _; do
   entry_cat=$(sed -n 's/^\*\*Category:\*\* //p' "$DIR/$file" | head -1)
   [ "$entry_cat" = "$cat" ] || fail "$file: index says '$cat', entry says '$entry_cat'"
   entry_source=$(sed -n 's/^\*\*Source:\*\* //p' "$DIR/$file" | head -1)
-  [[ "$entry_source" =~ $SOURCE_RE ]] \
-    || fail "$file: Source must start with developer message, command, file, or unverified"
+  [[ -n "$entry_source" ]] \
+    || fail "$file: Source must be non-empty: cite a developer message, a command, a file, or 'unverified'"
   if [ "$st" = ACTIVE ]; then
     [[ "$entry_source" == unverified* ]] && fail "$file: ACTIVE needs a verified Source, not unverified"
     grep -qE "$APPROVED_RE" "$DIR/$file" || fail "$file: ACTIVE needs an **Approved:** <yyyy-mm-dd> line"
   fi
-  for h in Situation "Pattern to avoid" "Better approach" Verification Notes; do
+  for h in Situation "Pattern to avoid" "Better approach" Verification; do
     grep -q "^## $h\$" "$DIR/$file" || fail "$file: missing section '## $h'"
   done
+  entry_date="$(sed -n 's/^\*\*Date:\*\* //p' "$DIR/$file" | head -1 | tr -d '[:space:]')"
+  if [[ "$entry_date" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$entry_date" < "$LEGACY_NOTES_BEFORE" ]]; then
+    : # D-2 legacy leniency: ## Notes is optional for entries dated before the cutoff.
+  else
+    grep -q "^## Notes\$" "$DIR/$file" || fail "$file: missing section '## Notes' (optional only for entries dated before $LEGACY_NOTES_BEFORE)"
+  fi
   base=$(basename "$file")
   [[ "$base" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-$cat-[a-z0-9-]+\.md$ ]] \
     || fail "$base: name must be <yyyy-mm-dd>-$cat-<short-title>.md"

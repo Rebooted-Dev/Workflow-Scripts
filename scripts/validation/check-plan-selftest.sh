@@ -69,6 +69,27 @@ expect pass state-child-inherits-parent-open.md "OK (T1, state)" --state
 expect fail state-invalid-open-reason.md "Open: reason must start with" --state
 expect fail t1-pass.md "unticked task has no Open: reason" --state
 
+# Case-insensitive criteria headings: a lowercase '## Success criteria'
+# section is tracked by --state exactly like the canonical casing.
+expect pass criteria-lowercase.md "OK (T1)"
+expect fail criteria-lowercase.md "unticked criterion has no Open: reason" --state
+
+# --fix demotes non-canonical ticks to [ ] plus an Open: pending reason and
+# never writes the canonical verified tick [✅].
+fix_tmp_plan="$(mktemp)"
+cp "$FIXTURES/noncanonical-x-tick.md" "$fix_tmp_plan"
+set +e
+fix_out="$(bash "$CHECK" --fix "$fix_tmp_plan" 2>&1)"; fix_code=$?
+set -e
+[ "$fix_code" -eq 0 ] || { echo "FAIL: --fix should pass: $fix_out" >&2; exit 1; }
+printf '%s\n' "$fix_out" | grep -Fq "normalized 1 non-canonical tick" || { echo "FAIL: --fix count missing: $fix_out" >&2; exit 1; }
+grep -Fq '1. [ ]' "$fix_tmp_plan" || { echo "FAIL: --fix left no [ ] box" >&2; exit 1; }
+grep -Fq 'Open: pending' "$fix_tmp_plan" || { echo "FAIL: --fix added no Open: reason" >&2; exit 1; }
+if grep -Fq '[✅]' "$fix_tmp_plan"; then echo "FAIL: --fix wrote a [✅] tick" >&2; exit 1; fi
+if grep -Fq '[x]' "$fix_tmp_plan"; then echo "FAIL: --fix left an [x] tick" >&2; exit 1; fi
+bash "$CHECK" --state "$fix_tmp_plan" >/dev/null 2>&1 || { echo "FAIL: fixed plan should pass --state" >&2; exit 1; }
+rm -f "$fix_tmp_plan"
+
 # Usage errors exit 2.
 set +e
 bash "$CHECK" --bogus "$FIXTURES/t1-pass.md" >/dev/null 2>&1

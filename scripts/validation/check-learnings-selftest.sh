@@ -8,16 +8,16 @@ temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
 base="$temp_dir/learnings"
 
-entry() { # entry <file> <status> <category>
-  local approved=""
+entry() { # entry <file> <status> <category> [date]
+  local approved="" d="${4:-2026-10-13}"
   [ "$2" = ACTIVE ] && approved="**Approved:** 2026-10-13"
   cat > "$1" <<E
 # Lesson
 
-**Date:** 2026-10-13
+**Date:** $d
 **Category:** $3
 **Status:** $2
-**Source:** file: selftest fixture
+**Source:** selftest fixture, written directly by the test
 $approved
 
 ---
@@ -60,8 +60,12 @@ run() { # run <expect pass|fail> <description> [output pattern]
   if [ "$1" = pass ] && [ "$code" -ne 0 ]; then echo "FAIL: $2 should pass: $out" >&2; exit 1; fi
   if [ "$1" = fail ] && [ "$code" -eq 0 ]; then echo "FAIL: $2 should fail" >&2; exit 1; fi
   if [ "$1" = fail ] && ! printf '%s' "$out" | grep -q -- "$3"; then
-    echo "FAIL: $2 output lacks '$3': $out" >&2; exit 1
-  fi
+    echo "FAIL: $2 output lacks '$3': $out" >&2; exit 1; fi
+}
+
+insert_top_row() { # insert_top_row <row text>  (above the first data row, line 5)
+  awk -v row="$1" 'NR==5{print row} {print}' "$base/index.md" > "$base/index.md.tmp" \
+    && mv "$base/index.md.tmp" "$base/index.md"
 }
 
 make_base; run pass "valid tree"
@@ -82,7 +86,12 @@ make_base; sed -i.bak 's/| workflow | Older lesson/| code | Older lesson/' "$bas
 run fail "row category differs from folder" "but file is in"
 
 make_base; sed -i.bak '/^## Notes$/d' "$base/workflow/2026-10-12-workflow-older-lesson.md"; rm -f "$base/workflow/2026-10-12-workflow-older-lesson.md.bak"
-run fail "missing required section" "missing section '## Notes'"
+run pass "legacy entry (pre-cutoff) without Notes is tolerated"
+
+make_base; entry "$base/workflow/2026-11-30-workflow-new-lesson.md" NOTED workflow 2026-11-30
+insert_top_row "| 2026-11-30 | workflow | New lesson | workflow/2026-11-30-workflow-new-lesson.md | NOTED; x |"
+sed -i.bak '/^## Notes$/d' "$base/workflow/2026-11-30-workflow-new-lesson.md"; rm -f "$base/workflow/2026-11-30-workflow-new-lesson.md.bak"
+run fail "post-cutoff entry without Notes" "missing section '## Notes'"
 
 make_base; sed -i.bak 's/ACTIVE; keep the rule short/ACTIVE;/' "$base/index.md"; rm -f "$base/index.md.bak"
 run fail "ACTIVE row without rule text" "no rule text"
@@ -92,7 +101,15 @@ printf '| 2026-10-01 | workflow | Bad name | workflow/Bad_Name.md | NOTED; x |\n
 run fail "file name pattern" "name must be"
 
 make_base; sed -i.bak '/^\*\*Source:\*\*/d' "$base/workflow/2026-10-13-workflow-newer-lesson.md"; rm -f "$base/workflow/2026-10-13-workflow-newer-lesson.md.bak"
-run fail "entry without Source" "Source must start"
+run fail "entry without Source" "Source must be non-empty"
+
+make_base; mkdir -p "$base/ui"
+entry "$base/ui/2026-11-30-ui-lesson.md" NOTED ui 2026-11-30
+insert_top_row "| 2026-11-30 | ui | UI lesson | ui/2026-11-30-ui-lesson.md | NOTED; x |"
+run fail "unknown category without conf" "is not one of"
+printf 'learnings_categories=workflow code tooling ui\n' > "$temp_dir/wf.conf"
+run pass "category accepted from wf.conf"
+rm -f "$temp_dir/wf.conf"
 
 make_base; sed -i.bak 's/^\*\*Source:\*\* .*/**Source:** unverified: not checked/' "$base/workflow/2026-10-13-workflow-newer-lesson.md"; rm -f "$base/workflow/2026-10-13-workflow-newer-lesson.md.bak"
 run fail "ACTIVE entry with unverified Source" "not unverified"

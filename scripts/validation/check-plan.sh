@@ -15,15 +15,17 @@
 set -euo pipefail
 
 usage() {
-  echo "check-plan: usage: check-plan.sh [--require-tier] [--state] <plan>" >&2
+  echo "check-plan: usage: check-plan.sh [--require-tier] [--state] [--fix] <plan>" >&2
 }
 
 require_tier=0
 state_mode=0
+fix_mode=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --require-tier) require_tier=1; shift ;;
     --state) state_mode=1; shift ;;
+    --fix) fix_mode=1; shift ;;
     --) shift; break ;;
     -*) usage; exit 2 ;;
     *) break ;;
@@ -39,6 +41,51 @@ plan="$1"
 if [ ! -f "$plan" ] || [ ! -r "$plan" ]; then
   echo "check-plan: $plan: file is missing or unreadable" >&2
   exit 1
+fi
+
+# --fix: demote non-canonical ticks ([x], [X], [✓], [✔], [☑]) to [ ] plus an
+# Open: pending reason, inside the Tasks and Success Criteria sections only.
+# It never writes the canonical verified tick [✅]; verification stays manual.
+if [ "$fix_mode" -eq 1 ]; then
+  fix_tmp="$(mktemp)"
+  if awk '
+    BEGIN { in_fence = 0; in_scope = 0; fixes = 0 }
+    function fix_tick(  line) {
+      line = $0
+      sub(/\[(x|X|✓|✔|☑)\]/, "[ ]", line)
+      if (line !~ /Open:/)
+        line = line " — Open: pending — normalized from a non-canonical tick; re-verify"
+      fixes++
+      print line
+    }
+    /^[[:space:]]*(```|~~~)/ {
+      fence_line = $0
+      sub(/^[[:space:]]*/, "", fence_line)
+      fence_marker = substr(fence_line, 1, 1)
+      if (!in_fence) { in_fence = 1; fence_char = fence_marker }
+      else if (fence_marker == fence_char) { in_fence = 0 }
+      print; next
+    }
+    !in_fence && /^##[[:space:]]+/ {
+      heading = tolower($0)
+      sub(/^##[[:space:]]+/, "", heading)
+      sub(/[[:space:]]+#+[[:space:]]*$/, "", heading)
+      sub(/[[:space:]]+$/, "", heading)
+      in_scope = (heading == "tasks" || heading == "success criteria")
+      print; next
+    }
+    {
+      if (in_scope && $0 ~ /^[[:space:]]*[-*+][[:space:]]+\[(x|X|✓|✔|☑)\][[:space:]]+/) fix_tick()
+      else if (in_scope && $0 ~ /^[[:space:]]*[0-9]+[.)][[:space:]]+\[(x|X|✓|✔|☑)\][[:space:]]+/) fix_tick()
+      else print
+    }
+    END { if (fixes > 0) printf "normalized %d non-canonical tick(s) to [ ] with Open: pending (never [✅])\n", fixes > "/dev/stderr" }
+  ' "$plan" > "$fix_tmp"; then :; fi
+  if ! cmp -s "$plan" "$fix_tmp"; then
+    cat "$fix_tmp" > "$plan"
+    echo "check-plan: $plan: rewritten in place by --fix" >&2
+  fi
+  rm -f "$fix_tmp"
 fi
 
 tier_state="$(awk '
@@ -312,7 +359,7 @@ errors="$(awk -v tier="$tier_state" -v state="$state_mode" '
     heading = heading_text($0)
     in_tasks = (heading == "Tasks")
     in_decision = (heading == "Decision")
-    in_criteria = (heading == "Success Criteria")
+    in_criteria = (tolower(heading) == "success criteria")
 
     if (heading == "Goal") has_goal = 1
     if (heading == "Change Surface") has_change_surface = 1
