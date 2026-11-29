@@ -43,16 +43,16 @@ Before scanning, verify:
    - Scan for cryptographic issues and weak implementations (read encryption, hashing, token files in parallel batches)
    - Scan for security misconfigurations and exposed endpoints (read server config, API definitions, deployment files in parallel batches)
    
-   **When to spawn additional agents:**
-   - Spawn 1 API security agent per 5-10 API endpoints discovered (focus on REST/GraphQL/gRPC)
-   - Spawn 1 frontend security agent if client-side code handles sensitive data or authentication
-   - Spawn 1 infrastructure agent if cloud configs (AWS, GCP, Azure) or container files (Docker, K8s) found
-   - Spawn 1 compliance agent if PII/PHI handling detected or regulatory requirements (GDPR, HIPAA) apply
-   - Spawn 1 supply chain agent only for an application-facing integration or provenance risk; route package findings through `../05-review/00-dependencies.md`
-   - Spawn 1 session management agent if custom session handling or token management implemented
-   - Spawn 1 injection prevention agent if user inputs processed in 10+ locations (SQL, XSS, command injection)
+   **When to spawn additional agents (bounded by the [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) sizing table and host cap in `AGENTS.md`):**
+   - Spawn an API security role if REST/GraphQL/gRPC endpoints are present
+   - Spawn a frontend security role if client-side code handles sensitive data or authentication
+   - Spawn an infrastructure role if cloud configs (AWS, GCP, Azure) or container files (Docker, K8s) are found
+   - Spawn a compliance role if PII/PHI handling is detected or regulatory requirements (GDPR, HIPAA) apply
+   - Spawn a supply chain role only for an application-facing integration or provenance risk; route package findings through `../05-review/00-dependencies.md`
+   - Spawn a session management role if custom session handling or token management is implemented
+   - Spawn an injection prevention role if user inputs are processed across multiple locations (SQL, XSS, command injection)
    
-   **Agent Spawning Policy:** Follow `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: use 3-6 total agents, start with 2-3 core roles, add triggered specialist roles only when evidence justifies them, and split into sessions if more roles are needed.
+   **Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
    Agents should batch read files (e.g., read 5-10 files concurrently per agent) to maximize throughput.
 
 2. For each security finding, capture:
@@ -78,7 +78,7 @@ Before scanning, verify:
 5. Save the report to `<metadata-root>/research/` with a dated filename following the format: `security-review-YYMMDD-HHMM-{model}.md`
    - **YYMMDD**: Date stamp (2-digit year, month, day)
    - **HHMM**: Time stamp (24-hour format)
-   - **{model}**: AI model name (e.g., `claude`, `gpt4`, `gemini`)
+   - **{model}**: Active model identifier or slug (e.g., `model-a`, `model-b`)
 
 ## Output Requirements
 - Report title, date/time, scope, and summary.

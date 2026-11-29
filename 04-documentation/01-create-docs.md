@@ -37,12 +37,10 @@ Perform a detailed review of a project's codebase and produce a cohesive documen
 - End users: root `README.md`, quick start, common workflows, troubleshooting.
 - Developers/maintainers: architecture, code organization, API/interface reference, data models, testing, deployment/ops.
 - Contributors (if applicable): contribution process (`CONTRIBUTING.md` or `docs/contributing.md`), expectations, local dev setup.
-- Maintainers (if applicable): changelog (`CHANGELOG.md` or `docs/CHANGELOG.md`), upgrade/migration notes.
+- Maintainers (if applicable): changelog (`<metadata-root>/changelog/`; single-file `CHANGELOG.md` is legacy), upgrade/migration notes.
 
 **Completion status convention:**  
-When this comprehensive documentation effort is fully finished, clearly mark the main summary or index document with a green check mark for quick visual scanning, for example:
-- `**Status:** ✅ COMPLETED`
-- A heading such as `## Documentation Overhaul ✅`
+Mark standalone documentation reports `Complete` in their report header. Only [`03-mark-completed.md`](./03-mark-completed.md) writes the plan-level `**Status:** ✅ COMPLETED` marker.
 
 ## Prioritization Rule
 - Organize doc generation by priority, descending urgency/importance: P0, P1, P2, P3.
@@ -55,7 +53,7 @@ When this comprehensive documentation effort is fully finished, clearly mark the
 - P3: Enhanced docs (tutorials, code examples, UI/UX specifications, design language).
 
 Optional additions (recommended when relevant):
-- P0-P1: `CONTRIBUTING.md` / `docs/contributing.md` and `CHANGELOG.md` / `docs/CHANGELOG.md`.
+- P0-P1: `CONTRIBUTING.md` / `docs/contributing.md` and `<metadata-root>/changelog/` (single-file `CHANGELOG.md` is legacy).
 - P1-P2: `docs/configuration/`, `docs/security/`, `docs/errors/`, `docs/migrations/`.
 
 ## Applicability Rules (avoid speculative docs)
@@ -150,8 +148,8 @@ Phase 3: Technical (P2-P3)           │
      - Modules/classes own interfaces, responsibilities, and relationships.
      - Deployment owns runbooks (step-by-step), not system diagrams.
 
-### Parallel Writing Map (recommended)
-Use parallel agents for writing, not just scanning.
+### Parallel Writing Map (role buckets; cap per `AGENTS.md`)
+Group documentation areas into roles bounded by [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and [`../00-Meta-Workflow/00-meta/agent-spawning-policy.md`](../00-Meta-Workflow/00-meta/agent-spawning-policy.md): never exceed the host cap declared in the host `AGENTS.md` (default 6 agents per session). Merge adjacent buckets A–M into ≤ host-cap parallel agents:
 
 - Agent A (P0): Root `README.md` + linkouts.
 - Agent B (P0): `docs/user-manual.md` (or `docs/user-manual/` if it exceeds a reasonable length or has multiple distinct personas/workflows).

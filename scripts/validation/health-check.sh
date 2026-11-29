@@ -366,23 +366,18 @@ check_h05() {
 check_h06() {
   local anchor="Read \`PROJECT.md\` before starting work"
   if [ ! -f "$project_root/AGENTS.md" ]; then
-    emit WARN H06 'AGENTS.md is unavailable; cannot verify @PROJECT.md'
+    emit WARN H06 'AGENTS.md is unavailable; cannot verify PROJECT.md instruction'
+    return
+  fi
+  if grep -Fq "$anchor" "$project_root/AGENTS.md"; then
+    emit PASS H06 'AGENTS.md directs agents to read PROJECT.md'
     return
   fi
   if grep -Fxq '@PROJECT.md' "$project_root/AGENTS.md"; then
     emit PASS H06 'AGENTS.md imports @PROJECT.md'
     return
   fi
-  emit WARN H06 'AGENTS.md has no @PROJECT.md import'
-  local anchor_count
-  anchor_count="$(grep -Fc "$anchor" "$project_root/AGENTS.md" || true)"
-  if [ "$anchor_count" -eq 1 ]; then
-    queue_repair H06 project-import AGENTS.md \
-      "insert '@PROJECT.md' after the unique PROJECT.md read anchor in 'AGENTS.md'" \
-      "$(backup_rel_for_target AGENTS.md)"
-  else
-    printf '%s\n' 'INFO  H06  repair unavailable: the unique Read PROJECT.md anchor was not found'
-  fi
+  emit WARN H06 'AGENTS.md lacks Read `PROJECT.md` before starting work (or @PROJECT.md)'
 }
 
 check_h07() {

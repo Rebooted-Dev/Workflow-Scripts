@@ -299,12 +299,10 @@ If `AGENTS.md` exists, move any project facts out to `PROJECT.md` (1.4) and long
 
 Read `PROJECT.md` before starting work: it holds this project's facts (repositories, layout, constraints). Put project facts there, not here.
 
-@PROJECT.md
-
 ## Execution
 
 - Use parallel sub-agents only for independent scopes where doing so materially reduces latency or improves confidence. Keep dependent work sequential; assign non-overlapping write ownership and coordinate shared-file changes to avoid conflicting edits. Handle small localized work directly. Follow the task-specific workflow only when it was selected for the request.
-- When sub-agents are used, prefer GPT 6.1 Terra (`gpt-6.1-terra`) with `medium` reasoning effort when available (`fork_turns: "none"`). Use at most **12 concurrent sub-agents per task**, including any nested sub-agents, subject to the runtime's available concurrency limit. This is a ceiling, not a target.
+- Define any sub-agent model or reasoning-effort preferences only in this host `AGENTS.md` (optional). Use at most **12 concurrent sub-agents per task**, including any nested sub-agents, subject to the runtime's available concurrency limit. This is a ceiling, not a target.
 - Parallel sub-agents can be used for:
   - Scanning codebases across different directories simultaneously
   - Reviewing different aspects of code (security, performance, style) in parallel
@@ -317,7 +315,7 @@ Read `PROJECT.md` before starting work: it holds this project's facts (repositor
 
 ## Agent Learnings
 - **Before non-trivial work:** read `project/learnings/index.md` and follow each entry marked ACTIVE.
-- **After a mistake, a correction, or a verified non-obvious fact:** add an entry under `project/learnings/<category>/` and a row at the top of `project/learnings/index.md` (conventions in `project/learnings/README.md`), then tell the user what you added and where. Mark an entry ACTIVE only when it is verified or recurring.
+- **After a mistake, a correction, or a verified non-obvious fact:** add an entry under `project/learnings/<category>/` and a row at the top of `project/learnings/index.md` (conventions in `project/learnings/README.md`), then tell the user what you added and where. Write new entries as NOTED; mark one ACTIVE only when the developer approves it (with `**Approved:**` YYYY-MM-DD and a verified Source).
 
 ## Change Management
 <slim Change Management section from Step 2.6.2>
@@ -565,7 +563,7 @@ When adding a new entry:
 
 When instructed to **"update the logs"** or **"update the log files"**, this refers to:
 1. **Update the changelog** - Create a new entry in `project/changelog/<type>/<yyyy-mm-dd>-<type>-<short-title>.md` and add a row at the top of `project/changelog/index.md`. See `project/changelog/README.md` for the template. For **completed plans**, follow **`docs/agents/changelog-and-troubleshooting.md`** § **Plans completed** (`project/plans-completed/<category>/`) unless the user specifies `project/changelog/plans/`.
-2. **Create a troubleshooting entry (only when applicable)** - Add an entry to `project/troubleshooting/` **only when** the work involved: a **bug** (incorrect behavior or crash), an **issue** that required debugging or a workaround, or a **non-trivial problem** (significant investigation, multiple steps, or lessons worth preserving). **Do not** add a troubleshooting entry for simple code changes, routine refactors, or straightforward feature additions — changelog alone is enough.
+2. **Create a troubleshooting entry (when investigation was needed)** - Add an entry to `project/troubleshooting/` whenever **investigation was needed to find the cause** — not diff size and not the "bug" label alone. Skip troubleshooting only for a typo, formatting, or trivial change where no investigation was needed, and record `**Troubleshooting:** not needed — <reason>` in the changelog entry.
 3. **Update the relevant index** - When adding a changelog entry, update `project/changelog/index.md`; when adding a troubleshooting entry, update `project/troubleshooting/index.md` (new row at top; only when you created a troubleshooting entry in step 2).
 4. **File a completed plan** - When the user says **"file … as completed"**, move the plan to **`project/plans-completed/<category>/`**, update **`project/plans-completed/index.md`**, and add a Type=`plan` row to **`project/changelog/index.md`** (File `../plans-completed/<category>/...`). See `project/plans-completed/README.md` for categories.
 
@@ -678,7 +676,7 @@ In `AGENTS.md`, add or update the **Change Management** section so it stays **sl
 ```markdown
 ## Change Management
 - Unless instructed by the developer, do not make code changes to the user interface.
-- **After code changes or when debugging:** Update the changelog and/or troubleshooting using the `project/changelog/` and `project/troubleshooting/` directory systems (one file per entry, update the relevant index). Add a **troubleshooting** entry only when the work involved a bug, an issue that required debugging/workarounds, or a non-trivial problem; do not add troubleshooting entries for simple code changes, routine refactors, or straightforward feature additions (changelog only for those). For bug/issue/non-trivial fixes, create **both** a troubleshooting entry and a changelog entry. For full conventions and "update the logs" behavior, see **[Changelog & Troubleshooting](docs/agents/changelog-and-troubleshooting.md)**.
+- **After code changes or when debugging:** Update the changelog and/or troubleshooting using the `project/changelog/` and `project/troubleshooting/` directory systems (one file per entry, update the relevant index). Add a **troubleshooting** entry whenever **investigation was needed to find the cause** (not diff size and not the "bug" label alone); skip troubleshooting only for a typo/formatting/no-investigation change and record `**Troubleshooting:** not needed — <reason>` in the changelog entry. For full conventions and "update the logs" behavior, see **[Changelog & Troubleshooting](docs/agents/changelog-and-troubleshooting.md)**.
 ```
 
 Ensure AGENTS.md has a **Detailed Documentation** section (or add it in Step 2.9.3) that includes a link to `docs/agents/changelog-and-troubleshooting.md`.
@@ -709,24 +707,9 @@ Ensure AGENTS.md has a **Detailed Documentation** section (or add it in Step 2.9
 
 **For AI agents:** Treat this as a required migration task when the project has existing troubleshooting content. Parse the backup, create one file per entry, and update the index; do not leave migration as an unspecified “if needed” follow-up.
 
-### 2.8 Optional: Changelog Folder System and Migration
+### 2.8 Changelog Folder Standard (Single-File `CHANGELOG.md` Is Legacy)
 
-**Purpose:** Many projects keep a single `CHANGELOG.md` (or `docs/CHANGELOG.md`). This step is **optional** and only needed if the project wants a **folder-based changelog** (e.g. one file per version or per release) with an index or a main changelog that links to them.
-
-**When to do this:** When the project explicitly wants changelog content in a folder structure (e.g. `changelog/` or `docs/changelog/`) instead of or in addition to a single `CHANGELOG.md`. If the project is fine with one file, skip this step.
-
-**Procedure (if using a changelog folder):**
-
-1. **Create structure** – e.g. `changelog/` at project root or `docs/changelog/`. Decide convention: one file per version (e.g. `changelog/0.3.17.md`) or per date (e.g. `changelog/2026-02-06.md`). Optionally add `changelog/README.md` describing the layout and link from the main `CHANGELOG.md` or docs.
-
-2. **Migrate existing CHANGELOG.md** – If `CHANGELOG.md` (or `docs/CHANGELOG.md`) exists:
-   - Parse it by version/section (e.g. `## [0.3.17] - 2026-02-06`).
-   - For each version/release, create one file in `changelog/` (e.g. `changelog/0.3.17.md` or `changelog/2026-02-06-v0.3.17.md`) containing that version’s content.
-   - Update the main `CHANGELOG.md` to either (a) list versions with links to the per-version files, or (b) remain the single source of truth and use the folder only for archival/extra detail—document the chosen convention in AGENTS.md or docs.
-
-3. **Document in AGENTS.md** – If you adopt a folder-based changelog, add or update the “Update the logs” / changelog instructions so agents know to add new entries to the folder (e.g. create `changelog/<version>.md`) and/or update the main CHANGELOG and index as agreed.
-
-**Why the default setup does not include this:** The workflow’s default is a single changelog file (`CHANGELOG.md` or `docs/CHANGELOG.md`) because that’s the most common pattern. Changelog folder system and migration are optional and only required when the project decides to use that structure.
+The folder-based `project/changelog/` system (Step 2.7) is the canonical standard for every project. A single root `CHANGELOG.md` or `docs/CHANGELOG.md` is **legacy only** — when migrating an existing project that has one, back it up and populate `project/changelog/` rather than adopting a single-file changelog as the default.
 
 ---
 
@@ -1225,7 +1208,7 @@ test -d docs/agents && echo "✓ docs/agents/ exists"
 ### 3.6 Verify the agent files (Step 1.1)
 
 ```bash
-# H04–H08 in the health-check report the AGENTS.md pointer and length, the CLAUDE.md symlink, the @PROJECT.md import, and whether a recognized Claude-only heading has its rules file.
+# H04–H08 in the health-check report the AGENTS.md pointer and length, the CLAUDE.md symlink, the PROJECT.md read instruction, and whether a recognized Claude-only heading has its rules file.
 # Keep the following manual scan: repository-section duplication is outside the automated subset.
 grep -n -E '^## (Repository Management|Tracked Repositories|Repositories)' AGENTS.md && echo "✗ Move repository content to PROJECT.md"
 ```

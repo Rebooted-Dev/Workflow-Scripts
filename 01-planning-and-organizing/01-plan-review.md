@@ -41,12 +41,12 @@ Review a user-supplied plan for correctness, risk, feasibility, and completeness
   - The orchestrator is the **only** agent that writes to the plan file, appending a single consolidated addendum.
 
 - **Multiple independent agents/models (recommended pattern for safety):**
-  - **Do not** have multiple agents all edit the same plan file concurrently.
+  - **Do not** have parallel reviewers edit the plan file; parallel reviewers always write read-only finding files under a sibling review subdirectory, and the plan owner applies one consolidated addendum.
   - For a plan at `path/to/PLAN.md`, create (if needed) a sibling review subdirectory:
     - `path/to/PLAN.reviews/`
-  - Each agent writes its own report into that subdirectory, using this naming pattern:
+  - Each agent writes its own finding file into that subdirectory, using this naming pattern:
     - `PLAN.review.<short-model-name>.YYYY-MM-DD-HH-MM.md`
-    - Example: `2026-03-02-consolidated-refactoring-implementation-plan.review.gpt-5.1.2026-03-02-20-15.md`
+    - Example: `2026-03-02-consolidated-refactoring-implementation-plan.review.<model>.2026-03-02-20-15.md`
   - Later, use `02-finalise-plan.md` (or a dedicated consolidation pass) to:
     - Read `PLAN.md` and all files under `PLAN.reviews/`
     - Produce the next-version plan in `<metadata-root>/plans/` (or as directed by host policy; see [`../00-Meta-Workflow/00-meta/naming-conventions.md`](../00-Meta-Workflow/00-meta/naming-conventions.md)) that integrates all reviews.

@@ -57,14 +57,14 @@ Use `../00-Meta-Workflow/00-meta/review-workflow-core.md` and the shared rubric 
    **File Scope (define based on repository structure):**
    - **Primary targets:** Source code files (e.g., `lib/`, `src/`, `*.sh`, `*.py`, `*.js`)
    - **Secondary targets:** Configuration files (`config.json`, `package.json`)
-   - **Exclude:** Test files, generated files, `node_modules/`, `docs/`, `plans/`
+   - **Exclude:** Test files as primary review targets (inspect test files only when checking critical-path coverage under the test coverage role below), generated files, `node_modules/`, `docs/`, `plans/`
 
    Suggested agent roles (spawn additional agents as needed):
    - Scan for bugs and software faults (read implementation files in parallel batches)
    - Scan for security and safety issues (read security-critical files in parallel batches)
    - Scan for optimization, modularization, and refactoring opportunities (read code files in parallel batches)
 
-   **Agent Spawning Policy:** Follow `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: use 3-6 total agents, start with 2-3 core roles, add triggered specialist roles only when evidence justifies them, and split into sessions if more roles are needed.
+   **Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
 
    **When to spawn additional agents:**
    - Spawn 1 performance agent if bottlenecks/slow operations detected in profiling or code analysis
@@ -151,7 +151,7 @@ Use `../00-Meta-Workflow/00-meta/review-workflow-core.md` and the shared rubric 
 5. **Save the report to `<metadata-root>/research/` with a dated filename following the format: `code-review-YYMMDD-HHMM-{model}.md`**
    - **YYMMDD**: Date stamp (2-digit year, month, day)
    - **HHMM**: Time stamp (24-hour format)
-   - **{model}**: AI model name (e.g., `claude`, `gpt4`, `gemini`)
+   - **{model}**: Active model identifier or slug (e.g., `model-a`, `model-b`)
 
 ## Output Requirements
 - Report title, date/time, scope, and summary.

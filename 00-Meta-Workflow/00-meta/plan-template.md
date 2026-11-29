@@ -4,13 +4,17 @@ Use this shared contract when creating, reviewing, finalising, or executing a ne
 
 ## Tier Rule
 
-Declare `**Tier:** T1`, `**Tier:** T2`, or `**Tier:** T3` in every new plan header. Infer the default from the request:
+Declare `**Tier:** T1`, `**Tier:** T2`, or `**Tier:** T3` in every new plan header (scaffolded by `wf plan init --tier T1|T2|T3 <path>`). Infer the default from the request:
 
 - **T1 — fix / small, localized:** for example, “fix this bug.”
 - **T2 — feature or changed boundary:** for example, “add X.”
 - **T3 — system, cross-cutting, or greenfield:** for example, “new project” or “re-architect.”
 
-The reviewer may raise the tier when the actual scope warrants it. Existing plans without a Tier are legacy plans: `check-plan.sh` must warn and exit successfully for them; the linter does not require retrofitting a Tier. That leniency is for old documents only: every workflow that creates, reviews, finalises, or starts executing a plan runs the linter with `--require-tier`, which rejects a plan without a Tier header.
+The reviewer may raise the tier when the actual scope warrants it. Existing tier-less plans remain valid without `--require-tier`; `--require-tier` is enforced at execution intake.
+
+## Status Set
+
+Valid `**Status:**` values (set via `wf plan set-status`): `DRAFT`, `APPROVED`, `IN_PROGRESS` (`IN PROGRESS` accepted on existing plans), `COMPLETED` (written `✅ COMPLETED` only by `03-mark-completed.md` / `wf archive`), `SUPERSEDED`, and `RETIRED`. Owner-waiting and blocked-external are task dispositions (`Open: blocked` / `Open: deferred`), not plan statuses.
 
 ## Required Sections by Tier
 
@@ -34,7 +38,7 @@ The extended T2/T3 scaffold also provides `## Scope and non-goals`, `## Assumpti
 
 ## Plan Skeleton
 
-Replace placeholders. A T1 plan may use just Goal, Change Surface, and Tasks; omit other sections that do not earn their cost. T2/T3 plans must retain the five additional required headings above and should use the supporting sections where they add useful scope or evidence.
+Replace placeholders (or generate with `wf plan init --tier T1|T2|T3 <path>`). A T1 plan keeps Goal, Change Surface, Artifact lifecycle (with the terminal filing pair), and Tasks; omit other sections that do not earn their cost. T2/T3 plans must retain the five additional required headings above and should use the supporting sections where they add useful scope or evidence.
 
 ```markdown
 # Implementation Plan: <name>
@@ -58,7 +62,7 @@ Replace placeholders. A T1 plan may use just Goal, Change Surface, and Tasks; om
 | <behavior> | <path:line; include fallbacks> | implements / restates / guards / historical | `<search command>` |
 
 ## Decision
-- **Option A (minimal):** <approach, benefits, costs>
+- **Option A:** <approach, benefits, costs>
 - **Option B:** <alternative, benefits, costs>
 - **Chosen:** <option and rationale>. **Reversibility:** cheap / expensive / one-way.
 
@@ -117,7 +121,7 @@ Use the shared [`severity-priority-rubric.md`](./severity-priority-rubric.md) fo
 - Inside `## Tasks`, each top-level task is a numbered or bulleted checkbox (`1. [ ]` or `- [ ]`), optionally grouped under phase headings. Use 0–3 literal spaces before a top-level marker; use 4+ spaces or a different list marker at the parent's content column for a nested child. Avoid same-marker 0–3-space nesting and tab indentation, which the linter rejects as ambiguous.
 - Every top-level task has an indented `Files:` line and an indented `Verify:` line. `Verify:` states the expected result and names cost and prerequisites (use `none` when there are none). Parent-level fields may follow a child checkbox; child-level fields do not count for the parent.
 - Give each task its own P0–P3 label. Order phases by dependency, then risk; order tasks within each phase by priority.
-- A Decision lists at least two `Option` lines, including an explicitly minimal option, then names the choice and its reversibility. Flag a one-way decision for review.
+- A Decision lists at least two `Option` lines, then names the choice and its reversibility. Flag a one-way decision for review.
 - Checkboxes in `## Success Criteria` are criteria, not tasks: they need no `Files:` or `Verify:` lines, but their status is tracked under the [Marking Contract](#marking-contract).
 
 ## Artifact Lifecycle and Terminal Filing

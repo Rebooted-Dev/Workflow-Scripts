@@ -19,14 +19,14 @@ When workflows generate reports or analysis documents, use this standardized nam
 | **{report-type}** | Descriptive type of report | `code-review`, `security-audit`, `performance-analysis`, `implementation-plan` |
 | **YYMMDD** | Date stamp (2-digit year, month, day) | `260404` = April 4, 2026 |
 | **HHMM** | Time stamp (24-hour format, hours and minutes) | `1430` = 2:30 PM, `0920` = 9:20 AM |
-| **{model}** | AI model name that generated the report | `claude`, `gpt4`, `gemini` |
+| **{model}** | Active model identifier or slug from the host runtime | `model-a`, `model-b`, `model-c` |
 
 ### Examples
 
-- `code-review-260404-1430-claude.md`
-- `security-audit-260403-0920-gpt4.md`
-- `performance-analysis-260402-1630-gemini.md`
-- `implementation-plan-auth-260118-1430-claude.md`
+- `code-review-260404-1430-model-a.md`
+- `security-audit-260403-0920-model-b.md`
+- `performance-analysis-260402-1630-model-c.md`
+- `implementation-plan-auth-260118-1430-model-a.md`
 
 ### Report Header Template
 
@@ -99,13 +99,19 @@ Used when files are standalone or don't have a clear sequence:
 
 ## Changelog & Troubleshooting
 
+Single naming rule per artifact (authoritative across all workflows and `wf` verbs):
+
 ### Changelog Entries
 - Format: `changelog/<type>/<YYYY-MM-DD>-<type>-<short-title>.md`
 - Example: `changelog/added/2026-04-04-added-report-naming-conventions.md`
 
 ### Troubleshooting Entries
-- Format: `troubleshooting/<category>/<YYYY-MM-DD>-<short-title>.md`
-- Example: `troubleshooting/build/2026-04-04-fix-build-errors.md`
+- Format: `troubleshooting/<category>/<YYYY-MM-DD>-<category>-<short-title>.md`
+- Example: `troubleshooting/build/2026-04-04-build-fix-build-errors.md`
+
+### Learnings Entries
+- Format: `learnings/<category>/<YYYY-MM-DD>-<category>-<short-title>.md`
+- Example: `learnings/tooling/2026-10-13-tooling-verify-line-counts.md`
 
 ---
 

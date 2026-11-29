@@ -84,9 +84,7 @@ If you discover missing "supporting" documentation (contributing/changelog/confi
 - File maps are included to aid navigation (directory trees and/or module maps for key areas).
 
 **Completion status convention:**  
-When a documentation sync effort is fully complete, clearly mark the sync summary or primary report document with a green check mark for visibility, for example:
-- `**Status:** ✅ COMPLETED`
-- A heading such as `## Documentation Sync ✅`
+Mark standalone sync reports `Complete` in their report header. Only [`03-mark-completed.md`](./03-mark-completed.md) writes the plan-level `**Status:** ✅ COMPLETED` marker.
 
 ## Acceptance Criteria
 - Doc changes are delivered in priority order (P0 to P3).

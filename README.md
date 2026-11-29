@@ -102,7 +102,7 @@ The workflows are organized into fifteen categories:
 - Need CI/CD integration for automated plan validation
 
 **How to use:**
-1. Use the shell script: `./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -m openai/gpt-4o`
+1. Use the shell script: `./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -m <provider/model>`
 2. The script launches OpenCode non-interactively with specified model
 3. Review output is captured to the configured review output directory
 4. Orchestrator manages the results and next steps
@@ -862,11 +862,11 @@ When workflows generate reports or analysis documents, follow the convention def
 - **Format:** `{report-type}-YYMMDD-HHMM-{model}.md`
 - **YYMMDD**: 2-digit year, month, day
 - **HHMM**: 24-hour format time
-- **{model}**: AI model name (e.g., `claude`, `gpt4`, `gemini`)
+- **{model}**: Active model identifier or slug (e.g., `model-a`, `model-b`)
 
 **Examples:**
-- `project/research/code-review-260404-1430-claude.md`
-- `project/research/security-audit-260403-0920-gpt4.md`
+- `project/research/code-review-260404-1430-model-a.md`
+- `project/research/security-audit-260403-0920-model-b.md`
 
 ## Workflow File Structure
 

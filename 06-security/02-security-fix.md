@@ -33,14 +33,14 @@ Use multiple parallel agents to investigate the security issue. Suggested agent 
 - Review security controls and existing mitigations (read security middleware, validators in parallel batches)
 - Analyze data flow and sensitive data handling (read data processing files in parallel batches)
 
-**When to spawn additional agents:**
-- Spawn 1 attack vector agent per additional exploitation method discovered beyond the primary vulnerability
-- Spawn 1 entry point agent if vulnerability affects 3+ different routes, endpoints, or input handlers
-- Spawn 1 pattern analysis agent if similar code patterns found in 5+ files that may have the same issue
-- Spawn 1 compliance agent if vulnerability exposes PII/PHI or violates regulatory requirements
-- Spawn 1 supply chain agent if vulnerability traced to third-party dependency or library
+**When to spawn additional agents (bounded by the [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) sizing table and host cap in `AGENTS.md`):**
+- Spawn an attack vector role if additional exploitation methods are discovered beyond the primary vulnerability
+- Spawn an entry point role if the vulnerability affects multiple routes, endpoints, or input handlers
+- Spawn a pattern analysis role if similar code patterns appear across multiple files
+- Spawn a compliance role if the vulnerability exposes PII/PHI or violates regulatory requirements
+- Spawn a supply chain role if the vulnerability traces to a third-party dependency or library
 
-**Agent Spawning Policy:** Follow `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: use 3-6 total agents, start with 2-3 core roles, add triggered specialist roles only when evidence justifies them, and split into sessions if more roles are needed.
+**Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
 Agents should batch read files concurrently to maximize investigation speed.
 
 ### 3. Root Cause Identification
@@ -67,14 +67,14 @@ Use multiple parallel agents to implement the fix. Suggested agent roles (spawn 
 - Update security documentation and logging
 
 
-**When to spawn additional agents:**
-- Spawn 1 hardening agent if defense-in-depth measures needed (input validation, output encoding, rate limiting)
-- Spawn 1 performance agent if security fix adds encryption, hashing, or validation that may impact latency
-- Spawn 1 pattern fix agent per 5 similar code locations that need the same security fix applied
-- Spawn 1 documentation agent if security fix changes API behavior or requires user awareness
-- Spawn 1 monitoring agent if vulnerability requires logging, alerting, or ongoing detection mechanisms
+**When to spawn additional agents (bounded by the [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) sizing table and host cap in `AGENTS.md`):**
+- Spawn a hardening role if defense-in-depth measures are needed (input validation, output encoding, rate limiting)
+- Spawn a performance role if the security fix adds encryption, hashing, or validation that may impact latency
+- Spawn a pattern fix role when multiple similar code locations need the same security fix applied
+- Spawn a documentation role if the security fix changes API behavior or requires user awareness
+- Spawn a monitoring role if the vulnerability requires logging, alerting, or ongoing detection mechanisms
 
-**Agent Spawning Policy:** Follow `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: use 3-6 total agents, start with 2-3 core roles, add triggered specialist roles only when evidence justifies them, and split into sessions if more roles are needed.
+**Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
 Each agent should read related files in parallel batches during implementation.
 
 ### 6. Verification
@@ -86,14 +86,14 @@ Use parallel agents to verify the fix. Suggested agent roles (spawn additional a
 - Review code changes for new security issues introduced
 
 
-**When to spawn additional agents:**
-- Spawn 1 penetration testing agent if vulnerability was S0/S1 severity (attempt exploitation post-fix)
-- Spawn 1 compliance agent if fix must meet regulatory requirements (GDPR, HIPAA, PCI-DSS)
-- Spawn 1 performance agent if security fix added encryption, validation, or processing overhead
-- Spawn 1 integration agent if fix affects 3+ subsystems or external service integrations
-- Spawn 1 documentation agent if security fix requires updated security docs, runbooks, or user guides
+**When to spawn additional agents (bounded by the [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) sizing table and host cap in `AGENTS.md`):**
+- Spawn a penetration testing role if the vulnerability was S0/S1 severity (attempt exploitation post-fix)
+- Spawn a compliance role if the fix must meet regulatory requirements (GDPR, HIPAA, PCI-DSS)
+- Spawn a performance role if the security fix added encryption, validation, or processing overhead
+- Spawn an integration role if the fix affects multiple subsystems or external service integrations
+- Spawn a documentation role if the security fix requires updated security docs, runbooks, or user guides
 
-**Agent Spawning Policy:** Follow `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: use 3-6 total agents, start with 2-3 core roles, add triggered specialist roles only when evidence justifies them, and split into sessions if more roles are needed.
+**Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
 After trust is established, run the project verification command from `AGENTS.md`, package scripts, Makefile, or local test docs plus relevant security tests. If no command exists, state that explicitly. If failures occur, fix and re-run.
 
 ### 7. Documentation

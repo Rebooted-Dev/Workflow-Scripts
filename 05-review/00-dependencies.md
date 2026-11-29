@@ -93,9 +93,9 @@ reviewed content.
 
 ### Agent use
 
-Use 3–6 total agents for a complete review session, starting with 2–3 core
-roles and adding specialists only when repository evidence justifies them. A
-useful dependency-review split is:
+Start with 2–3 core roles, add specialists only when repository evidence
+justifies them, and stay within the host cap declared in the host `AGENTS.md`
+(default 6 agents per session when unset). A useful dependency-review split is:
 
 1. **Manifest and lockfile inventory:** identify ecosystems, package managers,
    direct/transitive dependencies, declared constraints, and resolved versions.

@@ -84,7 +84,7 @@ Launch a non-interactive OpenCode process to perform plan review using a differe
 ./orchestrator-review.sh plans/implementation-plan.md
 
 # Review using specific model
-./orchestrator-review.sh plans/implementation-plan.md -m openai/gpt-4o
+./orchestrator-review.sh plans/implementation-plan.md -m <provider/model-a>
 
 # Review with custom output path
 ./orchestrator-review.sh plans/implementation-plan.md -o reviews/my-review.md
@@ -94,7 +94,7 @@ Launch a non-interactive OpenCode process to perform plan review using a differe
 ```bash
 # Launch review as background task
 opencode run \
-  -m openai/gpt-4o \
+  -m <provider/model-a> \
   "Review the plan at plans/implementation-plan.md following the workflow at Workflow-Scripts/01-planning-and-organizing/01-plan-review.md. Output to plans/implementation-plan.reviews/review-output.md" \
   > plans/implementation-plan.reviews/review-log.txt 2>&1 &
 
@@ -245,9 +245,9 @@ fi
 
 # Define models to use for different review aspects
 MODELS=(
-  "openai/gpt-4o:architecture"      # Focus on architecture
-  "openai/gpt-4o-mini:security"     # Focus on security  
-  "anthropic/claude-sonnet:general" # General review
+  "<provider/model-a>:architecture"  # Focus on architecture
+  "<provider/model-b>:security"      # Focus on security
+  "<provider/model-c>:general"       # General review
 )
 
 PLAN_NAME=$(basename "$PLAN_PATH" .md)
@@ -380,8 +380,8 @@ async function main() {
   
   // Run reviews with multiple models
   const configs: ReviewConfig[] = [
-    { planPath, model: 'openai/gpt-4o', outputPath: 'plans/implementation-plan.reviews/architecture-review.md' },
-    { planPath, model: 'openai/gpt-4o-mini', outputPath: 'plans/implementation-plan.reviews/security-review.md' },
+    { planPath, model: '<provider/model-a>', outputPath: 'plans/implementation-plan.reviews/architecture-review.md' },
+    { planPath, model: '<provider/model-b>', outputPath: 'plans/implementation-plan.reviews/security-review.md' },
   ];
   
   const results = await Promise.all(configs.map(runReview));
@@ -414,7 +414,7 @@ Once the plan is written, the orchestrator can automatically launch reviews:
 ```bash
 # From within the research workflow
 opencode run \
-  -m openai/gpt-4o \
+  -m <provider/model-a> \
   "Review the plan at plans/implementation-plan.md following 01-plan-review.md workflow" \
   > plans/implementation-plan.reviews/auto-review.md 2>&1
 ```

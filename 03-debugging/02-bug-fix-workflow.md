@@ -114,16 +114,16 @@ Suggested verification responsibilities; assign only roles justified by evidence
 Run the project verification command from `AGENTS.md`, package scripts, Makefile, or local test docs plus relevant tests. If no command exists, state that explicitly. If failures occur, fix and re-run.
 
 ### 7. Documentation
-**Every bug fix gets BOTH a changelog entry and a troubleshooting entry.** This holds whatever the fix touches: code, config, prompts, scripts, or workflow/Markdown instructions. It also holds when the fix is only partly done: log the landed work and mark the troubleshooting status `OPEN` or `WORKAROUND`.
+**Add a changelog entry for every fix, and add a troubleshooting entry whenever investigation was needed to find the cause** (not diff size, and not the "bug" label alone). This holds whatever the fix touches: code, config, prompts, scripts, or workflow/Markdown instructions. It also holds when the fix is only partly done: log the landed work and mark the troubleshooting status `OPEN` or `WORKAROUND`.
 
 **Where:** resolve `<metadata-root>` per [Metadata Root Resolution](../00-Meta-Workflow/00-meta/naming-conventions.md#metadata-root-resolution) for the **repository that owns the changed files**. A host project usually uses `project/`; Workflow-Scripts uses `00-project/`, even when the session started in a host project. If the fix changed files in two repositories, each one gets its own entries.
 
-**Waiver:** skip troubleshooting only for a typo or formatting fix that involved no investigation. Write the line `**Troubleshooting:** not needed — <reason>` in the changelog entry so the skip is recorded rather than silent. "Small diff" or "only a doc change" is not a waiver.
+**Waiver:** skip troubleshooting only when no investigation was needed (such as a typo, formatting, or trivial fix). Write the line `**Troubleshooting:** not needed — <reason>` in the changelog entry so the skip is recorded rather than silent. "Small diff" or "only a doc change" is not a waiver when investigation was needed.
 
 - **Changelog** (required):
   - Create `<metadata-root>/changelog/fixed/YYYY-MM-DD-fixed-<short-title>.md` (see the host's `changelog/README.md` for the template).
   - Add a row at the top of `<metadata-root>/changelog/index.md` with Date, Type, Title, File.
-  - If the host documents a single-file changelog instead of `changelog/`, use that: e.g. `docs/CHANGELOG.md` or `CHANGELOG.md` with a dated line `- YYYY-MM-DD: Bug fix: [bug description]`.
+  - Only if a legacy host retains a single-file changelog (`docs/CHANGELOG.md` or `CHANGELOG.md`) instead of `<metadata-root>/changelog/`, append a dated line there as legacy fallback; folder changelog is the standard.
   - Link the troubleshooting entry, and any related completed plan.
 - **Troubleshooting** (required unless waived as above):
   - Create `<metadata-root>/troubleshooting/<category>/YYYY-MM-DD-<category>-<short-title>.md`, using an existing category folder where one fits.

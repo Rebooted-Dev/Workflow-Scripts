@@ -7,11 +7,9 @@ Use this policy for review, audit, planning, debugging, and build workflows that
 Child workflow agent examples describe **roles in a combined run**, not permission to spawn agents from agents. The primary executor verifies findings directly before mutation.
 
 ## Default Rule
-- Use 3-6 total agents for a complete review session.
-- Start with 2-3 core roles that match the workflow purpose.
-- Add triggered specialist roles only when repository evidence justifies them.
-- Keep the total session cap at 6 agents.
-- If more than 6 roles are justified, split the work into multiple review sessions and reconcile the findings afterward.
+- Use [`workflow-applicability.md`](./workflow-applicability.md) as the single sizing table: start with 2–3 core roles that match the workflow purpose and add triggered specialist roles only when repository evidence justifies them.
+- Keep total parallel agents at or below the host cap declared in the host `AGENTS.md` (default 6 agents per session when no host cap is declared).
+- If more roles are justified than the host cap allows, split the work into multiple review sessions and reconcile the findings afterward.
 
 ## Core Roles
 - General code review: correctness, security/safety, and maintainability.

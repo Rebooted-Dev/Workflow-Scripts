@@ -12,11 +12,13 @@ workflow in this directory:
 3. [`02-code-optimization.md`](./02-code-optimization.md) — performance,
    resource use, scalability, and bundle/build concerns;
 4. [`03-code-refactoring.md`](./03-code-refactoring.md) — maintainability,
-   architecture, technical debt, and testability; and
+   architecture, technical debt, and testability;
 5. [`04-website-data-refactoring.md`](./04-website-data-refactoring.md) —
-   website data/content organization and migration risks.
+   website data/content organization and migration risks; and
+6. [`../06-security/01-security-review.md`](../06-security/01-security-review.md) —
+   security/safety review across auth, input handling, secrets, and exposure.
 
-This file is the composition layer. The five child workflows remain the source
+This file is the composition layer. The six child workflows remain the source
 of truth for their domain-specific scope, finding fields, and acceptance
 criteria. This orchestrator adds shared discovery, bounded parallel execution,
 cross-domain deduplication, and final-report synthesis.
@@ -42,10 +44,11 @@ acceptance criteria.
 
 Follow [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md)
 and [`agent-spawning-policy.md`](../00-Meta-Workflow/00-meta/agent-spawning-policy.md):
-use 3–6 total agents per session, start with 2–3 core roles, add specialists
-only when evidence justifies them, and split work into sessions if more roles
-are needed. Child workflow agent examples are role descriptions in a combined
-run — **no nested agent trees**.
+start with 2–3 core roles, add specialists only when evidence justifies them,
+stay within the host cap declared in the host `AGENTS.md` (default 6 agents per
+session when unset), and split work into sessions if more roles are needed.
+Child workflow agent examples are role descriptions in a combined run — **no
+nested agent trees**.
 
 Use the shared rubric in
 [`../00-Meta-Workflow/00-meta/severity-priority-rubric.md`](../00-Meta-Workflow/00-meta/severity-priority-rubric.md).
@@ -124,22 +127,26 @@ Primary orchestrator
 
 ### Agent budget and parallelism
 
-Use one primary orchestrator and no more than five bounded domain reviewers:
+Use one primary orchestrator and bounded domain reviewers, keeping total active
+agents at or below the host cap declared in the host `AGENTS.md` (default 6
+agents including the primary orchestrator when unset; merge adjacent domains
+when the host cap is smaller):
 
 - primary orchestrator: discovery, packet creation, verification,
   reconciliation, and final report;
 - one dependency reviewer for `00-dependencies.md`;
-- one correctness/safety reviewer for `01-code-review.md`;
+- one correctness/safety/security reviewer covering `01-code-review.md` and
+  [`../06-security/01-security-review.md`](../06-security/01-security-review.md)
+  (or split security into its own reviewer when the host cap permits);
 - one performance reviewer for `02-code-optimization.md`;
 - one maintainability reviewer for `03-code-refactoring.md`; and
 - one website-data reviewer for `04-website-data-refactoring.md` when the
   discovery packet shows a relevant website/data surface.
 
-This is six agents at most, including the primary orchestrator. Do not let a
-child reviewer spawn its own suggested agents during this combined run. If a
-triggered specialist is genuinely required, replace or combine a role, or run
-a second session and reconcile it afterward; never exceed the shared 3–6-agent
-cap.
+Do not let a child reviewer spawn its own suggested agents during this combined
+run. If a triggered specialist is genuinely required, replace or combine a role,
+or run a second session and reconcile it afterward; never exceed the host cap
+declared in `AGENTS.md` (see [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md)).
 
 The roles may run in parallel **after** shared discovery. Parallelism reduces
 wall-clock time; it does not mean every role scans the entire repository.

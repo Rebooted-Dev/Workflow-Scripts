@@ -45,10 +45,10 @@ The orchestrator (you or a script) launches OpenCode in non-interactive mode wit
 ./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md
 
 # Review using specific model
-./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -m openai/gpt-4o
+./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -m <provider/model-a>
 
 # Security-focused review with lightweight model
-./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -f security -m openai/gpt-4o-mini
+./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -f security -m <provider/model-b>
 ```
 
 ### From Another Workflow
@@ -57,7 +57,7 @@ The orchestrator (you or a script) launches OpenCode in non-interactive mode wit
 # Launch review as background task
 ./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh \
   plans/implementation-plan.md \
-  -m openai/gpt-4o \
+  -m <provider/model-a> \
   -o plans/implementation-plan.reviews/review-output.md &
 
 REVIEW_PID=$!
@@ -74,19 +74,19 @@ fi
 ## Use Cases
 
 ### 1. Model-Specific Reviews
-Use different models for different review aspects:
-- **Fast model** (GPT-4o-mini) for initial scan
-- **Powerful model** (GPT-4o) for deep analysis
-- **Specialized focus** (Claude) for security review
+Use different models from the host harness for different review aspects:
+- **Fast model** (`<provider/model-b>`) for initial scan
+- **Deep-reasoning model** (`<provider/model-a>`) for architecture analysis
+- **Specialized focus** (`<provider/model-c>`) for security review
 
 ### 2. Parallel Reviews
 Launch multiple reviews simultaneously:
 ```bash
 # Architecture review
-./orchestrator-review.sh plan.md -m openai/gpt-4o -f architecture -o reviews/arch.md &
+./orchestrator-review.sh plan.md -m <provider/model-a> -f architecture -o reviews/arch.md &
 
 # Security review
-./orchestrator-review.sh plan.md -m openai/gpt-4o-mini -f security -o reviews/sec.md &
+./orchestrator-review.sh plan.md -m <provider/model-b> -f security -o reviews/sec.md &
 
 # Wait for all
 wait
@@ -100,7 +100,7 @@ Automate plan reviews in your pipeline:
   run: |
     ./Workflow-Scripts/00-Meta-Workflow/00-orchestrator/orchestrator-review.sh \
       plans/implementation-plan.md \
-      -m openai/gpt-4o
+      -m <provider/model-a>
     
     # Check if review found critical issues
     if grep -q "P0" plans/implementation-plan.reviews/*.md; then
@@ -148,7 +148,7 @@ Example status file:
 {
   "plan_path": "plans/implementation-plan.md",
   "output_file": "plans/implementation-plan.reviews/20240210-143022-implementation-plan-general-review.md",
-  "model": "openai/gpt-4o",
+  "model": "<provider/model-a>",
   "focus": "general",
   "start_time": "2024-02-10 14:30:22",
   "end_time": "2024-02-10 14:35:45",

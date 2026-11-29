@@ -18,7 +18,7 @@ Workflow examples are **non-normative** unless marked required.
 |------|------|----------|
 | **Localized** | Single file, narrow fix, or one clear command | Work directly; no agent fan-out required |
 | **Bounded** | Several independent files or checks | 2–3 focused roles with non-overlapping ownership |
-| **Broad / high-risk** | Cross-cutting audit, security, or multi-domain review | Up to **6 agents per session** under [`agent-spawning-policy.md`](./agent-spawning-policy.md); split into additional sessions if more roles are justified |
+| **Broad / high-risk** | Cross-cutting audit, security, or multi-domain review | Up to the host cap declared in the host `AGENTS.md` (default 6 agents per session when unset) under [`agent-spawning-policy.md`](./agent-spawning-policy.md); split into additional sessions if more roles are justified |
 
 **Parallel agents:** use only for independent scopes where doing so materially reduces latency or improves confidence. Keep dependent work sequential. Verify returned findings before changing code.
 

@@ -26,15 +26,15 @@ Use the shared review contract in `../00-Meta-Workflow/00-meta/review-workflow-c
    - Scan for scalability concerns (read concurrent operations, state management, bottlenecks in parallel batches)
    - Analyze build and bundle size (read build configs, dependencies, bundle analysis in parallel batches)
    
-   **When to spawn additional agents:**
-   - Spawn 1 rendering optimization agent if UI framework code (React/Vue/Angular) with multiple re-renders detected
-   - Spawn 1 database query agent per 3-5 complex queries or N+1 query patterns identified
-   - Spawn 1 network optimization agent if multiple API calls in sequence or large payloads detected
-   - Spawn 1 bundle analysis agent if bundle size >500KB or 10+ dependencies in package.json
-   - Spawn 1 lazy-loading agent if large routes/components loaded upfront (check router config)
-   - Spawn 1 domain specialist for platform-specific optimizations (mobile, embedded, serverless)
+   **When to spawn additional agents (bounded by the [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) sizing table and host cap in `AGENTS.md`):**
+   - Spawn a rendering optimization role if UI framework code (React/Vue/Angular) with multiple re-renders detected
+   - Spawn a database query role if complex queries or N+1 query patterns are identified
+   - Spawn a network optimization role if multiple API calls in sequence or large payloads detected
+   - Spawn a bundle analysis role if bundle size >500KB or 10+ dependencies in package.json
+   - Spawn a lazy-loading role if large routes/components loaded upfront (check router config)
+   - Spawn a domain specialist for platform-specific optimizations (mobile, embedded, serverless)
    
-   **Agent Spawning Policy:** Follow `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: use 3-6 total agents, start with 2-3 core roles, add triggered specialist roles only when evidence justifies them, and split into sessions if more roles are needed.
+   **Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
    Agents should batch read files (e.g., read 5-10 files concurrently per agent) to maximize throughput.
 
 2. For each optimization finding, capture:
@@ -57,7 +57,7 @@ Use the shared review contract in `../00-Meta-Workflow/00-meta/review-workflow-c
 5. Save the report to `<metadata-root>/research/` with a dated filename following the format: `code-optimization-YYMMDD-HHMM-{model}.md`
    - **YYMMDD**: Date stamp (2-digit year, month, day)
    - **HHMM**: Time stamp (24-hour format)
-   - **{model}**: AI model name (e.g., `claude`, `gpt4`, `gemini`)
+   - **{model}**: Active model identifier or slug (e.g., `model-a`, `model-b`)
 
 ## Output Requirements
 - Report title, date/time, scope, and summary.

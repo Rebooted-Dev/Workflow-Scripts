@@ -56,7 +56,7 @@ If the Claude CLI, login, credits, or model service prevents a meaningful canary
 | H03 | Git | A verified external `../` repository needs no ignore rule. For a root-relative path, the consumer root `.gitignore` must ignore it, including an ignored symlink parent; global excludes alone do not satisfy the check | FAIL | For a root-relative path only, append the path and setup comment; create `.gitignore` only if absent |
 | H04 | Agent files | `AGENTS.md` exists and points to `PROJECT.md` | FAIL | None; content is manual |
 | H05 | Agent files | `CLAUDE.md` is a symlink whose link text is exactly `AGENTS.md` | FAIL | Create if absent; replace a regular file only when every nonblank line is exactly `@AGENTS.md` or `@PROJECT.md` |
-| H06 | Agent files | `AGENTS.md` has an `@PROJECT.md` import | WARN | Insert only after the unique “Read `PROJECT.md` before starting work” anchor |
+| H06 | Agent files | `AGENTS.md` contains the explicit `Read \`PROJECT.md\` before starting work` instruction (optional `@PROJECT.md` import also accepted) | WARN | Add `Read \`PROJECT.md\` before starting work` to `AGENTS.md` |
 | H07 | Agent files | If a regular root `CLAUDE.md` has `## Claude-Specific Instructions` or `## Agent skills`, `.claude/rules/claude-code.md` exists | WARN | None; migrate content manually |
 | H08 | Agent files | `AGENTS.md` is at most 40 lines | WARN | None; content is manual |
 | H09 | Learnings | `project/learnings/` has README, index, and `workflow/`, `code/`, `tooling/`, `facts/`, `communication/` | FAIL | Create missing directories and an absent/missing-header index; preserve rows; missing README or malformed header is manual |

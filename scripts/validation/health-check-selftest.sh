@@ -97,6 +97,11 @@ make_case() {
       printf '@AGENTS.md\n\n## Claude-Specific Instructions\nkeep this content\n' > "$root/CLAUDE.md"
       ;;
     no-project-import)
+      awk '$0 != "@PROJECT.md" && $0 !~ /Read `PROJECT\.md` before starting work/' "$root/AGENTS.md" > "$root/AGENTS.md.new"
+      printf 'See PROJECT.md for project facts.\n' >> "$root/AGENTS.md.new"
+      mv "$root/AGENTS.md.new" "$root/AGENTS.md"
+      ;;
+    explicit-project-read)
       awk '$0 != "@PROJECT.md"' "$root/AGENTS.md" > "$root/AGENTS.md.new"
       mv "$root/AGENTS.md.new" "$root/AGENTS.md"
       ;;
@@ -222,6 +227,7 @@ printf '%s\n' "$global_out" | grep -Fq 'FAIL  H03' || fail 'global ignore source
 run_case import-claude 1 'FAIL  H05'
 run_case custom-claude 1 'repair unavailable'
 run_case no-project-import 0 'WARN  H06'
+run_case explicit-project-read 0 'PASS  H06'
 run_case no-rules-dir 1 'WARN  H07'
 run_case long-agents 0 'WARN  H08'
 run_case no-learnings 1 'FAIL  H09'
@@ -419,31 +425,18 @@ set -e
 [ "$directory_code" -eq 1 ] || fail 'H05 directory target should remain a FAIL'
 [ -d "$root/CLAUDE.md" ] || fail 'H05 replaced an unsupported directory target'
 
-# H06: insert only the missing import at the known anchor.
-root="$(repair_case no-project-import n 0 "$tmp_dir/h06-decline.out")"
-if grep -Fxq '@PROJECT.md' "$root/AGENTS.md"; then fail 'H06 decline inserted the import'; fi
-root="$(repair_case no-project-import y 0 "$tmp_dir/h06-accept.out")"
-grep -Fxq '@PROJECT.md' "$root/AGENTS.md" || fail 'H06 accepted repair did not insert the import'
-grep -Fq "command-equivalent: insert '@PROJECT.md'" "$tmp_dir/h06-accept.out" || fail 'H06 preview omitted its command-equivalent'
-backup="$(sed -n 's/^backup: //p' "$tmp_dir/h06-accept.out" | tr -d '\r' | head -1)"
-[ -f "$root/$backup" ] || fail "H06 backup is missing: $backup"
-
-root="$(make_case no-project-import)"
-awk '!/Read `PROJECT.md` before starting work/' "$root/AGENTS.md" > "$root/AGENTS.md.new"
-printf '# PROJECT.md pointer requires manual placement\n' >> "$root/AGENTS.md.new"
-mv "$root/AGENTS.md.new" "$root/AGENTS.md"
+# H06: explicit Read PROJECT.md passes without @PROJECT.md, and missing both warns without mutating AGENTS.md.
+root="$(make_case explicit-project-read)"
+if grep -Fxq '@PROJECT.md' "$root/AGENTS.md"; then fail 'explicit-project-read fixture still had @PROJECT.md'; fi
 before="$tmp_dir/h06-no-anchor-before"
 cp -RP "$root" "$before"
 set +e
-bash "$CHECK" "$root" --repair < /dev/null > "$tmp_dir/h06-no-anchor.out" 2>&1
-no_anchor_code=$?
+bash "$CHECK" "$root" --repair < /dev/null > "$tmp_dir/h06-explicit.out" 2>&1
+explicit_code=$?
 set -e
-[ "$no_anchor_code" -eq 0 ] || fail 'H06 no-anchor case should remain WARN'
-grep -Fq 'repair unavailable' "$tmp_dir/h06-no-anchor.out" || fail 'H06 no-anchor reason was not reported'
-if tr -d '\r' < "$tmp_dir/h06-no-anchor.out" | grep -Fq 'repair H06:'; then
-  fail 'H06 offered a repair without its unique anchor'
-fi
-diff -qr "$before" "$root" >/dev/null || fail 'H06 no-anchor report changed AGENTS.md'
+[ "$explicit_code" -eq 0 ] || fail 'H06 explicit read line should pass'
+grep -Fq 'PASS  H06' "$tmp_dir/h06-explicit.out" || fail 'H06 explicit read line did not report PASS'
+diff -qr "$before" "$root" >/dev/null || fail 'H06 explicit read changed AGENTS.md'
 
 # H09 prepends a missing canonical header while preserving existing rows.
 root="$(make_case healthy)"

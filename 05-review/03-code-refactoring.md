@@ -36,7 +36,7 @@ Use the shared review contract in `../00-Meta-Workflow/00-meta/review-workflow-c
    - Spawn 1 cleanup agent if unused imports/exports in 10+ files or dead code branches identified
    - Spawn 1 domain specialist for architecture-specific refactoring (microservices, event-driven, monolith)
    
-   **Agent Spawning Policy:** Follow `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: use 3-6 total agents, start with 2-3 core roles, add triggered specialist roles only when evidence justifies them, and split into sessions if more roles are needed.
+   **Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
    Agents should batch read files (e.g., read 5-10 files concurrently per agent) to maximize throughput.
 
 2. For each refactoring finding, capture:
@@ -60,7 +60,7 @@ Use the shared review contract in `../00-Meta-Workflow/00-meta/review-workflow-c
 5. Save the report to `<metadata-root>/research/` with a dated filename following the format: `code-refactoring-YYMMDD-HHMM-{model}.md`
    - **YYMMDD**: Date stamp (2-digit year, month, day)
    - **HHMM**: Time stamp (24-hour format)
-   - **{model}**: AI model name (e.g., `claude`, `gpt4`, `gemini`)
+   - **{model}**: Active model identifier or slug (e.g., `model-a`, `model-b`)
 
 ## Output Requirements
 - Report title, date/time, scope, and summary.

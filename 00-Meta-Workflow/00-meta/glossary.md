@@ -99,11 +99,11 @@ When workflows generate reports or analysis documents, follow the convention def
 - **Format:** `{report-type}-YYMMDD-HHMM-{model}.md`
 - **YYMMDD**: 2-digit year, month, day
 - **HHMM**: 24-hour format time
-- **{model}**: AI model name (e.g., `claude`, `gpt4`, `gemini`)
+- **{model}**: Active model identifier or slug (e.g., `model-a`, `model-b`)
 
 **Examples:**
-- `code-review-260404-1430-claude.md`
-- `security-audit-260403-0920-gpt4.md`
+- `code-review-260404-1430-model-a.md`
+- `security-audit-260403-0920-model-b.md`
 
 ---
 
