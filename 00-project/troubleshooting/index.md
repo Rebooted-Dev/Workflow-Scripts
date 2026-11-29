@@ -5,6 +5,7 @@ Chronological index of troubleshooting entries.
 
 | Date | Category | Title | File | Status |
 |------|----------|-------|------|--------|
+| 2026-11-30 | workflow | wf validate flagged literal Markdown link examples inside inline code spans | workflow/2026-11-30-workflow-wf-validate-inline-code-links.md | fixed |
 | 2026-11-30 | workflow | Unifying C-1 through C-14 workflow contracts and H06 explicit PROJECT.md check | workflow/2026-11-30-workflow-s2-1-contract-unification.md | fixed |
 | 2026-11-30 | workflow | Learnings validators rejected markdown-link File cells in consumer indexes | workflow/2026-11-30-workflow-learnings-markdown-link-file-cells.md | fixed |
 | 2026-11-30 | workflow | Hardening v1.83 wf CLI concurrency, validator edge cases, and CI selftest gaps | workflow/2026-11-30-workflow-v183-cli-validator-ci-hardening.md | fixed |

@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-30 | fixed | Ignore inline code spans in wf validate link checks | fixed/2026-11-30-fixed-wf-validate-inline-code-links.md | Blank inline backtick spans in `_strip_fences` + regression test |
 | 2026-11-30 | changed | Evict residue, make health-check cross-platform/harness-aware, and add symlink-safe wf sync (S3.4, S3.5) | changed/2026-11-30-changed-residue-eviction-health-and-wf-sync.md | Archived residue to `archive/v1.82-residue` + `MOVED.md`; portable `stat`, wrapper `H03`, `H17` harness check, `wf sync` + symlink-safe sync helpers |
 | 2026-11-30 | changed | Condense workflow prose and swap CI/pre-commit to wf validate (S3.2, S3.3) | changed/2026-11-30-changed-condense-prose-and-ci-wf-validate.md | AC-6 read path 685→190 lines; stripped personal paths; swapped CI/hook to `wf validate` and deleted 4 policy scripts |
 | 2026-11-30 | added | Implement wf archive and wf validate with policy fixture parity (S3.1) | added/2026-11-30-added-wf-archive-and-validate.md | Journaled flat+bundle archive (AC-5 fault recovery) and structural `wf validate` (57 tests OK) |

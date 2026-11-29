@@ -34,7 +34,7 @@ def _strip_fences(markdown_text):
         elif in_fence:
             out.append("")
         else:
-            out.append(line)
+            out.append(re.sub(r"(`+)[^\n]*?\1", lambda m: " " * len(m.group(0)), line))
     return "\n".join(out)
 
 

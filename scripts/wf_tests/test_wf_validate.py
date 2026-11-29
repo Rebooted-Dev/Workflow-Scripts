@@ -217,7 +217,9 @@ class WfValidateTests(unittest.TestCase):
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("sub/missing.md", res.stderr)
 
-        # Scoped link check on valid file passes even when sibling has broken link
+        # Scoped link check on valid file passes even when sibling has broken link, and inline code spans are ignored
+        with open(os.path.join(root, "sub", "b.md"), "w", encoding="utf-8") as h:
+            h.write("# B\n\nExample syntax `[ignored](sub/missing.md)` should not be treated as a link.\n")
         ok = self._run_validate("--root", root, "validate", "--links-only", "--scope", "sub/b.md")
         self.assertEqual(ok.returncode, 0, ok.stderr)
 
