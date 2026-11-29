@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-30 | added | README navigation files for the remaining stage directories | added/2026-11-30-added-stage-directory-readmes.md | Mirrored from v1.83 byte-for-byte; clean merge expected |
 | 2026-11-30 | added | VERSION declaration file | added/2026-11-30-added-version-declaration.md | Root SSOT for the version line; verifier arrives with v1.83 |
 | 2026-11-29 | fixed | Codex canary mixed command | fixed/2026-11-29-fixed-codex-canary-mixed-command.md | Avoid false failure |
 | 2026-11-29 | added | Codex deployment behavioral canary | added/2026-11-29-added-codex-deployment-canary.md | Isolated less-directed guide-read check and stub selftest |
