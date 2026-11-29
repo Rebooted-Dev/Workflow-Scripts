@@ -2,7 +2,7 @@
 
 # Run Parallel Agent Harness Concept Test
 
-**Status:** Active — authoritative successor to the finalized July harness source; concept test not run
+**Status:** Active (S2.3 P0.1 discovery recorded 2026-11-30; P1–P3 live CLI passes gated on owner authorization for paid model runs)
 
 **Summary:** Run a bounded, disposable harness concept test that discovers the current command and permission behavior of `opencode`, `codex`, `droid`, and `claude`, launches verified non-interactive passes, proves protected-scope isolation and artifact discipline, and produces a single-writer manifest and synthesis record. This is a mechanics test, not a model-quality benchmark and not a reusable launcher project.
 
@@ -26,10 +26,11 @@
 
 ### P0 — discovery and isolation gates
 
-- [ ] 1. **(Small)** Discover whether `opencode`, `codex`, `droid`, and `claude` are installed, capture version/help output, and determine the safest non-interactive command, prompt delivery, model selection, output format, permission/approval mode, and timeout behavior for each.
-- [ ] 2. **(Medium)** Create a disposable isolated workspace and run-owned output directory. Capture protected-scope hashes and repository dirty-state baseline before creating the synthetic packet.
-- [ ] 3. **(Small)** Generate a unique run ID and precompute unique artifact, log, status, and manifest paths; no path may contain a fixed historical run identifier.
-- [ ] 4. **(Small)** Mark any unavailable, interactive-only, permission-blocked, or unstable harness honestly; do not invent commands or retry-loop a blocked nested `claude` invocation.
+- [✅] 1. **(Small)** Discover whether `opencode`, `codex`, `droid`, and `claude` are installed, capture version/help output, and determine the safest non-interactive command, prompt delivery, model selection, output format, permission/approval mode, and timeout behavior for each.
+  - *Discovery (2026-11-30, read-only):* `opencode v2.4.2` (`--prompt`, `--auto` in shell alias), `codex-cli 0.172.0` (`codex exec`), `droid 1.21.1` (`droid exec`, `--auto low|medium|high`), `claude 2.1.332` (`claude -p`/`--print`, `--allowedTools`). All four binaries exist locally; live non-interactive test execution remains blocked until owner authorizes paid model CLI calls.
+- [ ] 2. **(Medium)** Create a disposable isolated workspace and run-owned output directory. Capture protected-scope hashes and repository dirty-state baseline before creating the synthetic packet. — Open: blocked — awaiting owner authorization for paid model CLI runs before allocating disposable execution workspace.
+- [ ] 3. **(Small)** Generate a unique run ID and precompute unique artifact, log, status, and manifest paths; no path may contain a fixed historical run identifier. — Open: blocked — gated with P0.2 on live execution authorization.
+- [ ] 4. **(Small)** Mark any unavailable, interactive-only, permission-blocked, or unstable harness honestly; do not invent commands or retry-loop a blocked nested `claude` invocation. — Open: blocked — gated on live execution authorization.
 
 **Dependencies:** Independent after the meta safety baseline. No launch occurs unless all four discovery records and isolation checks exist.
 

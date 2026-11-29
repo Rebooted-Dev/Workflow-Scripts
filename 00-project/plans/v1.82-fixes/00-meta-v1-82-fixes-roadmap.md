@@ -2,7 +2,7 @@
 
 # v1.82 Fixes Roadmap
 
-**Status:** Active roadmap — Plan 02 filed Verified Complete; remaining lanes are active or KIV. P0 safety-baseline tasks 1–2 verified done via archived Plan 01 (`03-mark-completed` pass, 2026-09-27)
+**Status:** Active roadmap — Plan 01 & Plan 02 Verified Complete; Plan 03 P0.1 CLI discovery recorded (live runs owner-gated); Plan 04 P0/P1 analysis prepared (pilot owner-gated); Plan 05 blocked/pinned; Plan 06 KIV. P0 safety-baseline tasks 1–2 verified done via archived Plan 01 (`03-mark-completed` pass, 2026-09-27)
 
 **Summary:** Coordinate the v1.82-fixes lanes without duplicating their procedures. Plan 01 source recovery and active-reference repair are Verified Complete on `9714c15`; Plan 05 remains blocked until an explicit comparison-arm decision. Plan 02 is independent, validation-only audit work. Plan 03 is independent after its own discovery and safety gates. Plan 04 is approval-gated. Plan 06 is KIV/deferred by user and is not actionable without a new explicit user request.
 
@@ -29,14 +29,14 @@
 - [✅] 1. **(Small)** Execute [Plan 01](../../plans-completed/review/2026-09-22-reconcile-research-and-source-integrity.md) first; it owns source recovery and active-reference integrity (Verified Complete on `9714c15`).
 - [✅] 2. **(Small)** Run [Plan 02 audit — filed Verified Complete](../../plans-completed/review/2026-09-22-validate-completion-chain-current-state.md) independently as a read-only validation lane; parent accepted the static evidence, and the prior completion-chain remediation was not re-executed.
   - **Post-audit defect (2026-09-25):** the static audit passed, but consumer use showed verified tasks were never ticked: the gate skipped `Not Eligible` plans, and `02` could only untick. The fix was made on direct developer request as commit `d4407bd`, outside this roadmap's lanes. See [troubleshooting](../../troubleshooting/workflow/2026-09-25-workflow-verified-tasks-never-ticked.md) and [changelog](../../changelog/fixed/2026-09-25-fixed-completion-chain-task-ticking.md).
-- [ ] 3. **(Small)** After its own discovery and safety gates, run [Plan 03](./03-run-parallel-agent-harness-concept-test.md) independently.
+- [ ] 3. **(Small)** After its own discovery and safety gates, run [Plan 03](./03-run-parallel-agent-harness-concept-test.md) independently. *(2026-11-30 S2.3: P0.1 read-only CLI discovery recorded for `opencode v2.4.2`, `codex-cli 0.172.0`, `droid 1.21.1`, `claude 2.1.332`; live CLI runs remain blocked on owner authorization for paid model calls.)*
 
 **Dependencies:** Plan 01 is a prerequisite only for Plan 05, not for Plans 02 or 03.
 
 ### P2 — make bounded decisions
 
-- [ ] 1. **(Medium)** After explicit approval, execute [Plan 04](./04-decide-and-roll-out-agent-behavior-rules.md) as a staged behavior-rule decision and pilot lane.
-- [ ] 2. **(Medium)** After Plan 01 and an explicit arm decision, execute [Plan 05](./05-run-astra-instruction-evaluation.md); it remains independent of Plans 03, 04, and deferred Plan 06.
+- [ ] 1. **(Medium)** After explicit approval, execute [Plan 04](./04-decide-and-roll-out-agent-behavior-rules.md) as a staged behavior-rule decision and pilot lane. *(2026-11-30 S2.3: P0 target/inheritance inventory and P1 10-rule adopt/adapt/reject table prepared in Plan 04 with zero target/consumer edits; P2 pilot remains blocked on explicit owner approval.)*
+- [ ] 2. **(Medium)** After Plan 01 and an explicit arm decision, execute [Plan 05](./05-run-astra-instruction-evaluation.md); it remains independent of Plans 03, 04, and deferred Plan 06. *(Untouched — byte-identical to `0ccc528`, blocked/pinned.)*
 
 **Dependencies:** Plan 04 requires its own approval gate. Plan 06 is KIV and does not block any lane. Plan 05 requires Plan 01 and its arm decision, but not Plans 03, 04, or deferred Plan 06.
 

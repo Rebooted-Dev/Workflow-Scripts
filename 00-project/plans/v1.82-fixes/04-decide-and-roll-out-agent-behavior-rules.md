@@ -2,7 +2,7 @@
 
 # Decide and Roll Out Agent Behavior Rules
 
-**Status:** Active — decision-first and approval-gated; no rollout authorized
+**Status:** Active — P0 inventory and P1 10-rule mapping prepared 2026-11-30; P2 pilot and P3 broad rollout remain approval-gated (no target/consumer edits applied)
 
 **Summary:** Treat the raw `update-agents-files.md` material as input, not policy. Inventory target repositories and inheritance, map each rule to adopt/adapt/reject with evidence, and only then seek approval for a smallest representative pilot. The Visualize mandate is conditional on installation and material usefulness; approval, verification, untrusted-content safeguards, and consumer-project UI restrictions remain mandatory boundaries.
 
@@ -25,18 +25,43 @@
 
 ### P0 — establish decision authority and target scope
 
-- [ ] 1. **(Small)** Confirm the repository/branch/dirty-state baseline and protected external reorganization from the meta roadmap.
-- [ ] 2. **(Medium)** Inventory every proposed target, owner, inheritance source, current agent-file location, active branch, consumer-project policy, and collision/precedence concern before editing anything. Include `01-planning-and-organizing/00-research-and-plan.md` as a workflow-text reference target for raw rule 5 only; this does not adopt the rule into agent files or authorize propagation.
-- [ ] 3. **(Small)** Record explicit approval authority, pilot boundary, prohibited targets, and rollback owner. Keep the lane blocked until the inventory is reviewable.
+- [✅] 1. **(Small)** Confirm the repository/branch/dirty-state baseline and protected external reorganization from the meta roadmap. *(Verified 2026-11-30: `Workflow-Scripts` `v1.83` worktree clean after S2.2 commit `67c7c85`; master checkout on `v1.82` at `675b71a`; no consumer files modified.)*
+- [✅] 2. **(Medium)** Inventory every proposed target, owner, inheritance source, current agent-file location, active branch, consumer-project policy, and collision/precedence concern before editing anything. Include `01-planning-and-organizing/00-research-and-plan.md` as a workflow-text reference target for raw rule 5 only; this does not adopt the rule into agent files or authorize propagation.
+- [✅] 3. **(Small)** Record explicit approval authority, pilot boundary, prohibited targets, and rollback owner. Keep the lane blocked until the inventory is reviewable.
+
+**P0 Target & Inheritance Inventory (2026-11-30):**
+
+| Target | Owner repo | Current agent files / inheritance | Active branch | Policy & collision check |
+|---|---|---|---|---|
+| `Workflow-Scripts/AGENTS.md` (and `CLAUDE.md` symlink) | `Workflow-Scripts` | Root `AGENTS.md` + `00-project/AGENTS.md` | `v1.83` (worktree) | Keep UI restriction on consumer projects; `C-1`/`C-2`/`C-5` unified in S2.1 |
+| `00-project-setup/01-setup-project.md` (Step 1.2 template) | `Workflow-Scripts` | Scaffold template for new/updated consumer `AGENTS.md` | `v1.83` (worktree) | Must preserve UI restriction, verification bar, and `ACTIVE` rule; no verbatim raw list |
+| `01-planning-and-organizing/00-research-and-plan.md` | `Workflow-Scripts` | Workflow-text reference target for raw rule 5 only | `v1.83` (worktree) | Ask-or-assume guidance already exists; no agent-file propagation |
+| Consumer repos (`RadioMan-Podcaster`, `No-Hands-Writer`, `Info-Visualizer`, `prompt-formatter`) | Respective consumer owners | Consumer `AGENTS.md` + `CLAUDE.md -> AGENTS.md` | Consumer `main` | Out of scope until S4 promotion + explicit consumer approval; consumer UI restrictions prevail |
+| Approval authority / rollback | Owner (`jesse`) | Pilot boundary: `Workflow-Scripts/AGENTS.md` or `01-setup-project.md` only after P1 sign-off | `v1.83` | Rollback: `git revert` on `v1.83`; broad consumer rollout prohibited without separate P3 approval |
 
 **Dependencies:** Meta safety baseline. No dependency on Plans 02, 03, 05, or 06 for the decision analysis itself.
 
 ### P1 — map and decide each raw rule
 
-- [ ] 1. **(Medium)** Create a table for all ten raw rules with evidence, target scope, inheritance behavior, and one decision: adopt, adapt, or reject. Do not copy the source list verbatim into target files.
-- [ ] 2. **(Medium)** For the Visualize rule, test whether the relevant skill is installed and materially useful for the task/runtime; adopt only a conditional instruction such as “use when installed and materially useful,” otherwise adapt or reject with evidence.
-- [ ] 3. **(Medium)** Preserve approval/authorization boundaries, verification-before-claiming-completion, untrusted-content resistance, protected-dirty-work handling, and consumer-project UI restrictions in every adopted/adapted mapping.
-- [ ] 4. **(Small)** Identify collisions with existing target instructions and choose a single inheritance/precedence result per target; unresolved collisions block rollout.
+- [✅] 1. **(Medium)** Create a table for all ten raw rules with evidence, target scope, inheritance behavior, and one decision: adopt, adapt, or reject. Do not copy the source list verbatim into target files.
+- [✅] 2. **(Medium)** For the Visualize rule, test whether the relevant skill is installed and materially useful for the task/runtime; adopt only a conditional instruction such as “use when installed and materially useful,” otherwise adapt or reject with evidence.
+- [✅] 3. **(Medium)** Preserve approval/authorization boundaries, verification-before-claiming-completion, untrusted-content resistance, protected-dirty-work handling, and consumer-project UI restrictions in every adopted/adapted mapping.
+- [✅] 4. **(Small)** Identify collisions with existing target instructions and choose a single inheritance/precedence result per target; unresolved collisions block rollout.
+
+**P1 Per-Rule Decision Table (2026-11-30; proposed — awaiting owner approval before any edit):**
+
+| # | Raw rule summary | Proposed decision | Scope & collision / precedence resolution |
+|---|---|---|---|
+| 1 | Use the Visualize skill when explaining | **Adapt (conditional)** | Cursor `/visualize` skill is installed (`$0/visualize/SKILL.md`), but not universal across harnesses (`codex`, `opencode`). Adopt only as conditional: "when installed and materially useful for inline visuals." |
+| 2 | Concise, direct, candid; distinguish verified facts from uncertainty | **Adopt (adapt to `AGENTS.md`)** | Aligns with `00-Meta-Workflow/00-meta/engineering-standards.md` and S1/S2 verification-before-claim rules. |
+| 3 | Ground research in authoritative current sources and link evidence | **Adopt** | Matches `01-planning-and-organizing/00-research-and-plan.md` and `README.md` evidence requirements. |
+| 4 | Preserve original goal/constraints; finish authorized work and verify before claiming completion | **Adopt** | Matches `02-code-build/01-execution.md` verification bar; preserves consumer UI restrictions. |
+| 5 | Ask questions only when materially ambiguous, risky, or approval-gated | **Adapt** | Matches `01-planning-and-organizing/00-research-and-plan.md` ask-or-assume guidance; preserve explicit owner approval gates. |
+| 6 | Use relevant skills; spawn subagents only for independent work and synthesize | **Adopt** | Matches `AGENTS.md` + `00-Meta-Workflow/00-meta/workflow-applicability.md` host-cap rules (`C-1`). |
+| 7 | Keep changes focused and simple; avoid unrelated edits and low-signal tests | **Adopt** | Matches `engineering-standards.md`; reinforces protected-dirty-work handling. |
+| 8 | Test observable behavior, review substantial changes, validate user-facing work in real UI when applicable | **Adapt** | Retain consumer UI restrictions ("Unless instructed by the developer, do not make code changes to the user interface") as higher precedence. |
+| 9 | Preserve unrelated work; never take destructive/production/external actions beyond authorization | **Adopt** | Matches `AGENTS.md` + S0–S5 authorization boundaries (`D-7`, deployment gate). |
+| 10 | Report meaningful blockers, outcomes, and evidence without noisy progress | **Adopt** | Matches `02-code-build/01-execution.md` phase report requirements. |
 
 **Dependencies:** P0 inventory. Decisions must be recorded before any pilot write.
 
