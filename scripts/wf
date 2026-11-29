@@ -17,6 +17,9 @@ Usage:
   wf [--root REPO] learn check [--fix] [--include-legacy]
   wf [--root REPO] learn digest [--since DATE] [--top N]
   wf [--root REPO] learn approve FILE... --approved DATE --rule TEXT
+  wf [--root REPO] plan {init,lint,set-status,tasks,split} ...
+  wf [--root REPO] archive PLAN [--category CAT] [--bundle | --flat] [--dry-run]
+  wf [--root REPO] validate [--links-only | --policy-only] [--scope PATH ...] [--staged | --range RANGE]
 """
 import argparse
 import os
@@ -24,7 +27,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 
-from wflib import common, learncmd, logcmd, plancmd  # noqa: E402
+from wflib import archivecmd, common, learncmd, logcmd, plancmd, validatecmd  # noqa: E402
 
 
 def build_parser():
@@ -113,6 +116,24 @@ def build_parser():
     sp.add_argument("--to", required=True, help="new child plan Markdown file path")
     sp.add_argument("--tier", choices=("T1", "T2", "T3"), help="child plan tier (default: parent tier or T1)")
     sp.add_argument("--title", help="child plan title")
+
+    sp = sub.add_parser("archive", help="transactional journaled plan filing and completion gate")
+    sp.add_argument("plan", help="plan Markdown file path (or destination path when resuming)")
+    sp.add_argument("--category", choices=archivecmd.VALID_CATEGORIES, default="implementation",
+                    help="archive category under plans-completed/ (default: implementation)")
+    bmode = sp.add_mutually_exclusive_group()
+    bmode.add_argument("--bundle", action="store_true", help="archive the parent plan directory as a hub bundle")
+    bmode.add_argument("--flat", action="store_true", help="archive only the single plan file")
+    sp.add_argument("--dry-run", action="store_true", help="print planned archive journal without writing")
+
+    sp = sub.add_parser("validate", help="repository validation (version, active links, workflow policies, meta logs)")
+    vmode = sp.add_mutually_exclusive_group()
+    vmode.add_argument("--links-only", action="store_true", help="check active Markdown links only")
+    vmode.add_argument("--policy-only", action="store_true", help="check structural workflow policies only")
+    sp.add_argument("--scope", action="append", default=[], help="restrict link check to one or more paths")
+    vgit = sp.add_mutually_exclusive_group()
+    vgit.add_argument("--staged", action="store_true", help="also run check-meta-logs --staged")
+    vgit.add_argument("--range", help="also run check-meta-logs --range RANGE")
     return p
 
 
@@ -123,6 +144,10 @@ def main(argv=None):
             return cmd_init(args)
         if args.cmd == "plan":
             return plancmd.dispatch(args)
+        if args.cmd == "archive":
+            return archivecmd.cmd_archive(args)
+        if args.cmd == "validate":
+            return validatecmd.cmd_validate(args)
         conf = common.Conf(common.find_root(args.root))
         if args.cmd == "log":
             return logcmd.cmd_log(conf, args)
