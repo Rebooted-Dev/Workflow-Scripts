@@ -310,12 +310,24 @@ repeat_answer() { # repeat_answer <answer> <count>
 }
 
 pty_run() { # pty_run <project-root> <answers> <output-file>
-  local root="$1" answers="$2" output="$3" rc summary
+  local root="$1" answers="$2" output="$3" rc summary cmd
+  # Disable pipefail: the answer writer often gets SIGPIPE when the repair
+  # prompt finishes early; that must not abort the harness.
   set +e
-  { sleep 1; printf '%s\n' "$answers"; sleep 1; printf '\004' || true; } | \
-    script -q /dev/null bash "$CHECK" "$root" --repair > "$output" 2>&1
+  set +o pipefail 2>/dev/null || true
+  # BSD script: `script -q typescript cmd args…`
+  # util-linux script: `script -qefc 'cmd args…' typescript`
+  if script -qefc 'true' /dev/null >/dev/null 2>&1; then
+    cmd=$(printf '%q ' bash "$CHECK" "$root" --repair)
+    { sleep 1; printf '%s\n' "$answers"; sleep 1; printf '\004' || true; } | \
+      script -qefc "$cmd" /dev/null > "$output" 2>&1
+  else
+    { sleep 1; printf '%s\n' "$answers"; sleep 1; printf '\004' || true; } | \
+      script -q /dev/null bash "$CHECK" "$root" --repair > "$output" 2>&1
+  fi
   rc=$?
   set -e
+  set -o pipefail
   summary="$(grep '^summary:' "$output" | tail -1 || true)"
   if [ -z "$summary" ]; then
     printf '%s\n' "$rc"
