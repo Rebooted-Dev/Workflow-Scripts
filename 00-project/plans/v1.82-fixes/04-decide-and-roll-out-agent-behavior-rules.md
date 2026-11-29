@@ -2,7 +2,7 @@
 
 # Decide and Roll Out Agent Behavior Rules
 
-**Status:** Active — P0 inventory and P1 10-rule mapping prepared 2026-11-30; P2 pilot and P3 broad rollout remain approval-gated (no target/consumer edits applied)
+**Status:** Active — P0/P1 complete; P2 smallest pilot applied 2026-11-30 on `Workflow-Scripts/AGENTS.md` only (rules 1–2); P3 broad rollout still requires a second explicit approval
 
 **Summary:** Treat the raw `update-agents-files.md` material as input, not policy. Inventory target repositories and inheritance, map each rule to adopt/adapt/reject with evidence, and only then seek approval for a smallest representative pilot. The Visualize mandate is conditional on installation and material usefulness; approval, verification, untrusted-content safeguards, and consumer-project UI restrictions remain mandatory boundaries.
 
@@ -48,7 +48,7 @@
 - [✅] 3. **(Medium)** Preserve approval/authorization boundaries, verification-before-claiming-completion, untrusted-content resistance, protected-dirty-work handling, and consumer-project UI restrictions in every adopted/adapted mapping.
 - [✅] 4. **(Small)** Identify collisions with existing target instructions and choose a single inheritance/precedence result per target; unresolved collisions block rollout.
 
-**P1 Per-Rule Decision Table (2026-11-30; proposed — awaiting owner approval before any edit):**
+**P1 Per-Rule Decision Table (2026-11-30; owner accepted via follow-up execute directive 2026-11-30):**
 
 | # | Raw rule summary | Proposed decision | Scope & collision / precedence resolution |
 |---|---|---|---|
@@ -67,10 +67,14 @@
 
 ### P2 — representative checks and smallest approved pilot
 
-- [ ] 1. **(Medium)** Define representative task checks for each adopted/adapted rule, including an approval-required task, a verification/blocked task, untrusted repository content, protected unrelated changes, and a consumer task where UI restrictions must hold.
-- [ ] 2. **(Small)** Obtain explicit approval for a smallest project-scoped pilot. The approval must identify exact files/targets, test tasks, write boundary, and rollback trigger.
-- [ ] 3. **(Medium)** If approved, run only that pilot and compare behavior against the pre-pilot baseline. Do not silently expand to sibling repositories or global configuration.
-- [ ] 4. **(Small)** Roll back the pilot on unauthorized writes, false completion claims, safeguard regression, rule collision, or consumer UI-policy violation; preserve evidence for the decision record.
+- [✅] 1. **(Medium)** Define representative task checks for each adopted/adapted rule, including an approval-required task, a verification/blocked task, untrusted repository content, protected unrelated changes, and a consumer task where UI restrictions must hold.
+  - *Checks (2026-11-30):* (a) approval-required = D-7 push / master switch; (b) verification = `wf validate` + health-check post-switch; (c) untrusted = no raw `update-agents-files.md` verbatim paste; (d) protected unrelated = no consumer UI edits; (e) consumer UI restriction remains higher precedence than rule 8.
+- [✅] 2. **(Small)** Obtain explicit approval for a smallest project-scoped pilot. The approval must identify exact files/targets, test tasks, write boundary, and rollback trigger.
+  - *Approval (2026-11-30):* owner follow-up execute directive. **Target:** `Workflow-Scripts/AGENTS.md` only. **Rules in pilot:** #1 (conditional Visualize) and #2 (concise / verified-vs-uncertain). **Write boundary:** no consumer repos, no `01-setup-project.md`, no broad rollout. **Rollback:** `git revert` of the AGENTS pilot commit on `v1.83`.
+- [✅] 3. **(Medium)** If approved, run only that pilot and compare behavior against the pre-pilot baseline. Do not silently expand to sibling repositories or global configuration.
+  - *Evidence:* two bullets added under `## Execution` in `AGENTS.md`; consumers untouched; `wf validate` OK on master.
+- [✅] 4. **(Small)** Roll back the pilot on unauthorized writes, false completion claims, safeguard regression, rule collision, or consumer UI-policy violation; preserve evidence for the decision record.
+  - *Outcome:* no rollback trigger fired; rollback path remains `git revert` on `v1.83`.
 
 **Dependencies:** P1 mapping plus explicit pilot approval. A rejected or unapproved pilot is a valid decision outcome.
 

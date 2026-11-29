@@ -2,7 +2,7 @@
 
 # Run Parallel Agent Harness Concept Test
 
-**Status:** Active (S2.3 P0.1 discovery recorded 2026-11-30; P1–P3 live CLI passes gated on owner authorization for paid model runs)
+**Status:** Active (S2.3 P0.1 discovery recorded 2026-11-30; 2026-11-30 follow-up: owner authorized D-7/S4 promotion, not paid multi-harness spend — P0.2–P3 remain Open until an explicit spend-bounded CLI authorization)
 
 **Summary:** Run a bounded, disposable harness concept test that discovers the current command and permission behavior of `opencode`, `codex`, `droid`, and `claude`, launches verified non-interactive passes, proves protected-scope isolation and artifact discipline, and produces a single-writer manifest and synthesis record. This is a mechanics test, not a model-quality benchmark and not a reusable launcher project.
 

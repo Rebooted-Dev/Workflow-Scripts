@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-30 | changed | Plan 04 smallest AGENTS.md behavior-rules pilot | changed/2026-11-30-changed-plan04-smallest-agents-pilot.md | Conditional Visualize + concise/verified bullets; consumers untouched |
 | 2026-11-30 | fixed | Tolerate dangling symlinks in health-check selftest tree compare | fixed/2026-11-30-fixed-health-check-selftest-dangling-symlink-diff.md | GNU diff exit 2 on identical H17 dangling links no longer fails ubuntu CI |
 | 2026-11-30 | fixed | Ignore inline code spans in wf validate link checks | fixed/2026-11-30-fixed-wf-validate-inline-code-links.md | Blank inline backtick spans in `_strip_fences` + regression test |
 | 2026-11-30 | changed | Evict residue, make health-check cross-platform/harness-aware, and add symlink-safe wf sync (S3.4, S3.5) | changed/2026-11-30-changed-residue-eviction-health-and-wf-sync.md | Archived residue to `archive/v1.82-residue` + `MOVED.md`; portable `stat`, wrapper `H03`, `H17` harness check, `wf sync` + symlink-safe sync helpers |

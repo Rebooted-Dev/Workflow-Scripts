@@ -2,7 +2,7 @@
 
 # v1.82 Fixes Roadmap
 
-**Status:** Active roadmap — Plan 01 & Plan 02 Verified Complete; Plan 03 P0.1 CLI discovery recorded (live runs owner-gated); Plan 04 P0/P1 analysis prepared (pilot owner-gated); Plan 05 blocked/pinned; Plan 06 KIV. P0 safety-baseline tasks 1–2 verified done via archived Plan 01 (`03-mark-completed` pass, 2026-09-27)
+**Status:** Active roadmap — Plan 01 & Plan 02 Verified Complete; Plan 03 P0.1 discovery only (paid live CLI still spend-gated); Plan 04 P2 smallest pilot applied on `AGENTS.md` (P3 broad rollout still gated); Plan 05 blocked/pinned; Plan 06 KIV. P0 safety-baseline tasks 1–2 verified done via archived Plan 01 (`03-mark-completed` pass, 2026-09-27)
 
 **Summary:** Coordinate the v1.82-fixes lanes without duplicating their procedures. Plan 01 source recovery and active-reference repair are Verified Complete on `9714c15`; Plan 05 remains blocked until an explicit comparison-arm decision. Plan 02 is independent, validation-only audit work. Plan 03 is independent after its own discovery and safety gates. Plan 04 is approval-gated. Plan 06 is KIV/deferred by user and is not actionable without a new explicit user request.
 
