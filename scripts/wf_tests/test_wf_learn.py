@@ -335,6 +335,25 @@ class TestLearnDigestApprove(unittest.TestCase):
         path = os.path.join(meta, "learnings", "code", "2026-11-30-code-unverified.md")
         self.assertIn("**Status:** NOTED", _read(path))
 
+    def test_markdown_link_file_cell_accepted_across_learn_verbs(self):
+        root, meta = fixtures.build_repo()
+        self.addCleanup(fixtures.cleanup, root)
+        fixtures.run_wf(root, "learn", "add", "facts", "Linked row",
+                        "--date", "2026-11-30", "--source", "command: test")
+        rel = "facts/2026-11-30-facts-linked-row.md"
+        index_path = os.path.join(meta, "learnings", "index.md")
+        _write(index_path, _read(index_path).replace(f"| {rel} |", f"| [{rel}]({rel}) |"))
+        self.assertEqual(fixtures.run_wf(root, "learn", "check").returncode, 0)
+        adopt_res = fixtures.run_wf(root, "learn", "adopt", rel)
+        self.assertEqual(adopt_res.returncode, 0, adopt_res.stderr)
+        self.assertIn("already has an index row", adopt_res.stdout)
+        digest_res = fixtures.run_wf(root, "learn", "digest", "--top", "5")
+        self.assertIn(f"({rel})", digest_res.stdout)
+        approve_res = fixtures.run_wf(root, "learn", "approve", rel,
+                                      "--approved", "2026-12-01", "--rule", "Accept linked rows")
+        self.assertEqual(approve_res.returncode, 0, approve_res.stderr)
+        self.assertEqual(fixtures.run_wf(root, "learn", "check").returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

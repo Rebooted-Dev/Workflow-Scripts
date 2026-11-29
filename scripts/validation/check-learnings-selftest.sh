@@ -130,6 +130,11 @@ sed -i.bak 's/| workflow\/2026-10-12-workflow-older-lesson.md |/|  workflow\/202
 rm -f "$base/index.md.bak"
 run pass "index file cell with optional whitespace around pipes"
 
+make_base
+sed -i.bak 's/| workflow\/2026-10-13-workflow-newer-lesson.md |/| [workflow\/2026-10-13-workflow-newer-lesson.md](workflow\/2026-10-13-workflow-newer-lesson.md) |/' "$base/index.md"
+rm -f "$base/index.md.bak"
+run pass "markdown link in File column is unwrapped"
+
 make_base; sed -i.bak '/^\*\*Approved:\*\*/d' "$base/workflow/2026-10-13-workflow-newer-lesson.md"; rm -f "$base/workflow/2026-10-13-workflow-newer-lesson.md.bak"
 run fail "ACTIVE entry without Approved" "needs an"
 

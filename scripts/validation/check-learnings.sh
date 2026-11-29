@@ -31,6 +31,14 @@ fi
 errors=0
 fail() { errors=$((errors + 1)); echo "check-learnings: $DIR: $*" >&2; }
 trim() { local s="$*"; s="${s#"${s%%[![:space:]]*}"}"; printf '%s' "${s%"${s##*[![:space:]]}"}"; }
+unwrap_file() {
+  local s="$1"
+  if [[ "$s" =~ ^\[[^][]+\]\(([^()]+)\)$ ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+  else
+    printf '%s' "$s"
+  fi
+}
 
 [ -f "$DIR/README.md" ] || fail "README.md missing"
 if [ ! -f "$DIR/index.md" ]; then fail "index.md missing"; exit 1; fi
@@ -45,7 +53,7 @@ grep '^| 20' "$DIR/index.md" > "$rows_file" || true
 prev=""; n=0; legacy_rows=0
 while IFS='|' read -r _ date cat title file status _; do
   n=$((n + 1))
-  date=$(trim "$date"); cat=$(trim "$cat"); file=$(trim "$file"); status=$(trim "$status")
+  date=$(trim "$date"); cat=$(trim "$cat"); file=$(unwrap_file "$(trim "$file")"); status=$(trim "$status")
   [[ "$date" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || fail "row $n: bad date '$date'"
   [[ "$date" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$date" < "$LEGACY_NOTES_BEFORE" ]] && legacy_rows=$((legacy_rows + 1))
   if [ -n "$prev" ] && [[ "$date" > "$prev" ]]; then
@@ -95,7 +103,11 @@ for f in "$DIR"/*/*.md; do
   entries=$((entries + 1)); rel=${f#"$DIR"/}
   awk -F'|' -v rel="$rel" '
     function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
-    /^\|/ && trim($5) == rel { found=1; exit }
+    function unwrap(s) {
+      if (s ~ /^\[[^][]+\]\([^()]+\)$/) { sub(/^\[[^][]+\]\(/, "", s); sub(/\)$/, "", s) }
+      return s
+    }
+    /^\|/ && unwrap(trim($5)) == rel { found=1; exit }
     END { exit (found ? 0 : 1) }
   ' "$DIR/index.md" || fail "orphan entry: $rel has no index row"
 done

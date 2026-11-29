@@ -16,6 +16,13 @@ from .common import check_title, slugify, today, valid_date, write_entry
 
 SECTIONS = ("Situation", "Pattern to avoid", "Better approach", "Verification", "Notes")
 STATUSES = ("ACTIVE", "NOTED", "PROMOTED", "SUPERSEDED")
+_MD_LINK_RE = re.compile(r"^\[[^\[\]]+\]\(([^()]+)\)$")
+
+
+def _unwrap_file_cell(cell):
+    cell = (cell or "").strip()
+    match = _MD_LINK_RE.fullmatch(cell)
+    return match.group(1).strip() if match else cell
 
 
 def dispatch(conf, args):
@@ -75,7 +82,10 @@ def cmd_add(conf, args):
     row = f"| {date} | {args.category} | {title} | {rel} | NOTED |"
 
     def _has_row():
-        return common.index_contains(conf.learnings_index, row_key) or common.index_contains(conf.learnings_index, f"| {rel} |")
+        if common.index_contains(conf.learnings_index, row_key) or common.index_contains(conf.learnings_index, f"| {rel} |"):
+            return True
+        return any(len(cells) >= 4 and _unwrap_file_cell(cells[3]) == rel
+                   for _ln, cells, _raw in _parse_rows(conf.learnings_index))
 
     try:
         with common.Lock(conf.meta_dir):
@@ -120,7 +130,8 @@ def cmd_adopt(conf, args):
     if not os.path.isfile(path):
         raise common.WfError(f"no such entry: {rel}", 2)
     index_text = common.read_text(conf.learnings_index)
-    if f"| {rel} |" in index_text:
+    if f"| {rel} |" in index_text or any(len(cells) >= 4 and _unwrap_file_cell(cells[3]) == rel
+                                         for _ln, cells, _raw in _parse_rows(conf.learnings_index)):
         print(f"wf learn adopt: {rel} already has an index row")
         return 0
     expected_hash = common.content_hash(index_text)
@@ -192,7 +203,8 @@ def cmd_check(conf, args):
         if len(cells) != 5:
             problems.append(f"{where}: malformed row (expected 5 columns, got {len(cells)})")
             continue
-        date, category, title, rel, status_raw = cells
+        date, category, title, rel_raw, status_raw = cells
+        rel = _unwrap_file_cell(rel_raw)
         if not valid_date(date):
             problems.append(f"{where}: bad date '{date}'")
         else:
@@ -293,10 +305,11 @@ def cmd_digest(conf, args):
         counts[cells[1]] = counts.get(cells[1], 0) + 1
     listed = noted[:max(args.top, 0)]
     print(f"wf learn digest: {len(noted)} NOTED entries ({', '.join(f'{k}: {v}' for k, v in sorted(counts.items())) or 'none'})")
-    for date, category, title, rel, _status in listed:
+    for date, category, title, rel_raw, _status in listed:
+        rel = _unwrap_file_cell(rel_raw)
         print(f"  {date}  {category:<13} {title}  ({rel})")
     if listed:
-        files = " ".join(rel for _d, _c, _t, rel, _s in listed)
+        files = " ".join(_unwrap_file_cell(rel_raw) for _d, _c, _t, rel_raw, _s in listed)
         print(f"propose: wf learn approve {files} --approved {today()} --rule \"<one-line rule>\"")
     return 0
 
@@ -355,9 +368,12 @@ def cmd_approve(conf, args):
 
 def _build_approved_index(index_path, rel, rule):
     raw_lines = common.read_text(index_path).splitlines()
-    row_pattern = re.compile(rf"\|\s*{re.escape(rel)}\s*\|")
     for i, line in enumerate(raw_lines):
-        if row_pattern.search(line):
+        stripped = line.strip()
+        if not stripped.startswith("|") or re.fullmatch(r"\|[-: |]+\|", stripped):
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if len(cells) >= 5 and _unwrap_file_cell(cells[3]) == rel:
             updated = re.sub(r"\|\s*NOTED\s*(?:\|\s*)?$", lambda _m: f"| ACTIVE; {rule} |", line)
             if updated == line:
                 raise common.WfError(f"index row for {rel} does not end in '| NOTED |'", 1)
