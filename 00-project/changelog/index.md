@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-29 | added | wf CLI bookkeeping verbs (init, log, trouble, learn) | added/2026-11-29-added-wf-cli-bookkeeping-verbs.md | Stdlib-only; locked, hash-compared index writes; 19-test selftest incl. concurrency |
 | 2026-11-29 | fixed | Codex canary mixed command | fixed/2026-11-29-fixed-codex-canary-mixed-command.md | Avoid false failure |
 | 2026-11-29 | added | Codex deployment behavioral canary | added/2026-11-29-added-codex-deployment-canary.md | Isolated less-directed guide-read check and stub selftest |
 | 2026-11-29 | added | Deployment guidance trigger and checks | added/2026-11-29-added-deployment-guidance-trigger.md | Host template, health checks and optional behavioral canary |

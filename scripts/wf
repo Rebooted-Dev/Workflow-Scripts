@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""wf - Workflow-Scripts bookkeeping verbs (Python 3 standard library only).
+
+S1.2 verbs: init, log, trouble, learn {add,check,digest,approve}.
+Design and guarantees: see the host plan and 00-project/changelog for the
+change record. The index write is lock-protected and hash-compared; entry
+files are created exclusively; nothing promotes a NOTED learning without an
+explicit `learn approve` carrying a date and a rule.
+
+Usage:
+  wf [--root REPO] init [DIR]
+  wf [--root REPO] log TYPE TITLE [--date DATE] [--notes TEXT]
+  wf [--root REPO] trouble CATEGORY TITLE [--date DATE] [--symptom TEXT]
+  wf [--root REPO] learn add CATEGORY TITLE [--date DATE] [--source TEXT]
+  wf [--root REPO] learn check [--fix] [--include-legacy]
+  wf [--root REPO] learn digest [--since DATE] [--top N]
+  wf [--root REPO] learn approve FILE... --approved DATE --rule TEXT
+"""
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
+from wflib import common, learncmd, logcmd  # noqa: E402
+
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="wf", description="Workflow-Scripts bookkeeping verbs")
+    p.add_argument("--root", help="consumer repository root (holds wf.conf, project/ or 00-project/); default: search upward from cwd")
+    sub = p.add_subparsers(dest="cmd", metavar="COMMAND")
+    sub.required = True
+
+    sp = sub.add_parser("init", help="write <metadata-root>/wf.conf from the existing log structure")
+    sp.add_argument("dir", nargs="?", help="repository root (default: --root or cwd)")
+
+    sp = sub.add_parser("log", help="create a changelog entry and prepend its index row")
+    sp.add_argument("type", help="changelog type, one of the conf's changelog_types")
+    sp.add_argument("title", help="entry title (no pipe characters)")
+    sp.add_argument("--date", help="entry date, YYYY-MM-DD (default: today)")
+    sp.add_argument("--notes", help="one-line note for the index row and entry body")
+
+    sp = sub.add_parser("trouble", help="create a troubleshooting entry and prepend its index row")
+    sp.add_argument("category", help="troubleshooting category from the conf")
+    sp.add_argument("title", help="entry title (no pipe characters)")
+    sp.add_argument("--date", help="entry date, YYYY-MM-DD (default: today)")
+    sp.add_argument("--symptom", help="one-line symptom for the entry's Symptom section")
+
+    lp = sub.add_parser("learn", help="agent learnings verbs")
+    lsub = lp.add_subparsers(dest="learn_cmd", metavar="VERB")
+    lsub.required = True
+
+    sp = lsub.add_parser("add", help="create a NOTED learning entry and prepend its index row")
+    sp.add_argument("category", help="learnings category from the conf")
+    sp.add_argument("title", help="entry title (no pipe characters)")
+    sp.add_argument("--date", help="entry date, YYYY-MM-DD (default: today)")
+    sp.add_argument("--source", help="Source line text; default is an explicit unverified placeholder")
+
+    sp = lsub.add_parser("check", help="structural check of the learnings log under the D-2 rules")
+    sp.add_argument("--fix", action="store_true", help="append missing '- None.' sections (post-cutoff entries, or all with --include-legacy)")
+    sp.add_argument("--include-legacy", action="store_true", help="with --fix, also repair entries dated before the legacy cutoff")
+
+    sp = lsub.add_parser("digest", help="read-only list of NOTED entries for batch owner approval")
+    sp.add_argument("--since", help="only entries dated on or after YYYY-MM-DD")
+    sp.add_argument("--top", type=int, default=20, help="maximum entries to list (default 20)")
+
+    sp = lsub.add_parser("approve", help="promote NOTED entries to ACTIVE with owner approval")
+    sp.add_argument("files", nargs="+", help="entry paths relative to the learnings root (e.g. code/<file>.md)")
+    sp.add_argument("--approved", required=True, help="approval date, YYYY-MM-DD")
+    sp.add_argument("--rule", required=True, help="one-line rule text for the index row (no pipe characters)")
+    return p
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    try:
+        if args.cmd == "init":
+            return cmd_init(args)
+        conf = common.Conf(common.find_root(args.root))
+        if args.cmd == "log":
+            return logcmd.cmd_log(conf, args)
+        if args.cmd == "trouble":
+            return logcmd.cmd_trouble(conf, args)
+        if args.cmd == "learn":
+            return learncmd.dispatch(conf, args)
+    except common.WfError as exc:
+        print(f"wf: {exc}", file=sys.stderr)
+        return exc.code
+    print(f"wf: unknown command {args.cmd!r}", file=sys.stderr)
+    return 2
+
+
+def cmd_init(args):
+    root = os.path.abspath(args.dir or args.root or os.getcwd())
+    for meta_name in ("project", "00-project"):
+        meta = os.path.join(root, meta_name)
+        if not os.path.isdir(meta):
+            continue
+        missing = [p for p in ("changelog/index.md", "troubleshooting/index.md", "learnings/index.md")
+                   if not os.path.isfile(os.path.join(meta, p))]
+        if missing:
+            raise common.WfError(
+                f"{meta} is missing: {', '.join(missing)}; wf init does not create log structure", 2)
+        conf = common.write_conf(meta)
+        print(f"wf init: wrote {conf}")
+        return 0
+    raise common.WfError(f"no project/ or 00-project/ under {root}", 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
