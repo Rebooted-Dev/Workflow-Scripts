@@ -42,11 +42,12 @@ header_rows=$(grep -c -E '^\| Date +\| Category +\| Title +\| File +\| Status +\
 rows_file=$(mktemp)
 trap 'rm -f "$rows_file"' EXIT
 grep '^| 20' "$DIR/index.md" > "$rows_file" || true
-prev=""; n=0
+prev=""; n=0; legacy_rows=0
 while IFS='|' read -r _ date cat title file status _; do
   n=$((n + 1))
   date=$(trim "$date"); cat=$(trim "$cat"); file=$(trim "$file"); status=$(trim "$status")
   [[ "$date" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || fail "row $n: bad date '$date'"
+  [[ "$date" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$date" < "$LEGACY_NOTES_BEFORE" ]] && legacy_rows=$((legacy_rows + 1))
   if [ -n "$prev" ] && [[ "$date" > "$prev" ]]; then
     fail "row $n: $date is newer than the row above ($prev); newest must be first"
   fi
@@ -95,5 +96,6 @@ for f in "$DIR"/*/*.md; do
 done
 [ "$n" -eq "$entries" ] || fail "index has $n rows but $entries entries exist"
 
+echo "check-learnings: $legacy_rows legacy entries dated before $LEGACY_NOTES_BEFORE (lenient rules)"
 if [ "$errors" -gt 0 ]; then echo "check-learnings: $errors problem(s)" >&2; exit 1; fi
 echo "check-learnings: OK ($n rows, $entries entries)"

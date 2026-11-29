@@ -21,6 +21,8 @@ STATUSES = ("ACTIVE", "NOTED", "PROMOTED", "SUPERSEDED")
 def dispatch(conf, args):
     if args.learn_cmd == "add":
         return cmd_add(conf, args)
+    if args.learn_cmd == "adopt":
+        return cmd_adopt(conf, args)
     if args.learn_cmd == "check":
         return cmd_check(conf, args)
     if args.learn_cmd == "digest":
@@ -53,8 +55,11 @@ def cmd_add(conf, args):
     rel = f"{args.category}/{date}-{args.category}-{slug}.md"
     path = conf.learnings_entry(rel)
     row_key = f"| {args.category} | {title} |"
-    if os.path.exists(path) or common.index_contains(conf.learnings_index, row_key):
+    if common.index_contains(conf.learnings_index, row_key) or common.index_contains(conf.learnings_index, f"| {rel} |"):
         print(f"wf learn add: already recorded: {rel}")
+        return 0
+    if os.path.exists(path):
+        print(f"wf learn add: entry file exists without an index row: {rel}; use 'wf learn adopt {rel}'")
         return 0
     source = (args.source or "").strip() or \
         "unverified - replace with the actual source: a developer message, a command and its result, or a file path"
@@ -73,6 +78,45 @@ def cmd_add(conf, args):
     row = f"| {date} | {args.category} | {title} | {rel} | NOTED |"
     rc = common.safe_prepend(conf.meta_dir, conf.learnings_index, row)
     print(f"wf learn add: {rel}")
+    return rc
+
+
+def cmd_adopt(conf, args):
+    """Add the index row for an existing entry file that has none (reconciliation)."""
+    rel = args.rel.strip().strip("/")
+    if "/" not in rel or not rel.endswith(".md"):
+        raise common.WfError("give the entry path as <category>/<file>.md", 2)
+    path = conf.learnings_entry(rel)
+    if not os.path.isfile(path):
+        raise common.WfError(f"no such entry: {rel}", 2)
+    if common.index_contains(conf.learnings_index, f"| {rel} |"):
+        print(f"wf learn adopt: {rel} already has an index row")
+        return 0
+    text = common.read_text(path)
+    title_match = re.search(r"^# (.+)$", text, re.MULTILINE)
+    if not title_match:
+        raise common.WfError(f"{rel}: no '# <Title>' heading to build a row from", 1)
+    title = title_match.group(1).strip()
+    if "|" in title:
+        raise common.WfError(f"{rel}: entry title contains a pipe; fix the entry first", 1)
+    category = _entry_field(text, "Category")
+    status = _entry_field(text, "Status")
+    date = _entry_field(text, "Date")
+    if not date:
+        file_date = re.match(r"([0-9]{4}-[0-9]{2}-[0-9]{2})-", os.path.basename(rel))
+        date = file_date.group(1) if file_date else ""
+    if not valid_date(date):
+        raise common.WfError(f"{rel}: no usable **Date:** field or filename date", 1)
+    if category not in conf.learn_categories:
+        raise common.WfError(f"{rel}: Category field '{category}' is not in the conf", 1)
+    if rel.split("/")[0] != category:
+        raise common.WfError(f"{rel}: file is in '{rel.split('/')[0]}/' but its Category field says '{category}'", 1)
+    if status != "NOTED":
+        raise common.WfError(
+            f"{rel}: adoption builds a plain NOTED row; status '{status}' needs its index suffix, add the row manually", 1)
+    row = f"| {date} | {category} | {title} | {rel} | {status} |"
+    rc = common.safe_prepend(conf.meta_dir, conf.learnings_index, row)
+    print(f"wf learn adopt: {rel} (entry file unchanged)")
     return rc
 
 

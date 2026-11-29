@@ -60,6 +60,9 @@ def build_parser():
     sp.add_argument("--fix", action="store_true", help="append missing '- None.' sections (post-cutoff entries, or all with --include-legacy)")
     sp.add_argument("--include-legacy", action="store_true", help="with --fix, also repair entries dated before the legacy cutoff")
 
+    sp = lsub.add_parser("adopt", help="add the index row for an existing entry file that has none")
+    sp.add_argument("rel", help="entry path relative to the learnings root, <category>/<file>.md")
+
     sp = lsub.add_parser("digest", help="read-only list of NOTED entries for batch owner approval")
     sp.add_argument("--since", help="only entries dated on or after YYYY-MM-DD")
     sp.add_argument("--top", type=int, default=20, help="maximum entries to list (default 20)")

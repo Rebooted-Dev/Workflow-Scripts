@@ -70,6 +70,10 @@ insert_top_row() { # insert_top_row <row text>  (above the first data row, line 
 
 make_base; run pass "valid tree"
 
+make_base
+cl_out="$(bash "$CHECK" "$base" 2>/dev/null)"
+printf '%s' "$cl_out" | grep -Fq "2 legacy entries dated before" || { echo "FAIL: legacy count line missing: $cl_out" >&2; exit 1; }
+
 make_base; sed -i.bak '3p' "$base/index.md"; rm -f "$base/index.md.bak"
 run fail "duplicate header row" "header rows"
 

@@ -87,6 +87,54 @@ class TestLearnCheck(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
 
+class TestLearnAdopt(unittest.TestCase):
+    ENTRY = ("# Preexisting orphan\n\n"
+             "**Date:** 2026-11-29\n"
+             "**Category:** code\n"
+             "**Status:** NOTED\n"
+             "**Source:** command: earlier session\n\n"
+             "## Situation\n- x\n\n"
+             "## Pattern to avoid\n- None.\n\n"
+             "## Better approach\n- None.\n\n"
+             "## Verification\n- None.\n\n"
+             "## Notes\n- None.\n")
+
+    def test_adopt_adds_row_without_touching_entry(self):
+        root, meta = fixtures.build_repo()
+        self.addCleanup(fixtures.cleanup, root)
+        rel = "code/2026-11-29-code-preexisting-orphan.md"
+        path = os.path.join(meta, "learnings", rel)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(self.ENTRY)
+        before = open(path, encoding="utf-8").read()
+        result = fixtures.run_wf(root, "learn", "adopt", rel)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(open(path, encoding="utf-8").read(), before)
+        rows = fixtures.data_rows(os.path.join(meta, "learnings", "index.md"))
+        self.assertEqual(len(rows), 1)
+        self.assertIn("| 2026-11-29 | code | Preexisting orphan | code/2026-11-29-code-preexisting-orphan.md | NOTED |", rows[0])
+        self.assertEqual(fixtures.run_wf(root, "learn", "check").returncode, 0)
+        again = fixtures.run_wf(root, "learn", "adopt", rel)
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertEqual(len(fixtures.data_rows(os.path.join(meta, "learnings", "index.md"))), 1)
+
+    def test_adopt_refuses_wrong_category_and_non_noted_status(self):
+        root, meta = fixtures.build_repo()
+        self.addCleanup(fixtures.cleanup, root)
+        bad_cat = "code/2026-11-29-code-bad-category.md"
+        with open(os.path.join(meta, "learnings", bad_cat), "w", encoding="utf-8") as handle:
+            handle.write(self.ENTRY.replace("**Category:** code", "**Category:** ui"))
+        result = fixtures.run_wf(root, "learn", "adopt", bad_cat)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("not in the conf", result.stderr)
+        active = "code/2026-11-29-code-active-orphan.md"
+        with open(os.path.join(meta, "learnings", active), "w", encoding="utf-8") as handle:
+            handle.write(self.ENTRY.replace("**Status:** NOTED", "**Status:** ACTIVE"))
+        result = fixtures.run_wf(root, "learn", "adopt", active)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("needs its index suffix", result.stderr)
+
+
 class TestLearnDigestApprove(unittest.TestCase):
     def test_digest_is_read_only_and_lists_noted(self):
         root, _meta = fixtures.build_repo()
