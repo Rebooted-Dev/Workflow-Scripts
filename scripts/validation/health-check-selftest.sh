@@ -192,6 +192,48 @@ make_case() {
   printf '%s\n' "$root"
 }
 
+# Compare two trees for equality. GNU diff -qr exits 2 on dangling
+# symlinks even when both sides have the same link text; treat that as OK.
+trees_unchanged() {
+  local before="$1" after="$2" diff_out diff_code
+  set +e
+  diff_out="$(diff -qr "$before" "$after" 2>&1)"
+  diff_code=$?
+  set -e
+  if [ "$diff_code" -eq 0 ]; then
+    return 0
+  fi
+  if [ "$diff_code" -eq 1 ]; then
+    return 1
+  fi
+  # Exit 2 (or other): only tolerate "No such file" noise for matching
+  # dangling symlinks present on both sides with the same target.
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    case "$line" in
+      'diff: '*'No such file or directory')
+        local path="${line#diff: }"
+        path="${path%: No such file or directory}"
+        local rel="" other=""
+        case "$path" in
+          "$before"/*) rel="${path#"$before"/}"; other="$after/$rel" ;;
+          "$after"/*) rel="${path#"$after"/}"; other="$before/$rel" ;;
+          *) return 1 ;;
+        esac
+        if [ -L "$path" ] && [ -L "$other" ] \
+          && [ "$(readlink "$path")" = "$(readlink "$other")" ]; then
+          continue
+        fi
+        return 1
+        ;;
+      *)
+        return 1
+        ;;
+    esac
+  done <<< "$diff_out"
+  return 0
+}
+
 run_case() { # run_case <case> <expected-exit> <output-substring>
   local name="$1" expected="$2" pattern="$3" root before out code
   root="$(make_case "$name")"
@@ -207,7 +249,7 @@ run_case() { # run_case <case> <expected-exit> <output-substring>
   if [ -n "$pattern" ] && ! printf '%s\n' "$out" | grep -Fq -- "$pattern"; then
     fail "$name output lacks '$pattern': $out"
   fi
-  if ! diff -qr "$before" "$root" >/dev/null; then
+  if ! trees_unchanged "$before" "$root"; then
     fail "$name read-only run changed its copied fixture"
   fi
 }
