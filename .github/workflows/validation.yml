@@ -45,6 +45,9 @@ jobs:
             bash scripts/validation/check-version.sh
           fi
 
+      - name: Check version declaration self-test
+        run: bash scripts/validation/check-version-selftest.sh
+
       - name: Check review workflow policy
         run: bash scripts/validation/check-review-workflow-policy.sh
 
@@ -77,6 +80,12 @@ jobs:
 
       - name: Check plan validator self-test
         run: bash scripts/validation/check-plan-selftest.sh
+
+      - name: Check learnings validator self-test
+        run: bash scripts/validation/check-learnings-selftest.sh
+
+      - name: Check wf CLI self-test
+        run: bash scripts/validation/wf-selftest.sh
 
       - name: Check meta-log validator self-test
         run: bash scripts/validation/check-meta-logs-selftest.sh
