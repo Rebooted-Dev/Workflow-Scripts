@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-30 | added | README navigation files for the remaining stage directories | added/2026-11-30-added-stage-directory-readmes.md | 00-Meta-Workflow, 10-technical-docs, 12-SEO-GEO-checklist |
 | 2026-11-30 | added | VERSION check, wf --version and version references | added/2026-11-30-added-version-check-and-wf-version-flag.md | Root SSOT + check-version.sh + CI/hook wiring |
 | 2026-11-30 | changed | wf learn adopt and a separate legacy count | changed/2026-11-30-changed-wf-learn-adopt-legacy-count.md | Orphan adoption verb; legacy summary line |
 | 2026-11-29 | fixed | Validator silent passes in check-plan and check-learnings | fixed/2026-11-29-fixed-validator-silent-pass-defects.md | Criteria heading case; Date whitespace vs legacy cutoff |
