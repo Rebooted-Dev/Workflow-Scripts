@@ -325,6 +325,12 @@ check_h03() {
     else
       emit FAIL H03 'cannot confirm external repository; no ignore repair offered'
     fi
+  elif ! git -C "$project_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    if [ "$workflow_git_valid" -eq 1 ]; then
+      emit PASS H03 "non-git wrapper root ($workflow_rel is an independent repo)"
+    else
+      emit FAIL H03 "non-git wrapper root cannot verify Workflow-Scripts repo ($workflow_rel)"
+    fi
   elif workflow_path_ignored_by_project; then
     emit PASS H03 "Workflow-Scripts path is ignored ($workflow_rel)"
   else
@@ -557,6 +563,41 @@ check_h16() {
   fi
 }
 
+check_h17() {
+  local gemini_state='absent' skills_state='absent' entry
+  if [ -L "$project_root/GEMINI.md" ] && [ ! -e "$project_root/GEMINI.md" ]; then
+    emit FAIL H17 'GEMINI.md is a broken symlink'
+    return
+  fi
+  if [ -f "$project_root/GEMINI.md" ]; then
+    gemini_state='present'
+  elif [ -e "$project_root/GEMINI.md" ]; then
+    emit WARN H17 'GEMINI.md exists but is not a regular file'
+    return
+  fi
+
+  if { [ -L "$project_root/.agents" ] && [ ! -e "$project_root/.agents" ]; } || \
+     { [ -L "$project_root/.agents/skills" ] && [ ! -e "$project_root/.agents/skills" ]; }; then
+    emit WARN H17 '.agents/skills symlink is broken'
+    return
+  fi
+  if [ -e "$project_root/.agents/skills" ] && [ ! -d "$project_root/.agents/skills" ]; then
+    emit WARN H17 '.agents/skills exists but is not a directory'
+    return
+  fi
+  if [ -d "$project_root/.agents/skills" ]; then
+    skills_state='present'
+    for entry in "$project_root/.agents/skills"/*; do
+      [ -e "$entry" ] || [ -L "$entry" ] || continue
+      if [ -L "$entry" ] && [ ! -e "$entry" ]; then
+        emit WARN H17 "broken symlink inside .agents/skills: ${entry##*/}"
+        return
+      fi
+    done
+  fi
+  emit PASS H17 "harness adapters OK (GEMINI.md: $gemini_state; .agents/skills: $skills_state)"
+}
+
 run_checks() {
   check_h01
   check_h02
@@ -573,6 +614,7 @@ run_checks() {
   check_h14
   check_h15
   check_h16
+  check_h17
 }
 
 has_symlink_parent() {
@@ -639,10 +681,21 @@ backup_target() {
   esac
 }
 
+file_mode() {
+  local path="$1"
+  if stat -f '%Lp' "$path" >/dev/null 2>&1; then
+    stat -f '%Lp' "$path"
+  elif stat -c '%a' "$path" >/dev/null 2>&1; then
+    stat -c '%a' "$path"
+  else
+    python3 -c 'import os, sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777)[2:])' "$path"
+  fi
+}
+
 set_temp_mode() {
   local target="$1" temp="$2" mode
   if [ -f "$project_root/$target" ] && [ ! -L "$project_root/$target" ]; then
-    mode="$(stat -f '%Lp' "$project_root/$target")"
+    mode="$(file_mode "$project_root/$target")"
     chmod "$mode" "$temp"
   fi
 }

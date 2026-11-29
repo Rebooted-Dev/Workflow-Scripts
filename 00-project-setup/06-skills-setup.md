@@ -115,7 +115,7 @@ You typically set up **MCP** for capabilities (search, DB, deploy); you set up *
 
 ## Workflow-Scripts: tracked skills and installation
 
-The former Workflow-Scripts skill bundles were moved to `../Core-Knowledge/Tech-notes/Workflow-Scripts/11-Skills/` for review because they were not fully implemented or activated. The former `09-skills/` folder (symlinks into `.agents/skills/`) is **no longer used** — you can remove it. The upstream Vercel skills below remain reference material for agents working with Workflow-Scripts; this repository is not an active OpenCode skill-discovery root.
+The former Workflow-Scripts skill bundles were moved to branch `archive/v1.82-residue` (see [`../11-Skills/README.md`](../11-Skills/README.md) and [`../MOVED.md`](../MOVED.md)) because they were not fully implemented or activated. The former `09-skills/` folder (symlinks into `.agents/skills/`) is **no longer used** — you can remove it. The upstream Vercel skills below remain reference material for agents working with Workflow-Scripts; this repository is not an active OpenCode skill-discovery root.
 
 | Skill | Purpose | How to install |
 |-------|---------|----------------|

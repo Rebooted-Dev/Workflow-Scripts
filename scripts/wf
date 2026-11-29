@@ -20,6 +20,7 @@ Usage:
   wf [--root REPO] plan {init,lint,set-status,tasks,split} ...
   wf [--root REPO] archive PLAN [--category CAT] [--bundle | --flat] [--dry-run]
   wf [--root REPO] validate [--links-only | --policy-only] [--scope PATH ...] [--staged | --range RANGE]
+  wf [--root REPO] sync [--status] [--dry-run] [--auto] [--base-dir DIR] [--projects P1:P2] [--branch BRANCH] [--target PATH ...]
 """
 import argparse
 import os
@@ -27,7 +28,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 
-from wflib import archivecmd, common, learncmd, logcmd, plancmd, validatecmd  # noqa: E402
+from wflib import archivecmd, common, learncmd, logcmd, plancmd, synccmd, validatecmd  # noqa: E402
 
 
 def build_parser():
@@ -134,6 +135,15 @@ def build_parser():
     vgit = sp.add_mutually_exclusive_group()
     vgit.add_argument("--staged", action="store_true", help="also run check-meta-logs --staged")
     vgit.add_argument("--range", help="also run check-meta-logs --range RANGE")
+
+    sp = sub.add_parser("sync", help="symlink-safe Workflow-Scripts sync across consumer projects")
+    sp.add_argument("--status", action="store_true", help="check status without pulling")
+    sp.add_argument("--dry-run", action="store_true", help="show resolved physical checkouts without modifying")
+    sp.add_argument("--auto", action="store_true", help="auto-discover consumer projects under --base-dir")
+    sp.add_argument("--base-dir", help="base directory for --auto discovery")
+    sp.add_argument("--projects", help="colon-separated consumer project paths")
+    sp.add_argument("--branch", help="branch to check/pull (default: current Workflow-Scripts branch)")
+    sp.add_argument("--target", dest="targets", action="append", default=[], help="explicit project or Workflow-Scripts path")
     return p
 
 
@@ -148,6 +158,8 @@ def main(argv=None):
             return archivecmd.cmd_archive(args)
         if args.cmd == "validate":
             return validatecmd.cmd_validate(args)
+        if args.cmd == "sync":
+            return synccmd.cmd_sync(args)
         conf = common.Conf(common.find_root(args.root))
         if args.cmd == "log":
             return logcmd.cmd_log(conf, args)

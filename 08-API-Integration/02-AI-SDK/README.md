@@ -6,7 +6,7 @@ Vercel AI SDK integration resources.
 
 - [`ai-sdk-integration-v2.md`](./ai-sdk-integration-v2.md) - Integration plan and implementation guide
 - [`service-providers/`](./service-providers/) - Provider reference documentation (OpenAI, Google, Fal, xAI, OpenRouter)
-- [`src-core/`](./src-core/) - Core SDK implementation references
+- `src-core/` moved to `archive/v1.82-residue` (see [`../../MOVED.md`](../../MOVED.md))
 
 ## Quick Start
 

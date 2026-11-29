@@ -40,7 +40,18 @@ make_case() {
   mkdir -p "$workflow_repo_path"
 
   case "$name" in
-    healthy|deployment-guide-present|deployment-missing-trigger|deployment-missing-guide) ;;
+    healthy|deployment-guide-present|deployment-missing-trigger|deployment-missing-guide|non-git-wrapper) ;;
+    broken-gemini-symlink)
+      ln -s MISSING.md "$root/GEMINI.md"
+      ;;
+    agents-skills-valid)
+      mkdir -p "$root/.agents/skills/demo-skill"
+      printf '# Demo\n' > "$root/.agents/skills/demo-skill/SKILL.md"
+      ;;
+    agents-skills-broken-symlink)
+      mkdir -p "$root/.agents/skills"
+      ln -s "$root/missing-skill" "$root/.agents/skills/broken"
+      ;;
     no-project)
       rm -f "$root/PROJECT.md"
       ;;
@@ -168,7 +179,9 @@ make_case() {
     printf '# Guide\n' > "$workflow_repo_path/07-deployment/cloud-deployment-evidence.md"
   fi
 
-  git -C "$root" init -q
+  if [ "$name" != non-git-wrapper ]; then
+    git -C "$root" init -q
+  fi
   if [ "$name" != bad-workflow-repo ] && [ "$name" != external-missing ] && [ "$name" != external-escape-back ]; then
     mkdir -p "$workflow_repo_path"
     git -C "$workflow_repo_path" init -q
@@ -201,6 +214,10 @@ run_case() { # run_case <case> <expected-exit> <output-substring>
 
 run_case healthy 0 'PASS  H15'
 run_case deployment-guide-present 0 'PASS  H16'
+run_case non-git-wrapper 0 'PASS  H03  non-git wrapper root'
+run_case broken-gemini-symlink 1 'FAIL  H17  GEMINI.md is a broken symlink'
+run_case agents-skills-valid 0 'PASS  H17  harness adapters OK (GEMINI.md: absent; .agents/skills: present)'
+run_case agents-skills-broken-symlink 0 'WARN  H17  broken symlink inside .agents/skills: broken'
 run_case deployment-missing-trigger 0 'WARN  H15'
 run_case deployment-missing-guide 0 'WARN  H16'
 run_case no-project 1 'FAIL  H01'

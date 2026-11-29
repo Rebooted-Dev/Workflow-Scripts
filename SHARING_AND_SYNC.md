@@ -12,7 +12,7 @@ Key properties:
 - **Multi-repo**: Main project repo and the workflows repo are independent; both exist under the same project directory on disk.
 - The main project **must** ignore the workflows directory in `.gitignore` so `git add .` from the project root never stages workflow changes.
 - Updating workflows in a project is `git pull` inside the workflows directory (e.g. `Workflow-Scripts/` or `workflows/`).
-- The former reusable Codex skills under `11-Skills/` are currently held outside this repository at `../Core-Knowledge/Tech-notes/Workflow-Scripts/11-Skills/` while their status is reviewed; do not treat that holding directory as an active agent skill root.
+- The former reusable Codex skills under `11-Skills/` were evicted to branch `archive/v1.82-residue` (see `11-Skills/README.md` and [`MOVED.md`](./MOVED.md)); do not treat `11-Skills/` as an active agent skill root.
 - Project docs (e.g. `AGENTS.md`) should state clearly that the project has multiple repositories so agents and contributors do not assume one repo.
 
 ### Initial Setup (Per Project)

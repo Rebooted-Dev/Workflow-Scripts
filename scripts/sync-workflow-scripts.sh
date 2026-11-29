@@ -37,8 +37,8 @@ WORKFLOWS_REMOTE="https://github.com/Rebooted-Dev/Workflow-Scripts"
 WORKFLOWS_REMOTE_HTTPS="https://github.com/Rebooted-Dev/Workflow-Scripts"
 WORKFLOWS_REMOTE_SSH="git@github.com:Rebooted-Dev/Workflow-Scripts"
 AUTO_DISCOVER_MAX_DEPTH="${WORKFLOW_SYNC_MAX_DEPTH:-3}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+REPO_ROOT="$(cd -P "$SCRIPT_DIR/.." && pwd -P)"
 SCRIPT_REPO_BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
 if [ -z "${WORKFLOWS_BRANCH:-}" ]; then
   if [ -n "$SCRIPT_REPO_BRANCH" ] && [ "$SCRIPT_REPO_BRANCH" != "HEAD" ]; then
@@ -141,14 +141,15 @@ find_projects() {
     return 1
   fi
   
-  # Find all directories containing Workflow-Scripts
+  # Find all directories or symlinks named Workflow-Scripts
   while IFS= read -r -d '' project_path; do
-    # Get parent directory (the project root)
-    project_root=$(dirname "$project_path")
-    found_projects+=("$project_root")
+    if [ -d "$project_path" ]; then
+      project_root=$(dirname "$project_path")
+      found_projects+=("$project_root")
+    fi
   done < <(find "$BASE_DIR" -maxdepth "$AUTO_DISCOVER_MAX_DEPTH" \
     \( -name .git -o -name node_modules -o -name build -o -name dist -o -name backup -o -name backups \) -prune \
-    -o -type d -name "$WORKFLOWS_DIR_NAME" -print0 2>/dev/null)
+    -o \( -type d -o -type l \) -name "$WORKFLOWS_DIR_NAME" -print0 2>/dev/null)
   
   # Remove duplicates and return
   if [ ${#found_projects[@]} -gt 0 ]; then
@@ -199,6 +200,21 @@ if [ ${#PROJECTS[@]} -eq 0 ]; then
   exit 1
 fi
 
+resolve_workflows_real_path() {
+  local raw="$1"
+  if [ -d "$raw" ]; then
+    (cd -P "$raw" 2>/dev/null && pwd -P)
+  fi
+}
+
+seen_contains() {
+  local needle="$1" haystack="$2"
+  case "$haystack" in
+    *"|$needle|"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 # Status check function
 check_status() {
   local success_count=0
@@ -206,6 +222,8 @@ check_status() {
   local ahead_count=0
   local diverged_count=0
   local missing_count=0
+  local seen_real='|'
+  local real_workflows_path
   
   echo -e "${BLUE}=== Workflow-Scripts Status Check ===${NC}"
   echo -e "Branch: ${WORKFLOWS_BRANCH}"
@@ -221,11 +239,18 @@ check_status() {
       continue
     fi
     
-    if [ ! -d "$workflows_path/.git" ]; then
+    real_workflows_path="$(resolve_workflows_real_path "$workflows_path" || true)"
+    if [ -z "$real_workflows_path" ] || [ ! -e "$real_workflows_path/.git" ]; then
       echo -e "${YELLOW}⊘${NC} $project_name: Workflow-Scripts not found or not a git repo"
       missing_count=$((missing_count + 1))
       continue
     fi
+    if seen_contains "$real_workflows_path" "$seen_real"; then
+      echo -e "${GREEN}✓${NC} $project_name: Shares symlinked checkout (${real_workflows_path}); already checked"
+      continue
+    fi
+    seen_real="${seen_real}${real_workflows_path}|"
+    workflows_path="$real_workflows_path"
     
     remote_url=$(git -C "$workflows_path" remote get-url origin 2>/dev/null || echo "")
     if ! is_workflows_remote "$remote_url"; then
@@ -316,6 +341,7 @@ echo -e "Branch: ${WORKFLOWS_BRANCH}"
 echo ""
 
 # Process each project
+SEEN_REAL_SYNC='|'
 for project_path in "${PROJECTS[@]}"; do
   project_name=$(basename "$project_path")
   workflows_path="${project_path}/${WORKFLOWS_DIR_NAME}"
@@ -368,13 +394,20 @@ for project_path in "${PROJECTS[@]}"; do
     continue
   fi
   
-  # Check if it's a git repository
-  if [ ! -d "$workflows_path/.git" ]; then
+  real_workflows_path="$(resolve_workflows_real_path "$workflows_path" || true)"
+  if [ -z "$real_workflows_path" ] || [ ! -e "$real_workflows_path/.git" ]; then
     echo -e "  ${RED}✗ Not a git repository${NC}"
     FAIL_COUNT=$((FAIL_COUNT + 1))
     echo ""
     continue
   fi
+  if seen_contains "$real_workflows_path" "$SEEN_REAL_SYNC"; then
+    echo -e "  ${GREEN}✓ Shares symlinked checkout (${real_workflows_path}); already synced${NC}"
+    echo ""
+    continue
+  fi
+  SEEN_REAL_SYNC="${SEEN_REAL_SYNC}${real_workflows_path}|"
+  workflows_path="$real_workflows_path"
   
   remote_url=$(git -C "$workflows_path" remote get-url origin 2>/dev/null || echo "")
   if ! is_workflows_remote "$remote_url"; then

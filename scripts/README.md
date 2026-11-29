@@ -29,7 +29,7 @@ From **this repo** (maintainer):
 
 | Script | Purpose |
 |--------|---------|
-| [`wf`](./wf) | Unified bookkeeping, plan lint/archive, and policy/link validator (`python3 scripts/wf validate`) |
+| [`wf`](./wf) | Unified bookkeeping, plan lint/archive, symlink-safe `wf sync`, and policy/link validator (`python3 scripts/wf validate`) |
 | [`validation/check-active-markdown-links.sh`](./validation/check-active-markdown-links.sh) | Active Markdown link checks |
 | [`validation/check-orchestrator-review.sh`](./validation/check-orchestrator-review.sh) | Orchestrator review checks |
 | [`validation/check-sync-workflow-scripts.sh`](./validation/check-sync-workflow-scripts.sh) | Sync helper behavior checks |

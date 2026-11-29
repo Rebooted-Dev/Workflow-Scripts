@@ -137,7 +137,7 @@ Need to integrate an AI API?
 
 ## Maintenance
 
-This directory was optimized on 2026-01-20. For optimization history and details, see `OPTIMIZATION_HISTORY.md`.
+Historical optimization logs and archived SDK snapshots are preserved on branch `archive/v1.82-residue` (see [`../MOVED.md`](../MOVED.md)).
 
 ---
 
