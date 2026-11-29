@@ -37,6 +37,19 @@ def today():
     return time.strftime("%Y-%m-%d")
 
 
+def declared_version():
+    """Read this checkout's declared version from the VERSION file at the repo root."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "VERSION")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("version="):
+                    return line.strip().split("=", 1)[1]
+    except OSError:
+        pass
+    return "unknown"
+
+
 def valid_date(text):
     return bool(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text or ""))
 

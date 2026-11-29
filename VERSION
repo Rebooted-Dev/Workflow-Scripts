@@ -1,0 +1,9 @@
+# Workflow-Scripts version declaration — single source of truth for this checkout.
+#
+# Rules (enforced by scripts/validation/check-version.sh):
+#   - `version` must equal the checked-out branch name exactly (v1.82, v1.83, ...);
+#   - documents reference this file and never restate the number;
+#   - one file per branch, so every checkout (master or worktree) self-identifies;
+#   - at the pre-promotion merge of v1.82 into v1.83 this file conflicts by design;
+#     resolve to the v1.83 value.
+version=v1.83

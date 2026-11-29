@@ -37,6 +37,14 @@ jobs:
       - name: Check active Markdown links self-test
         run: bash scripts/validation/check-active-markdown-links-selftest.sh
 
+      - name: Check version declaration
+        run: |
+          if [[ "${GITHUB_REF_NAME:-}" =~ ^v[0-9]+\.[0-9]+$ ]]; then
+            bash scripts/validation/check-version.sh --expect "${GITHUB_REF_NAME}"
+          else
+            bash scripts/validation/check-version.sh
+          fi
+
       - name: Check review workflow policy
         run: bash scripts/validation/check-review-workflow-policy.sh
 

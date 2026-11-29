@@ -28,6 +28,8 @@ from wflib import common, learncmd, logcmd  # noqa: E402
 def build_parser():
     p = argparse.ArgumentParser(prog="wf", description="Workflow-Scripts bookkeeping verbs")
     p.add_argument("--root", help="consumer repository root (holds wf.conf, project/ or 00-project/); default: search upward from cwd")
+    p.add_argument("--version", action="version",
+                   version=f"wf (Workflow-Scripts {common.declared_version()})")
     sub = p.add_subparsers(dest="cmd", metavar="COMMAND")
     sub.required = True
 

@@ -51,7 +51,7 @@ git push
 
 The Workflow-Scripts development environment tracks **1 repository**:
 
-1. **Workflow-Scripts** (Primary, repository root) — active line `v1.81` (combined from frozen `v1.8` and `v1.72`; `main` and older `v1.x` lines remain available)
+1. **Workflow-Scripts** (Primary, repository root) — active line declared in the root [`VERSION`](../VERSION) file (single source of truth; verify with `scripts/validation/check-version.sh`; `main` and older `v1.x` lines remain available)
 
 See **[Repository Map](docs/agents/repository-map.md)** for paths, remotes, and sync instructions.
 

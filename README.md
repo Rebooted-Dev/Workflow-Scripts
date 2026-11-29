@@ -2,6 +2,8 @@
 
 **Repository:** [https://github.com/Rebooted-Dev/Workflow-Scripts](https://github.com/Rebooted-Dev/Workflow-Scripts)
 
+**Version:** this checkout declares its version in the [`VERSION`](VERSION) file (single source of truth); `bash scripts/validation/check-version.sh` verifies it against the checked-out branch, and `scripts/wf --version` prints it.
+
 <div align="center">
   <img src="./media/dragfree-hero-banner.png" alt="Drag Free hero banner" width="100%">
 </div>

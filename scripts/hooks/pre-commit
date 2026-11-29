@@ -5,6 +5,7 @@ set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 validation="$root/scripts/validation"
 
+bash "$validation/check-version.sh"
 bash "$validation/check-meta-logs.sh" --staged
 bash "$validation/check-completion-chain-policy.sh"
 bash "$validation/check-artifact-lifecycle-policy.sh"
