@@ -15,6 +15,7 @@ Chronological index of changelog entries and completed plans.
 | 2026-11-30 | changed | Run the new v1.83 selftests in CI | changed/2026-11-30-changed-ci-new-selftests.md | version, learnings and wf suites on ubuntu-latest |
 | 2026-11-30 | added | README navigation files for the remaining stage directories | added/2026-11-30-added-stage-directory-readmes.md | 00-Meta-Workflow, 10-technical-docs, 12-SEO-GEO-checklist |
 | 2026-11-30 | added | VERSION check, wf --version and version references | added/2026-11-30-added-version-check-and-wf-version-flag.md | Root SSOT + check-version.sh + CI/hook wiring |
+| 2026-11-30 | added | VERSION declaration file | added/2026-11-30-added-version-declaration.md | Root SSOT for the version line (merged from v1.82) |
 | 2026-11-30 | changed | wf learn adopt and a separate legacy count | changed/2026-11-30-changed-wf-learn-adopt-legacy-count.md | Orphan adoption verb; legacy summary line |
 | 2026-11-29 | fixed | Validator silent passes in check-plan and check-learnings | fixed/2026-11-29-fixed-validator-silent-pass-defects.md | Criteria heading case; Date whitespace vs legacy cutoff |
 | 2026-11-29 | changed | Learnings rules and plan tick normalization per revamp v2 S1.3 | changed/2026-11-29-changed-learnings-rules-and-plan-fix-flag.md | Free-text Source, date-gated Notes, conf categories, check-plan --fix |
