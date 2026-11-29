@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """wf - Workflow-Scripts bookkeeping verbs (Python 3 standard library only).
 
-S1.2 verbs: init, log, trouble, learn {add,check,digest,approve}.
+S1.2 verbs: init, log, trouble, learn {add,adopt,check,digest,approve}, --version.
 Design and guarantees: see the host plan and 00-project/changelog for the
 change record. The index write is lock-protected and hash-compared; entry
 files are created exclusively; nothing promotes a NOTED learning without an
 explicit `learn approve` carrying a date and a rule.
 
 Usage:
-  wf [--root REPO] init [DIR]
+  wf --version
+  wf [--root REPO] init [DIR] [--upgrade | --force]
   wf [--root REPO] log TYPE TITLE [--date DATE] [--notes TEXT]
   wf [--root REPO] trouble CATEGORY TITLE [--date DATE] [--symptom TEXT]
   wf [--root REPO] learn add CATEGORY TITLE [--date DATE] [--source TEXT]
+  wf [--root REPO] learn adopt CATEGORY/FILE.md
   wf [--root REPO] learn check [--fix] [--include-legacy]
   wf [--root REPO] learn digest [--since DATE] [--top N]
   wf [--root REPO] learn approve FILE... --approved DATE --rule TEXT
@@ -35,6 +37,11 @@ def build_parser():
 
     sp = sub.add_parser("init", help="write <metadata-root>/wf.conf from the existing log structure")
     sp.add_argument("dir", nargs="?", help="repository root (default: --root or cwd)")
+    init_mode = sp.add_mutually_exclusive_group()
+    init_mode.add_argument("--upgrade", action="store_true",
+                           help="add missing keys to an existing wf.conf without overwriting")
+    init_mode.add_argument("--force", action="store_true",
+                           help="overwrite an existing wf.conf with freshly discovered values")
 
     sp = sub.add_parser("log", help="create a changelog entry and prepend its index row")
     sp.add_argument("type", help="changelog type, one of the conf's changelog_types")
@@ -106,7 +113,14 @@ def cmd_init(args):
         if missing:
             raise common.WfError(
                 f"{meta} is missing: {', '.join(missing)}; wf init does not create log structure", 2)
-        conf = common.write_conf(meta)
+        if args.upgrade:
+            conf, added = common.upgrade_conf(meta)
+            if added:
+                print(f"wf init: upgraded {conf} (added: {', '.join(added)})")
+            else:
+                print(f"wf init: {conf} already up to date")
+            return 0
+        conf = common.write_conf(meta, force=args.force)
         print(f"wf init: wrote {conf}")
         return 0
     raise common.WfError(f"no project/ or 00-project/ under {root}", 2)

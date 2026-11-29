@@ -74,6 +74,27 @@ expect fail t1-pass.md "unticked task has no Open: reason" --state
 expect pass criteria-lowercase.md "OK (T1)"
 expect fail criteria-lowercase.md "unticked criterion has no Open: reason" --state
 
+# Open: reason parsing checks the last Open: token, not the first prose mention.
+expect pass state-open-in-prose-valid.md "OK (T1, state)" --state
+expect fail state-open-in-prose-invalid.md "Open: reason must start with" --state
+
+# Unicode non-canonical ticks (✓, ✔, ☑) are still recognized as task checkboxes.
+expect fail noncanonical-unicode-ticks-task.md "line 11: non-canonical tick [✓]"
+expect fail noncanonical-unicode-ticks-task.md "task 1 is missing Verify:"
+expect fail noncanonical-unicode-ticks-task.md "task 2 is missing Files:"
+expect fail noncanonical-unicode-ticks-task.md "task 3 is missing Files:"
+
+# Top-level '# ' headings reset both in_tasks and in_decision.
+expect pass h1-closes-tasks-pass.md "OK (T1, state)" --state
+expect fail h1-resets-tasks-and-decision.md "at least two Option lines"
+set +e
+h1_out="$(bash "$CHECK" "$FIXTURES/h1-resets-tasks-and-decision.md" 2>&1)"
+set -e
+if printf '%s\n' "$h1_out" | grep -Fq "non-canonical tick"; then
+  echo "FAIL: h1-resets-tasks-and-decision.md leaked Tasks section past '# Appendix': $h1_out" >&2
+  exit 1
+fi
+
 # --fix demotes non-canonical ticks to [ ] plus an Open: pending reason and
 # never writes the canonical verified tick [✅].
 fix_tmp_plan="$(mktemp)"
@@ -89,6 +110,22 @@ if grep -Fq '[✅]' "$fix_tmp_plan"; then echo "FAIL: --fix wrote a [✅] tick" 
 if grep -Fq '[x]' "$fix_tmp_plan"; then echo "FAIL: --fix left an [x] tick" >&2; exit 1; fi
 bash "$CHECK" --state "$fix_tmp_plan" >/dev/null 2>&1 || { echo "FAIL: fixed plan should pass --state" >&2; exit 1; }
 rm -f "$fix_tmp_plan"
+
+# --fix skips fenced code blocks and still adds Open: pending when Open: appears only in prose.
+fix_fence_plan="$(mktemp)"
+cp "$FIXTURES/fix-fenced-and-open-prose.md" "$fix_fence_plan"
+set +e
+fix_fence_out="$(bash "$CHECK" --fix "$fix_fence_plan" 2>&1)"; fix_fence_code=$?
+set -e
+[ "$fix_fence_code" -eq 0 ] || { echo "FAIL: --fix fenced/prose should pass: $fix_fence_out" >&2; exit 1; }
+printf '%s\n' "$fix_fence_out" | grep -Fq "normalized 2 non-canonical tick" || { echo "FAIL: --fix fenced/prose count wrong: $fix_fence_out" >&2; exit 1; }
+grep -Fq -- '- [x] Example fenced task inside Tasks' "$fix_fence_plan" || { echo "FAIL: --fix rewrote backtick-fenced checkbox" >&2; exit 1; }
+grep -Fq -- '1. [✓] Example tilde-fenced task inside Tasks' "$fix_fence_plan" || { echo "FAIL: --fix rewrote tilde-fenced checkbox" >&2; exit 1; }
+grep -Fq -- '1. [ ] Fix Open: parser — Open: pending' "$fix_fence_plan" || { echo "FAIL: --fix skipped Open: pending on Open:-in-prose task" >&2; exit 1; }
+grep -Fq -- '2. [ ] Keep explicit reason — Open: blocked' "$fix_fence_plan" || { echo "FAIL: --fix altered explicit Open: blocked reason" >&2; exit 1; }
+if grep -Fq -- 'Open: blocked — Open: pending' "$fix_fence_plan"; then echo "FAIL: --fix appended duplicate Open: pending" >&2; exit 1; fi
+bash "$CHECK" --state "$fix_fence_plan" >/dev/null 2>&1 || { echo "FAIL: --fix fenced/prose result should pass --state" >&2; exit 1; }
+rm -f "$fix_fence_plan"
 
 # Usage errors exit 2.
 set +e

@@ -21,7 +21,7 @@ The single-source layer every other workflow directory follows. Contracts live h
 |---|---|
 | [`00-meta/`](./00-meta/README.md) | The contracts above plus dated review material (historical, not normative) |
 | [`00-docs/`](./00-docs/README.md) | Workflow documentation, prompting guidance, old reviews |
-| [`00-orchestrator/`](./00-orchestrator/README.md) | OpenCode-only orchestration scripts; the v1.83 line replaces these with runtime-neutral adapters |
+| [`00-orchestrator/`](./00-orchestrator/README.md) | OpenCode-only orchestration scripts |
 | [`00-plans/index.md`](./00-plans/index.md) | Retired plan index for this repository |
 | [`00-plans-completed/index.md`](./00-plans-completed/index.md) | Archived Workflow-Scripts plans |
 | `00-token-efficiency/` | Token and cost guidance |

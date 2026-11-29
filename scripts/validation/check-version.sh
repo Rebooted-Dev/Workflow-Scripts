@@ -15,7 +15,14 @@ VERSION_FILE="$ROOT_DIR/VERSION"
 expect=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --expect) expect="${2:-}"; shift 2 ;;
+    --expect)
+      if [ "$#" -lt 2 ] || [ -z "${2:-}" ]; then
+        printf 'check-version: --expect requires a version argument\n' >&2
+        exit 2
+      fi
+      expect="$2"
+      shift 2
+      ;;
     *) printf 'check-version: unknown argument %s\n' "$1" >&2; exit 2 ;;
   esac
 done

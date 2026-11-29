@@ -50,10 +50,30 @@ if [ "$fix_mode" -eq 1 ]; then
   fix_tmp="$(mktemp)"
   if awk '
     BEGIN { in_fence = 0; in_scope = 0; fixes = 0 }
+    function has_field(line, name, text) {
+      text = line
+      sub(/^[[:space:]]*/, "", text)
+      if (text ~ /^[-*+][[:space:]]+/) sub(/^[-*+][[:space:]]+/, "", text)
+      return text ~ ("(^|[[:space:]])" name ":[[:space:]]*[^[:space:]]")
+    }
+    function open_reason_ok(line, pos, text, before_char, found) {
+      text = line
+      found = ""
+      while ((pos = index(text, "Open:")) > 0) {
+        before_char = (pos == 1) ? "" : substr(text, pos - 1, 1)
+        if (pos == 1 || before_char ~ /[[:space:]]/) {
+          found = substr(text, pos + 5)
+        }
+        text = substr(text, pos + 5)
+      }
+      if (found == "") return 0
+      sub(/^[[:space:]]*/, "", found)
+      return found ~ /^(pending|blocked|deferred|retired)([^[:alnum:]_]|$)/
+    }
     function fix_tick(  line) {
       line = $0
       sub(/\[(x|X|✓|✔|☑)\]/, "[ ]", line)
-      if (line !~ /Open:/)
+      if (!has_field(line, "Open") || !open_reason_ok(line))
         line = line " — Open: pending — normalized from a non-canonical tick; re-verify"
       fixes++
       print line
@@ -66,6 +86,10 @@ if [ "$fix_mode" -eq 1 ]; then
       else if (fence_marker == fence_char) { in_fence = 0 }
       print; next
     }
+    !in_fence && /^#[[:space:]]+/ {
+      in_scope = 0
+      print; next
+    }
     !in_fence && /^##[[:space:]]+/ {
       heading = tolower($0)
       sub(/^##[[:space:]]+/, "", heading)
@@ -75,6 +99,7 @@ if [ "$fix_mode" -eq 1 ]; then
       print; next
     }
     {
+      if (in_fence) { print; next }
       if (in_scope && $0 ~ /^[[:space:]]*[-*+][[:space:]]+\[(x|X|✓|✔|☑)\][[:space:]]+/) fix_tick()
       else if (in_scope && $0 ~ /^[[:space:]]*[0-9]+[.)][[:space:]]+\[(x|X|✓|✔|☑)\][[:space:]]+/) fix_tick()
       else print
@@ -173,10 +198,19 @@ errors="$(awk -v tier="$tier_state" -v state="$state_mode" '
     parent_ticked = 0
   }
 
-  function open_reason_ok(line, text) {
-    text = substr(line, index(line, "Open:") + 5)
-    sub(/^[[:space:]]*/, "", text)
-    return text ~ /^(pending|blocked|deferred|retired)([^[:alnum:]_]|$)/
+  function open_reason_ok(line, pos, text, before_char, found) {
+    text = line
+    found = ""
+    while ((pos = index(text, "Open:")) > 0) {
+      before_char = (pos == 1) ? "" : substr(text, pos - 1, 1)
+      if (pos == 1 || before_char ~ /[[:space:]]/) {
+        found = substr(text, pos + 5)
+      }
+      text = substr(text, pos + 5)
+    }
+    if (found == "") return 0
+    sub(/^[[:space:]]*/, "", found)
+    return found ~ /^(pending|blocked|deferred|retired)([^[:alnum:]_]|$)/
   }
 
   function state_open_field(line) {
@@ -254,7 +288,7 @@ errors="$(awk -v tier="$tier_state" -v state="$state_mode" '
     if (close_bracket == 0) return 0
     marker = substr(remainder, 1, close_bracket - 1)
     checkbox_marker = marker
-    if (marker != " " && marker != "x" && marker != "X" && marker != "✅") return 0
+    if (marker != " " && marker != "x" && marker != "X" && marker != "✓" && marker != "✔" && marker != "☑" && marker != "✅") return 0
 
     task_tail = substr(remainder, close_bracket + 1)
     return task_tail ~ /^[[:space:]]+[^[:space:]]/
@@ -349,6 +383,8 @@ errors="$(awk -v tier="$tier_state" -v state="$state_mode" '
   !in_fence && /^#[[:space:]]+/ {
     if (in_tasks) finish_task()
     state_reset_scope()
+    in_tasks = 0
+    in_decision = 0
     in_criteria = 0
     next
   }

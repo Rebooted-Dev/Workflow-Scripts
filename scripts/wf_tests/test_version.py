@@ -1,9 +1,13 @@
 """wf --version reads this checkout's VERSION declaration."""
+import re
 import subprocess
 import sys
 import unittest
 
-import fixtures
+try:
+    from . import fixtures
+except ImportError:
+    import fixtures
 
 
 class TestVersion(unittest.TestCase):
@@ -25,7 +29,7 @@ class TestVersion(unittest.TestCase):
         branch = subprocess.run(
             ["git", "-C", fixtures.SCRIPTS, "rev-parse", "--abbrev-ref", "HEAD"],
             capture_output=True, text=True).stdout.strip()
-        if branch and branch != "HEAD":
+        if branch and branch != "HEAD" and re.fullmatch(r"v[0-9]+\.[0-9]+", branch):
             self.assertEqual(common.declared_version(), branch)
 
 

@@ -5,6 +5,7 @@ Chronological index of troubleshooting entries.
 
 | Date | Category | Title | File | Status |
 |------|----------|-------|------|--------|
+| 2026-11-30 | workflow | Hardening v1.83 wf CLI concurrency, validator edge cases, and CI selftest gaps | workflow/2026-11-30-workflow-v183-cli-validator-ci-hardening.md | fixed |
 | 2026-11-29 | workflow | Validators silently passed plans and misdated learnings entries | workflow/2026-11-29-workflow-validator-silent-passes.md | fixed |
 | 2026-11-29 | workflow | Codex canary mixed command | workflow/2026-11-29-workflow-codex-canary-mixed-command.md | RESOLVED |
 | 2026-11-25 | workflow | Completion policy check fails on an existing phrase | workflow/2026-11-25-workflow-completion-policy-sigpipe.md | FIXED |

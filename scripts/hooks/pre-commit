@@ -39,7 +39,7 @@ while IFS= read -r path; do
     exit 1
   fi
 
-  if grep -qE '^[[:space:]]*\*\*Tier:\*\*[[:space:]]+T[123][[:space:]]*$' "$root/$path"; then
+  if grep -qE '^[[:space:]]*\*\*Tier:\*\*' "$root/$path"; then
     bash "$validation/check-plan.sh" ${state_flag[@]+"${state_flag[@]}"} "$path"
   fi
 done < <(git diff --cached --name-only --diff-filter=ACM)

@@ -7,4 +7,4 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 python3 "$ROOT/scripts/wf" --help >/dev/null
 PYTHONPATH="$ROOT/scripts${PYTHONPATH:+:$PYTHONPATH}" \
-  python3 -m unittest discover -s "$ROOT/scripts/wf_tests" -p 'test_*.py'
+  python3 -W error -m unittest discover -s "$ROOT/scripts/wf_tests" -t "$ROOT/scripts" -p 'test_*.py'

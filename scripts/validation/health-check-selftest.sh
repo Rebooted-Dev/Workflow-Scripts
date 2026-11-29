@@ -14,6 +14,7 @@ fail() {
 }
 
 make_case() {
+  set -euo pipefail
   local name="$1" root="$tmp_dir/cases/$1" path workflow_repo_path
   mkdir -p "$tmp_dir/cases"
   if [ "$name" = not-a-project ]; then
@@ -32,9 +33,11 @@ make_case() {
   rm -rf "$root"
   mkdir -p "$root"
   cp -R "$FIXTURES/healthy/." "$root/"
+  mkdir -p "$root/project/troubleshooting/build"
   rm -f "$root/CLAUDE.md"
   ln -s AGENTS.md "$root/CLAUDE.md"
   workflow_repo_path="$root/Workflow-Scripts"
+  mkdir -p "$workflow_repo_path"
 
   case "$name" in
     healthy|deployment-guide-present|deployment-missing-trigger|deployment-missing-guide) ;;
@@ -162,6 +165,7 @@ make_case() {
 
   git -C "$root" init -q
   if [ "$name" != bad-workflow-repo ] && [ "$name" != external-missing ] && [ "$name" != external-escape-back ]; then
+    mkdir -p "$workflow_repo_path"
     git -C "$workflow_repo_path" init -q
   fi
   if [ "$name" = external-missing ]; then
@@ -510,15 +514,18 @@ code="$(pty_run "$root" "$(repeat_answer n 2)" "$tmp_dir/h10-header-decline.out"
 diff -qr "$before" "$root" >/dev/null || fail 'H10 header declines changed an index or created backup data'
 
 make_h09_missing() {
+  set -euo pipefail
   local name="$1" root="$tmp_dir/h09-$1" category
   mkdir -p "$root"
   cp -R "$FIXTURES/healthy/." "$root/"
+  mkdir -p "$root/project/troubleshooting/build"
   rm -f "$root/CLAUDE.md"; ln -s AGENTS.md "$root/CLAUDE.md"
   for category in workflow code tooling facts communication; do
     rm -rf "$root/project/learnings/$category"
   done
   rm -f "$root/project/learnings/index.md"
   git -C "$root" init -q
+  mkdir -p "$root/Workflow-Scripts"
   git -C "$root/Workflow-Scripts" init -q
   printf '%s\n' "$root"
 }
@@ -552,9 +559,11 @@ backup="$(sed -n 's/^backup: //p' "$tmp_dir/missing-project-parent.out" | tr -d 
 [ -f "$root/$backup" ] || fail 'accepted metadata repair did not leave its absence marker'
 
 make_h10_missing() {
+  set -euo pipefail
   local name="$1" root="$tmp_dir/h10-$1" path
   mkdir -p "$root"
   cp -R "$FIXTURES/healthy/." "$root/"
+  mkdir -p "$root/project/troubleshooting/build"
   rm -f "$root/CLAUDE.md"; ln -s AGENTS.md "$root/CLAUDE.md"
   for path in added changed fixed improved docs refactor config plans; do
     rm -rf "$root/project/changelog/$path"
@@ -564,6 +573,7 @@ make_h10_missing() {
   done
   rm -f "$root/project/changelog/index.md" "$root/project/troubleshooting/index.md"
   git -C "$root" init -q
+  mkdir -p "$root/Workflow-Scripts"
   git -C "$root/Workflow-Scripts" init -q
   printf '%s\n' "$root"
 }

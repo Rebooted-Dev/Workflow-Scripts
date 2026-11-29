@@ -118,6 +118,18 @@ rm -f "$temp_dir/wf.conf"
 make_base; sed -i.bak 's/^\*\*Source:\*\* .*/**Source:** unverified: not checked/' "$base/workflow/2026-10-13-workflow-newer-lesson.md"; rm -f "$base/workflow/2026-10-13-workflow-newer-lesson.md.bak"
 run fail "ACTIVE entry with unverified Source" "not unverified"
 
+make_base; sed -i.bak 's/^\*\*Source:\*\* .*/**Source:** Unverified: capitalized/' "$base/workflow/2026-10-13-workflow-newer-lesson.md"; rm -f "$base/workflow/2026-10-13-workflow-newer-lesson.md.bak"
+run fail "ACTIVE entry with capitalized Unverified Source" "not unverified"
+
+make_base; sed -i.bak 's/^\*\*Source:\*\* .*/**Source:**    /' "$base/workflow/2026-10-12-workflow-older-lesson.md"; rm -f "$base/workflow/2026-10-12-workflow-older-lesson.md.bak"
+run fail "entry with whitespace-only Source" "Source must be non-empty"
+
+make_base
+sed -i.bak 's/| workflow\/2026-10-13-workflow-newer-lesson.md |/|workflow\/2026-10-13-workflow-newer-lesson.md|/' "$base/index.md"
+sed -i.bak 's/| workflow\/2026-10-12-workflow-older-lesson.md |/|  workflow\/2026-10-12-workflow-older-lesson.md  |/' "$base/index.md"
+rm -f "$base/index.md.bak"
+run pass "index file cell with optional whitespace around pipes"
+
 make_base; sed -i.bak '/^\*\*Approved:\*\*/d' "$base/workflow/2026-10-13-workflow-newer-lesson.md"; rm -f "$base/workflow/2026-10-13-workflow-newer-lesson.md.bak"
 run fail "ACTIVE entry without Approved" "needs an"
 

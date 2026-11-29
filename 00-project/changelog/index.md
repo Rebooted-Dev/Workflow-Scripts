@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-30 | fixed | Harden wf CLI locking, validator edge cases, CI coverage, and README parity | fixed/2026-11-30-fixed-v183-cli-locking-validators-and-ci.md | 44 wf tests (-W error), health-check-selftest fixed, check-plan/learnings/version/CI hardened |
 | 2026-11-30 | changed | Run the new v1.83 selftests in CI | changed/2026-11-30-changed-ci-new-selftests.md | version, learnings and wf suites on ubuntu-latest |
 | 2026-11-30 | added | README navigation files for the remaining stage directories | added/2026-11-30-added-stage-directory-readmes.md | 00-Meta-Workflow, 10-technical-docs, 12-SEO-GEO-checklist |
 | 2026-11-30 | added | VERSION check, wf --version and version references | added/2026-11-30-added-version-check-and-wf-version-flag.md | Root SSOT + check-version.sh + CI/hook wiring |

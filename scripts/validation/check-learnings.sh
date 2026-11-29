@@ -67,11 +67,12 @@ while IFS='|' read -r _ date cat title file status _; do
   [ "$entry_status" = "$st" ] || fail "$file: index says '$st', entry says '$entry_status'"
   entry_cat=$(sed -n 's/^\*\*Category:\*\* //p' "$DIR/$file" | head -1)
   [ "$entry_cat" = "$cat" ] || fail "$file: index says '$cat', entry says '$entry_cat'"
-  entry_source=$(sed -n 's/^\*\*Source:\*\* //p' "$DIR/$file" | head -1)
+  entry_source=$(trim "$(sed -n 's/^\*\*Source:\*\* //p' "$DIR/$file" | head -1)")
   [[ -n "$entry_source" ]] \
     || fail "$file: Source must be non-empty: cite a developer message, a command, a file, or 'unverified'"
   if [ "$st" = ACTIVE ]; then
-    [[ "$entry_source" == unverified* ]] && fail "$file: ACTIVE needs a verified Source, not unverified"
+    entry_source_lc="$(printf '%s' "$entry_source" | tr '[:upper:]' '[:lower:]')"
+    [[ "$entry_source_lc" == unverified* ]] && fail "$file: ACTIVE needs a verified Source, not unverified"
     grep -qE "$APPROVED_RE" "$DIR/$file" || fail "$file: ACTIVE needs an **Approved:** <yyyy-mm-dd> line"
   fi
   for h in Situation "Pattern to avoid" "Better approach" Verification; do
@@ -92,7 +93,11 @@ entries=0
 for f in "$DIR"/*/*.md; do
   [ -e "$f" ] || continue
   entries=$((entries + 1)); rel=${f#"$DIR"/}
-  grep -qF "| $rel |" "$DIR/index.md" || fail "orphan entry: $rel has no index row"
+  awk -F'|' -v rel="$rel" '
+    function trim(s) { sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s); return s }
+    /^\|/ && trim($5) == rel { found=1; exit }
+    END { exit (found ? 0 : 1) }
+  ' "$DIR/index.md" || fail "orphan entry: $rel has no index row"
 done
 [ "$n" -eq "$entries" ] || fail "index has $n rows but $entries entries exist"
 
