@@ -29,12 +29,12 @@ From **this repo** (maintainer):
 
 | Script | Purpose |
 |--------|---------|
+| [`wf`](./wf) | Unified bookkeeping, plan lint/archive, and policy/link validator (`python3 scripts/wf validate`) |
 | [`validation/check-active-markdown-links.sh`](./validation/check-active-markdown-links.sh) | Active Markdown link checks |
 | [`validation/check-orchestrator-review.sh`](./validation/check-orchestrator-review.sh) | Orchestrator review checks |
-| [`validation/check-review-workflow-policy.sh`](./validation/check-review-workflow-policy.sh) | Shared review-workflow policy checks |
 | [`validation/check-sync-workflow-scripts.sh`](./validation/check-sync-workflow-scripts.sh) | Sync helper behavior checks |
 | [`validation/check-update-workflows.sh`](./validation/check-update-workflows.sh) | Update helper dirty-tree and staged-commit checks |
-| [`validation/check-completion-chain-policy.sh`](./validation/check-completion-chain-policy.sh) | Completion-chain policy checks (plan-level gate ownership, gate runs for every outcome, task ticking, host-policy archive routing, deterministic discovery, navigation) |
+| [`validation/wf-selftest.sh`](./validation/wf-selftest.sh) | `wf` CLI, `wf archive`, and structural policy parity tests |
 | [`validation/check-meta-logs.sh`](./validation/check-meta-logs.sh) | Changes outside `00-project/` must add a `00-project/changelog/` entry; `fixed/` entries need a troubleshooting entry or a recorded waiver; index rows required. `--staged` (pre-commit) or `--range A..B` (CI) |
 | [`validation/check-meta-logs-selftest.sh`](./validation/check-meta-logs-selftest.sh) | Self-test for `check-meta-logs.sh` against a throwaway repository |
 

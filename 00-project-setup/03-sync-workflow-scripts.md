@@ -254,9 +254,9 @@ chmod +x sync-workflow-scripts.sh
 
 ```bash
 PROJECTS=(
-  "/Volumes/Skynet/Software Development Projects/RBC Projects/New/Nu-Meta"
-  "/Volumes/Skynet/Software Development Projects/RBC Projects/New/Project2"
-  "/Volumes/Skynet/Software Development Projects/RBC Projects/New/Project3"
+  "/path/to/projects/Project1"
+  "/path/to/projects/Project2"
+  "/path/to/projects/Project3"
   # Add all your projects here
 )
 ```
@@ -298,7 +298,7 @@ Instead of manually listing projects, you can have the script find them automati
 ```bash
 # Add this function before the main loop
 find_projects() {
-  local base_dir="/Volumes/Skynet/Software Development Projects/RBC Projects/New"
+  local base_dir="/path/to/projects"
   local found_projects=()
   
   # Find all directories containing Workflow-Scripts

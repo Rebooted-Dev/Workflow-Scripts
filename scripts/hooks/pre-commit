@@ -7,9 +7,7 @@ validation="$root/scripts/validation"
 
 bash "$validation/check-version.sh"
 bash "$validation/check-meta-logs.sh" --staged
-bash "$validation/check-completion-chain-policy.sh"
-bash "$validation/check-artifact-lifecycle-policy.sh"
-bash "$validation/check-planning-build-policy.sh"
+python3 "$root/scripts/wf" --root "$root" validate --policy-only
 
 # A here-string, not a pipe: with pipefail, grep -q can end a pipeline early and fail it.
 staged="$(git diff --cached --name-only)"
@@ -40,6 +38,6 @@ while IFS= read -r path; do
   fi
 
   if grep -qE '^[[:space:]]*\*\*Tier:\*\*' "$root/$path"; then
-    bash "$validation/check-plan.sh" ${state_flag[@]+"${state_flag[@]}"} "$path"
+    python3 "$root/scripts/wf" plan lint ${state_flag[@]+"${state_flag[@]}"} "$path"
   fi
 done < <(git diff --cached --name-only --diff-filter=ACM)

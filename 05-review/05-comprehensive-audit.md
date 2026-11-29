@@ -456,6 +456,5 @@ Before publishing:
 6. When changing Workflow-Scripts itself, run from its root:
 
    ```bash
-   ./scripts/validation/check-active-markdown-links.sh
-   ./scripts/validation/check-review-workflow-policy.sh
+   python3 scripts/wf validate
    ```

@@ -166,7 +166,7 @@ class WfValidateTests(unittest.TestCase):
 
         mutations = [
             # Completion-chain policy mutations
-            ("cc-verified-plan-tasks", GATE, lambda t: t.replace("Verified plan tasks", "Confirmed work"), "verified plan tasks"),
+            ("cc-verified-plan-tasks", GATE, lambda t: re.sub(r"verified plan tasks", "Confirmed work", t, flags=re.I), "verified plan tasks"),
             ("cc-01-archives", EXEC, lambda t: t + "\nIf plan is fully completed, file it in project/plans-completed.\n", "independently archives"),
             ("cc-02-marker", CONF, lambda t: t + "\nIf a completion marker is not already present, add one.\n", "still adds completion marker"),
             ("cc-02-downgrade-only", CONF, lambda t: t + "\nOnly change task checkboxes when you find misreporting.\n", "downgrade-only"),
@@ -186,13 +186,13 @@ class WfValidateTests(unittest.TestCase):
             ("al-13-privacy-dropped", GATE, lambda t: re.sub(r"[Pp]rivacy|[Ss]ensitive|[Ss]anitiz\w*", "misc", t), "privacy/sensitive"),
             ("al-14-exec-handoff", EXEC, lambda t: re.sub(r"[Aa]rtifact|[Ii]nventory|[Ll]ifecycle", "gadget", t), "artifact inventory"),
             ("al-15-guide-bypass", FILING, lambda t: t.replace("03-mark-completed", "legacy-filing"), "03-mark-completed.md"),
-            ("al-16-intake-step", GATE, lambda t: re.sub(r"[Aa]rtifact lifecycle intake", "phase one", t), "intake"),
+            ("al-16-intake-step", GATE, lambda t: re.sub(r"artifact lifecycle intake", "phase one", t, flags=re.I), "intake"),
             ("al-18-reconcile-7", GATE, lambda t: re.sub(r"both Full completion and Reconcile only", "Full completion only", t), "both full completion and reconcile only"),
             ("al-19-phase3-tick", GATE, lambda t: t.replace("### Phase 4:", "- Tick the terminal filing pair now\n\n### Phase 4:"), "Phase 3 must not tick"),
             ("al-20-any-other-box", TPL, lambda t: t.replace("## Artifact Lifecycle and Terminal Filing", "## Artifact Lifecycle and Terminal Filing\n\nAny other open box keeps it Not Eligible."), "broader than terminal filing"),
             ("al-21-in-scope", TPL, lambda t: t.replace("committed in-scope", "declared"), "in-scope"),
             ("al-22-external-debt", TPL, lambda t: t.replace("external or non-goal debt", "other debt"), "external/non-goal"),
-            ("al-23-rollback", GATE, lambda t: re.sub(r"never leave[^\n]*|remove[^\n]*marker[^\n]*|rollback[^\n]*", "skip", t, flags=re.I), "rollback"),
+            ("al-23-rollback", GATE, lambda t: re.sub(r"remove `✅ COMPLETED`[^;]*\([^\n]*\)", "keep marker", t, flags=re.I), "rollback"),
             ("al-24-revalidation", GATE, lambda t: re.sub(r"(never|do not) blindly reset", "reset", t, flags=re.I), "revalidation"),
             ("al-25-actual-path", GATE, lambda t: re.sub(r"actual\s+(current\s+)?(plan\s+)?path", "fixed path", t, flags=re.I), "actual current path"),
             ("al-26-t1-guard", TPL, lambda t: t.replace("never raise a tier for filing", "keep it short"), "forbid raising tier"),

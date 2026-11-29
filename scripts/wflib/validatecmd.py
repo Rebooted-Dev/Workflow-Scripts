@@ -400,7 +400,7 @@ def check_workflow_policies(root_dir):
             errors.append("04-documentation/03-mark-completed.md: must require '--require-tier --state' lint")
         if not re.search(r"actual\s+(current\s+)?(plan\s+)?path", gate, re.I):
             errors.append("04-documentation/03-mark-completed.md: post-check must target the actual current path")
-        if not re.search(r"after\s+final\s+marking[^\n]*(re-?run|check-plan|wf\s+plan\s+lint|wf\s+archive)", gate, re.I) and "wf archive" not in gate:
+        if not re.search(r"after\s+final\s+marking[^\n]*(re-?run|check-plan|wf\s+plan\s+lint|wf\s+archive)", gate, re.I):
             errors.append("04-documentation/03-mark-completed.md: post-edit combined re-check missing")
         if re.search(r"still apply[^.]*completion marker", gate):
             errors.append("04-documentation/03-mark-completed.md: unresolved filing must not apply completion marker")
@@ -412,7 +412,7 @@ def check_workflow_policies(root_dir):
             errors.append("04-documentation/03-mark-completed.md: lacks artifact lifecycle intake step")
         if not re.search(r"(before any|up front|first)[^\n]*(coverage|eligibility|lint)", gate, re.I):
             errors.append("04-documentation/03-mark-completed.md: intake must run before coverage/eligibility/lint")
-        if not re.search(r"(final-check|final[- ]path|verification)[^\n]*fail[^\n]*(remove|rollback|never leave)", gate, re.I | re.S) and "wf archive" not in gate:
+        if not re.search(r"(final-check|final[- ]path|verification)[^\n]*fail[^\n]*(remove|rollback|never leave)", gate, re.I | re.S):
             errors.append("04-documentation/03-mark-completed.md: missing final-check failure rollback guard")
         if not re.search(r"never blindly reset|do not blindly reset", gate, re.I):
             errors.append("04-documentation/03-mark-completed.md: missing already-filed revalidation guard")

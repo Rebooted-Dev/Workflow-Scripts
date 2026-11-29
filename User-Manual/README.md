@@ -511,14 +511,13 @@ Configure projects with the PROJECTS[] array, --auto, WORKFLOW_SYNC_PROJECTS, or
 Run the relevant checks, or the full local validation set:
 
 ~~~bash
-./scripts/validation/check-active-markdown-links.sh
+python3 scripts/wf validate
 ./scripts/validation/check-orchestrator-review.sh
 ./scripts/validation/check-sync-workflow-scripts.sh
 ./scripts/validation/check-update-workflows.sh
-./scripts/validation/check-review-workflow-policy.sh
 ~~~
 
-The same five checks run automatically for pushes and pull requests through [`.github/workflows/validation.yml`](../.github/workflows/validation.yml).
+These checks run automatically for pushes and pull requests through [`.github/workflows/validation.yml`](../.github/workflows/validation.yml).
 
 ## Optional capabilities
 

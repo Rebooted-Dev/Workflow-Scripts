@@ -31,8 +31,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check active Markdown links
-        run: bash scripts/validation/check-active-markdown-links.sh
+      - name: Run wf validate (version, links, workflow policies)
+        run: python3 scripts/wf validate
 
       - name: Check active Markdown links self-test
         run: bash scripts/validation/check-active-markdown-links-selftest.sh
@@ -55,9 +55,6 @@ jobs:
       - name: Check version declaration self-test
         run: bash scripts/validation/check-version-selftest.sh
 
-      - name: Check review workflow policy
-        run: bash scripts/validation/check-review-workflow-policy.sh
-
       - name: Check orchestrator review
         run: bash scripts/validation/check-orchestrator-review.sh
 
@@ -67,23 +64,8 @@ jobs:
       - name: Check update helper
         run: bash scripts/validation/check-update-workflows.sh
 
-      - name: Check completion-chain policy
-        run: bash scripts/validation/check-completion-chain-policy.sh
-
-      - name: Check artifact-lifecycle policy
-        run: bash scripts/validation/check-artifact-lifecycle-policy.sh
-
-      - name: Check artifact-lifecycle policy self-test
-        run: bash scripts/validation/check-artifact-lifecycle-policy-selftest.sh
-
       - name: Check artifact-filing rehearsal self-test
         run: bash scripts/validation/check-artifact-filing-selftest.sh
-
-      - name: Check planning/build policy
-        run: bash scripts/validation/check-planning-build-policy.sh
-
-      - name: Check planning/build policy self-test
-        run: bash scripts/validation/check-planning-build-policy-selftest.sh
 
       - name: Check plan validator self-test
         run: bash scripts/validation/check-plan-selftest.sh
@@ -91,7 +73,7 @@ jobs:
       - name: Check learnings validator self-test
         run: bash scripts/validation/check-learnings-selftest.sh
 
-      - name: Check wf CLI self-test
+      - name: Check wf CLI and policy parity self-test
         run: bash scripts/validation/wf-selftest.sh
 
       - name: Check meta-log validator self-test
@@ -102,9 +84,6 @@ jobs:
 
       - name: Check Codex deployment guidance self-test
         run: bash scripts/validation/check-codex-deployment-guidance-selftest.sh
-
-      - name: Check completion-chain policy self-test
-        run: bash scripts/validation/check-completion-chain-policy-selftest.sh
 
       - name: Check new commits are logged in 00-project
         env:

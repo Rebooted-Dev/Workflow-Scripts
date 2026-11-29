@@ -2,7 +2,7 @@
 
 **Status:** Active workflow — promoted 2026-09-04 from candidate `Core-Knowledge/Tech-notes/Workflow-Scripts/workflow-ideas-candidates/2026-09-04-seo-skill-setup.md` after a verified end-to-end run.  
 **Upstream:** [github.com/iannuttall/seo](https://github.com/iannuttall/seo) · docs [seoskill.dev](https://seoskill.dev) · npm `seo`  
-**Verified on:** this machine (Jesse's Mac) 2026-09-04 — Node v22.23.1, all five agents wired, GSC layer live.
+**Verified on:** macOS 2026-09-04 — Node v22.23.1, all five agents wired, GSC layer live.
 
 ## Purpose
 
@@ -40,7 +40,7 @@ If MCP is unwanted, the skill still drives any agent via shell: `seo reports lis
 ## Install Path A: Guided (recommended first time)
 
 ```sh
-npm i -g seo     # installs to /Users/jesse/.local/bin/seo on this machine
+npm i -g seo     # installs to $HOME/.local/bin/seo (or your npm global bin)
 seo start        # browser OAuth → Search Console property → optional analytics → project profile
 ```
 
@@ -74,7 +74,7 @@ OpenCode manual entry — use the **absolute** binary path (OpenCode MCP entries
 "mcp": {
   "seo": {
     "type": "local",
-    "command": ["/Users/jesse/.local/bin/seo", "mcp", "serve"],
+    "command": ["$HOME/.local/bin/seo", "mcp", "serve"],
     "enabled": true
   }
 }
