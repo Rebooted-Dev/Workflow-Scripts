@@ -127,6 +127,13 @@ if grep -Fq -- 'Open: blocked — Open: pending' "$fix_fence_plan"; then echo "F
 bash "$CHECK" --state "$fix_fence_plan" >/dev/null 2>&1 || { echo "FAIL: --fix fenced/prose result should pass --state" >&2; exit 1; }
 rm -f "$fix_fence_plan"
 
+# Design 3 rules: no minimal vocabulary rule, Chosen required on approved/active T2/T3,
+# DRAFT passes --state with unreasoned boxes, and outside checkboxes emit a warning count.
+expect pass t2-no-minimal-pass.md "OK (T2, state)" --require-tier --state
+expect fail t2-missing-chosen-fail.md "Decision must contain a Chosen line" --require-tier --state
+expect pass t1-draft-unreasoned-pass.md "OK (T1, state)" --require-tier --state
+expect pass boxes-outside-tasks-warn.md "2 checkbox(es) outside ## Tasks and ## Success Criteria" --require-tier --state
+
 # Usage errors exit 2.
 set +e
 bash "$CHECK" --bogus "$FIXTURES/t1-pass.md" >/dev/null 2>&1

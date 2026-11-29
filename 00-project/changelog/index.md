@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-30 | changed | Implement wf plan verbs and thin check-plan wrapper (S2.2) | changed/2026-11-30-changed-wf-plan-verbs-and-thin-check-plan.md | Added `wf plan {init,lint,set-status,tasks,split}`, thin `check-plan.sh`, 5 new wf tests + 4 fixtures |
 | 2026-11-30 | fixed | Unify S2.1 workflow contracts (C-1 through C-14) | fixed/2026-11-30-fixed-s2-1-contract-unification.md | Unified C-1–C-14 contracts, orchestrator prompts, H06 explicit read check, and S1.4 link prose |
 | 2026-11-30 | fixed | Support markdown-link File cells in check-learnings and wf learn | fixed/2026-11-30-fixed-learnings-markdown-link-file-cells.md | Unwraps Markdown links in File column; fixes NHW S1.4 row 1 and all 901 link cells |
 | 2026-11-30 | fixed | Harden wf CLI locking, validator edge cases, CI coverage, and README parity | fixed/2026-11-30-fixed-v183-cli-locking-validators-and-ci.md | 44 wf tests (-W error), health-check-selftest fixed, check-plan/learnings/version/CI hardened |

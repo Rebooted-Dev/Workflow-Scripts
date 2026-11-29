@@ -24,7 +24,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 
-from wflib import common, learncmd, logcmd  # noqa: E402
+from wflib import common, learncmd, logcmd, plancmd  # noqa: E402
 
 
 def build_parser():
@@ -80,6 +80,39 @@ def build_parser():
     sp.add_argument("files", nargs="+", help="entry paths relative to the learnings root (e.g. code/<file>.md)")
     sp.add_argument("--approved", required=True, help="approval date, YYYY-MM-DD")
     sp.add_argument("--rule", required=True, help="one-line rule text for the index row (no pipe characters)")
+
+    pp = sub.add_parser("plan", help="plan scaffolding, linting, status transitions, task export, and splitting")
+    psub = pp.add_subparsers(dest="plan_cmd", metavar="VERB")
+    psub.required = True
+
+    sp = psub.add_parser("init", help="scaffold a tiered plan with Artifact lifecycle and filing pair")
+    sp.add_argument("--tier", required=True, choices=("T1", "T2", "T3"), help="plan tier")
+    sp.add_argument("--title", help="plan title (default: derived from path)")
+    sp.add_argument("--force", action="store_true", help="overwrite an existing file")
+    sp.add_argument("path", help="target plan Markdown file path")
+
+    sp = psub.add_parser("lint", help="structural and state lint for plan files")
+    sp.add_argument("--require-tier", action="store_true", help="fail when **Tier:** is absent")
+    sp.add_argument("--state", action="store_true", help="require Open: reasons on unticked boxes when non-DRAFT")
+    sp.add_argument("--fix", action="store_true", help="demote non-canonical ticks to [ ] with Open: pending (never [✅])")
+    sp.add_argument("--prog", help=argparse.SUPPRESS)
+    sp.add_argument("plan", help="plan Markdown file path")
+
+    sp = psub.add_parser("set-status", help="validate and update **Status:** on a plan")
+    sp.add_argument("plan", help="plan Markdown file path")
+    sp.add_argument("status", help="DRAFT, APPROVED, IN_PROGRESS, COMPLETED, SUPERSEDED, or RETIRED")
+    sp.add_argument("--reason", help="optional reason suffix after em-dash")
+
+    sp = psub.add_parser("tasks", help="read-only export of plan tasks, criteria, and state status")
+    sp.add_argument("--format", choices=("json", "text"), default="json", help="output format (default: json)")
+    sp.add_argument("plan", help="plan Markdown file path")
+
+    sp = psub.add_parser("split", help="split tasks out to a linked child plan")
+    sp.add_argument("plan", help="parent plan Markdown file path")
+    sp.add_argument("--tasks", required=True, help="comma-separated task numbers (1-based) or leading task IDs")
+    sp.add_argument("--to", required=True, help="new child plan Markdown file path")
+    sp.add_argument("--tier", choices=("T1", "T2", "T3"), help="child plan tier (default: parent tier or T1)")
+    sp.add_argument("--title", help="child plan title")
     return p
 
 
@@ -88,6 +121,8 @@ def main(argv=None):
     try:
         if args.cmd == "init":
             return cmd_init(args)
+        if args.cmd == "plan":
+            return plancmd.dispatch(args)
         conf = common.Conf(common.find_root(args.root))
         if args.cmd == "log":
             return logcmd.cmd_log(conf, args)
