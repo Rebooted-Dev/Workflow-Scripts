@@ -544,6 +544,24 @@ check_h14() {
   fi
 }
 
+check_h15() {
+  if [ "$workflow_row_valid" -eq 1 ] && [ -f "$project_root/AGENTS.md" ] && \
+     grep -Fq '**Deployment:** Before deploying, changing deployment configuration, or troubleshooting a hosted deployment, read' "$project_root/AGENTS.md" && \
+     grep -Fq "$workflow_rel/07-deployment/cloud-deployment-evidence.md" "$project_root/AGENTS.md"; then
+    emit PASS H15 'AGENTS.md contains the deployment trigger and resolved guide reference'
+  else
+    emit WARN H15 'deployment trigger or guide reference is missing; add the setup template rule to AGENTS.md using the project workflow path'
+  fi
+}
+
+check_h16() {
+  if [ "$workflow_git_valid" -eq 1 ] && [ -f "$workflow_path/07-deployment/cloud-deployment-evidence.md" ]; then
+    emit PASS H16 'cloud deployment evidence guide exists in the verified workflow repository'
+  else
+    emit WARN H16 'cloud deployment evidence guide is unavailable at the verified workflow path; inspect repository and version'
+  fi
+}
+
 run_checks() {
   check_h01
   check_h02
@@ -558,6 +576,8 @@ run_checks() {
   check_h11
   check_h13
   check_h14
+  check_h15
+  check_h16
 }
 
 has_symlink_parent() {

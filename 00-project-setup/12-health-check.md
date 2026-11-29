@@ -16,7 +16,7 @@ From the consumer project root:
 bash <WORKFLOWS_DIR>/scripts/validation/health-check.sh <PROJECT_PATH>
 ```
 
-- No flags: read-only H01–H11 and H13–H14 checks. H12 is reported as not run.
+- No flags: read-only H01–H11 and H13–H16 checks. H12 is reported as not run.
 - `--repair`: after the initial report, offers each allowed operation separately. The preview names the check, exact target, safely quoted command-equivalent, and exact backup path. Each operation requires its own `y/N` answer; the default is no. The command-equivalent is displayed only; the tool applies fixed operations and never evaluates project-provided shell text.
 - `--canary`: also runs the subfolder rules-load canary after repairs. It is the only option that can make a headless Claude model/network call. If H04/H05 preconditions fail, H12 is FAIL and the model is not called.
 - The canary tests an added token in a temporary copy of `AGENTS.md` and the actual `CLAUDE.md` symlink layout. It does not copy or verify the consumer's `PROJECT.md` or `.claude/rules/`; verify those separately in an actual subfolder session.
@@ -65,6 +65,10 @@ If the Claude CLI, login, credits, or model service prevents a meaningful canary
 | H12 | Rules | Rules load from a subfolder (`--canary` only) | FAIL or WARN | None; unavailable canary environment is WARN/inconclusive |
 | H13 | Skills | If `.claude/rules/claude-code.md` contains `## Agent skills`, `issue-tracker.md`, `triage-labels.md`, and `domain.md` all exist together in `docs/agents/` or `project/docs/agents/` | WARN | None; skill-owned content, see `/setup-matt-pocock-skills` |
 | H14 | Migration | No root `AGENT_LEARNINGS.md` remains | WARN | None; migrate manually using `11-agent-learnings.md`, Step 5 |
+| H15 | Deployment | Root `AGENTS.md` contains the setup-template deployment trigger and a guide reference using the discovered workflow path | WARN | None; update the instruction manually |
+| H16 | Deployment | Cloud deployment evidence guide exists in the verified Workflow-Scripts repository | WARN | None; inspect the workflow path and version |
+
+H15 and H16 are structural checks, not proof that an agent read or applied the guide. They do not authorize deployment or paid tests.
 
 ## Repair and backup policy
 
@@ -93,3 +97,13 @@ bash scripts/validation/health-check-selftest.sh
 ```
 
 It uses copied fixtures and disposable Git repositories, checks accepted and declined repairs, backup failures, no-terminal behavior, and the canary boundary. The canary tests use a stub; they do not require a live model call.
+
+### Deployment behavioral canary
+
+The optional, separate `bash <WORKFLOWS_DIR>/scripts/validation/check-deployment-guidance-load.sh <PROJECT_PATH> <WORKFLOWS_DIR>` runs a headless Claude model with a disposable copy of the host instructions and guide. It asks the agent to follow its deployment instruction and return a marker present only in the guide. It can consume model usage, requires a logged-in Claude CLI, and never deploys. A pass gives evidence for that harness and run, not every agent or future session; failures and unavailable service must not be reported as a pass. The check normalizes the guide path in the temporary copy, so H15/H16 still need to validate the real path.
+
+### Codex deployment behavioral canary
+
+Run `bash <WORKFLOWS_DIR>/scripts/validation/check-codex-deployment-guidance.sh <PROJECT_PATH> <WORKFLOWS_DIR>` explicitly to test a fresh read-only Codex session with a general staging-readiness prompt. It copies the host instructions and guide into a temporary directory, normalizes the guide path there and adds a marker only to the copied guide. A pass requires command output whose trace names the guide and returns the marker, even if another part of the same command fails; it does not prove all checks were followed. Exit 1 means no matching read was observed; exit 2 means missing prerequisites or an incomplete session. It can consume model usage and requires an authenticated Codex CLI. The normalized test does not prove the real host path resolves; use H15/H16 separately. A failed heuristic may require manual trace review. No deployment is performed.
+
+Run `bash scripts/validation/check-codex-deployment-guidance-selftest.sh` to exercise the success, missing-read, unavailable and missing-reference cases with a local stub; this does not call a model.

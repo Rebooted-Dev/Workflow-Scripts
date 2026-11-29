@@ -37,7 +37,7 @@ make_case() {
   workflow_repo_path="$root/Workflow-Scripts"
 
   case "$name" in
-    healthy) ;;
+    healthy|deployment-guide-present|deployment-missing-trigger|deployment-missing-guide) ;;
     no-project)
       rm -f "$root/PROJECT.md"
       ;;
@@ -151,6 +151,15 @@ make_case() {
     *) fail "unknown fixture case: $name" ;;
   esac
 
+  if [ "$name" != deployment-missing-trigger ]; then
+    # shellcheck disable=SC2016 # Backticks are literal Markdown.
+    printf '\n- **Deployment:** Before deploying, changing deployment configuration, or troubleshooting a hosted deployment, read `Workflow-Scripts/07-deployment/cloud-deployment-evidence.md`.\n' >> "$root/AGENTS.md"
+  fi
+  if [ "$name" != deployment-missing-guide ] && [ -d "$workflow_repo_path" ]; then
+    mkdir -p "$workflow_repo_path/07-deployment"
+    printf '# Guide\n' > "$workflow_repo_path/07-deployment/cloud-deployment-evidence.md"
+  fi
+
   git -C "$root" init -q
   if [ "$name" != bad-workflow-repo ] && [ "$name" != external-missing ] && [ "$name" != external-escape-back ]; then
     git -C "$workflow_repo_path" init -q
@@ -181,7 +190,10 @@ run_case() { # run_case <case> <expected-exit> <output-substring>
   fi
 }
 
-run_case healthy 0 'H12 not run'
+run_case healthy 0 'PASS  H15'
+run_case deployment-guide-present 0 'PASS  H16'
+run_case deployment-missing-trigger 0 'WARN  H15'
+run_case deployment-missing-guide 0 'WARN  H16'
 run_case no-project 1 'FAIL  H01'
 run_case no-agents 1 'FAIL  H04'
 run_case bad-workflow-repo 1 'FAIL  H02'

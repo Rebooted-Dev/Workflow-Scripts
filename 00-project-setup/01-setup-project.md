@@ -312,6 +312,7 @@ Read `PROJECT.md` before starting work: it holds this project's facts (repositor
   - Validating changes across multiple files concurrently
 - Always verify findings from parallel sub-agents before acting on them.
 - **Bugs:** add regression test when it fits.
+- **Deployment:** Before deploying, changing deployment configuration, or troubleshooting a hosted deployment, read `<workflow-scripts>/07-deployment/cloud-deployment-evidence.md` and the applicable project deployment procedure; apply relevant checks and record unverified ones. This does not authorize deployment or paid tests.
 - **Plans:** this applies whenever you create, update, or execute a plan, whether or not a workflow was named. Every task and success criterion is a checkbox. Tick `[✅]` (never `[x]`) in the same step its verification passes; give any box left `[ ]` an `Open:` reason (`pending`, `blocked`, `deferred`, or `retired`). Before reporting, run `bash <workflow-scripts>/scripts/validation/check-plan.sh --state <plan>` and fix what it reports. A plan with no checkboxes gets them before it is executed or filed.
 
 ## Agent Learnings
@@ -325,6 +326,8 @@ Read `PROJECT.md` before starting work: it holds this project's facts (repositor
 - [Changelog & Troubleshooting](docs/agents/changelog-and-troubleshooting.md) – logs, "update the logs", plans-completed filing
 - <one line per docs/agents/*.md file (Step 2.9.3)>
 ```
+
+In the **Deployment** bullet, replace `<workflow-scripts>` with the project’s actual Workflow-Scripts path. Preserve the explicit trigger and guide reference when updating an existing project; if the guide is unavailable, report that and resolve the workflow path before relying on it.
 
 In the **Plans** bullet, replace `<workflow-scripts>` with the project's actual Workflow-Scripts path (for example `Workflow-Scripts` or `Shared-Links/Workflow-Scripts`; see [`naming-conventions.md`](../00-Meta-Workflow/00-meta/naming-conventions.md#workflow-scripts-checkout)).
 

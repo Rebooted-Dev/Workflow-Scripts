@@ -64,6 +64,7 @@ The workflows are organized into fifteen categories:
 | Implementing changes | Execution | `02-code-build/01-execution.md` |
 | Fixing a bug | Bug Fix | `03-debugging/02-bug-fix-workflow.md` |
 | Fixing security issues | Security Fix | `06-security/02-security-fix.md` |
+| Preparing or troubleshooting cloud deployments | Cloud Deployment Evidence | `07-deployment/cloud-deployment-evidence.md` |
 | Updating docs | Sync Documentation | `04-documentation/02-sync-documentation.md` |
 | **Marking a plan complete / archiving** | **Mark Completed (terminal gate)** | **`04-documentation/03-mark-completed.md`** |
 | Reusing repeated agent workflows | Skill Bundles | Held outside this repository for review |

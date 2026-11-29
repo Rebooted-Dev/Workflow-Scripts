@@ -5,6 +5,8 @@ Chronological index of agent learnings.
 
 | Date       | Category | Title | File | Status |
 |-----------|----------|-------|------|--------|
+| 2026-11-29 | tooling | Check shell conditional and heredoc boundaries | tooling/2026-11-29-tooling-shell-heredoc-if-syntax.md | NOTED |
+| 2026-11-29 | tooling | Wait before replacing a running script | tooling/2026-11-29-tooling-wait-before-replacing-running-script.md | NOTED |
 | 2026-10-14 | workflow | Verify gate order before claiming a filing-sequence violation | workflow/2026-10-14-workflow-verify-gate-order-before-claiming-violation.md | NOTED |
 | 2026-10-14 | facts | `git -C` can resolve an ancestor repository for a subdirectory | facts/2026-10-14-facts-git-subdirectory-inherits-parent-repository.md | NOTED |
 | 2026-10-13 | tooling | Edit and Write refuse to write through a symlink | tooling/2026-10-13-tooling-edit-tool-refuses-symlinks.md | NOTED; edit AGENTS.md, not CLAUDE.md, when CLAUDE.md is a symlink to it |

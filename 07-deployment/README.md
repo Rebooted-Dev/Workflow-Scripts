@@ -15,6 +15,7 @@ Are you migrating from AI Studio?
 └─ Yes → ./02-ai-studio-to-desktop.md
 
 Are you deploying to a cloud platform or server?
+├─ Cloud deployments → ./cloud-deployment-evidence.md (also select the platform guide)
 ├─ Firebase Hosting → ../09-11 Misc/10-firebase-setup.md
 ├─ Nginx → ../09-11 Misc/11-nginx.md
 └─ Other → Continue
@@ -54,6 +55,9 @@ Use when resolving port conflicts, managing multiple dev servers, or configuring
 Use when setting up automatic browser opening for local development servers.
 
 ### Cloud Hosting
+
+#### [Cloud Deployment Evidence](./cloud-deployment-evidence.md)
+Use when preparing, deploying or troubleshooting cloud-hosted services; pair it with the applicable provider-specific guide.
 
 #### [Firebase Hosting Setup](../08-API-Integration/10-firebase-setup.md)
 Use when deploying static sites or SPAs to Firebase Hosting.

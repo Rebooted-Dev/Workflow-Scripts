@@ -195,6 +195,7 @@ This separation prevents a review report for one application from appearing in e
 | Run a full repository audit | [05-review/05-comprehensive-audit.md](../05-review/05-comprehensive-audit.md) | One deduplicated audit report across applicable domains |
 | Find security vulnerabilities | [06-security/01-security-review.md](../06-security/01-security-review.md) | Security review report |
 | Remediate a security finding | [06-security/02-security-fix.md](../06-security/02-security-fix.md) | Security fix, regression tests, and verification |
+| Prepare or troubleshoot a cloud deployment | [Cloud Deployment Evidence](../07-deployment/cloud-deployment-evidence.md) | Cloud evidence and acceptance; pair with provider-specific guidance |
 | Prepare a deployment | [07-deployment/README.md](../07-deployment/README.md) | Platform-specific deployment guidance and checklists |
 | Integrate Genkit, AI SDK, or MCP | [08-API-Integration/README.md](../08-API-Integration/README.md) | Service-specific integration guidance |
 

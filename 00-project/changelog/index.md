@@ -5,6 +5,10 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-29 | fixed | Codex canary mixed command | fixed/2026-11-29-fixed-codex-canary-mixed-command.md | Avoid false failure |
+| 2026-11-29 | added | Codex deployment behavioral canary | added/2026-11-29-added-codex-deployment-canary.md | Isolated less-directed guide-read check and stub selftest |
+| 2026-11-29 | added | Deployment guidance trigger and checks | added/2026-11-29-added-deployment-guidance-trigger.md | Host template, health checks and optional behavioral canary |
+| 2026-11-29 | added | Cloud deployment evidence guidance | added/2026-11-29-added-cloud-deployment-evidence.md | Provider-neutral deployment workflow and discovery links |
 | 2026-11-26 | docs | Update default sub-agent model preference to GPT 6.1 Terra (medium) | docs/2026-11-26-docs-subagent-model-gpt-6-1-terra.md | Replaced `gpt-6-luna` / `xhigh` with `gpt-6.1-terra` / `medium` in `01-setup-project.md` |
 | 2026-11-25 | fixed | Fix completion policy check under pipefail | fixed/2026-11-25-fixed-completion-policy-sigpipe.md | Avoid false missing-phrase failures and test both outcomes |
 | 2026-11-25 | added | Idea-to-build guide and guided project intake | added/2026-11-25-added-idea-to-build-guidance.md | Practical project journey, adaptive intake and optional sustained-build shortcut |
