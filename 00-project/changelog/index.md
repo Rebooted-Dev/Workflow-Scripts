@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-11-30 | plan | Workflow-Scripts Revamp v2 (verified consolidation) | ../plans-completed/implementation/2026-11-29-workflow-scripts-revamp-v2-plan.md | Filed WS copy of completed v1.83 revamp; host hub remains on RadioMan |
 | 2026-11-30 | changed | Plan 04 smallest AGENTS.md behavior-rules pilot | changed/2026-11-30-changed-plan04-smallest-agents-pilot.md | Conditional Visualize + concise/verified bullets; consumers untouched |
 | 2026-11-30 | fixed | Tolerate dangling symlinks in health-check selftest tree compare | fixed/2026-11-30-fixed-health-check-selftest-dangling-symlink-diff.md | GNU diff exit 2 on identical H17 dangling links no longer fails ubuntu CI |
 | 2026-11-30 | fixed | Ignore inline code spans in wf validate link checks | fixed/2026-11-30-fixed-wf-validate-inline-code-links.md | Blank inline backtick spans in `_strip_fences` + regression test |
