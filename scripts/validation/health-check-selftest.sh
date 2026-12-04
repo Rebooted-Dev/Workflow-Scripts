@@ -13,6 +13,14 @@ fail() {
   exit 1
 }
 
+# Git does not retain empty directories; materialize the healthy fixture's
+# empty nested checkout and ignored build-log category in every fresh copy.
+copy_healthy_fixture() {
+  local root="$1"
+  cp -R "$FIXTURES/healthy/." "$root/"
+  mkdir -p "$root/Workflow-Scripts" "$root/project/troubleshooting/build"
+}
+
 make_case() {
   local name="$1" root="$tmp_dir/cases/$1" path workflow_repo_path
   mkdir -p "$tmp_dir/cases"
@@ -31,7 +39,7 @@ make_case() {
 
   rm -rf "$root"
   mkdir -p "$root"
-  cp -R "$FIXTURES/healthy/." "$root/"
+  copy_healthy_fixture "$root"
   rm -f "$root/CLAUDE.md"
   ln -s AGENTS.md "$root/CLAUDE.md"
   workflow_repo_path="$root/Workflow-Scripts"
@@ -512,7 +520,7 @@ diff -qr "$before" "$root" >/dev/null || fail 'H10 header declines changed an in
 make_h09_missing() {
   local name="$1" root="$tmp_dir/h09-$1" category
   mkdir -p "$root"
-  cp -R "$FIXTURES/healthy/." "$root/"
+  copy_healthy_fixture "$root"
   rm -f "$root/CLAUDE.md"; ln -s AGENTS.md "$root/CLAUDE.md"
   for category in workflow code tooling facts communication; do
     rm -rf "$root/project/learnings/$category"
@@ -554,7 +562,7 @@ backup="$(sed -n 's/^backup: //p' "$tmp_dir/missing-project-parent.out" | tr -d 
 make_h10_missing() {
   local name="$1" root="$tmp_dir/h10-$1" path
   mkdir -p "$root"
-  cp -R "$FIXTURES/healthy/." "$root/"
+  copy_healthy_fixture "$root"
   rm -f "$root/CLAUDE.md"; ln -s AGENTS.md "$root/CLAUDE.md"
   for path in added changed fixed improved docs refactor config plans; do
     rm -rf "$root/project/changelog/$path"

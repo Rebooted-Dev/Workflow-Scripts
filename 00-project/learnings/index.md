@@ -5,6 +5,7 @@ Chronological index of agent learnings.
 
 | Date       | Category | Title | File | Status |
 |-----------|----------|-------|------|--------|
+| 2026-12-04 | tooling | Materialize ignored empty fixture directories | tooling/2026-12-04-tooling-empty-fixture-directories.md | NOTED |
 | 2026-11-29 | tooling | Check shell conditional and heredoc boundaries | tooling/2026-11-29-tooling-shell-heredoc-if-syntax.md | NOTED |
 | 2026-11-29 | tooling | Wait before replacing a running script | tooling/2026-11-29-tooling-wait-before-replacing-running-script.md | NOTED |
 | 2026-10-14 | workflow | Verify gate order before claiming a filing-sequence violation | workflow/2026-10-14-workflow-verify-gate-order-before-claiming-violation.md | NOTED |
