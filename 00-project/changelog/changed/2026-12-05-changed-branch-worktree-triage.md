@@ -15,4 +15,4 @@
 - `git stash list` -> one retained stash; both exported backup files exist.
 - `git branch -vv` -> intended branch set.
 - `bash scripts/validation/check-meta-logs.sh --range origin/v1.83..HEAD` -> OK.
-- `python3 scripts/wf validate` was unavailable because this checkout has no `wf.conf`; `wf init` was not run.
+- `python3 scripts/wf validate --staged` -> OK (version, policies, meta logs). `wf log` reported no `wf.conf`, so this entry was created manually and validated with the meta-log checker.
