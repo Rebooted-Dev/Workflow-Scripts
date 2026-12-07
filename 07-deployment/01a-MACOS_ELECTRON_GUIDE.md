@@ -1,245 +1,345 @@
-# macOS Electron Desktop App Guide v4.5
+# macOS Electron Desktop App Guide v5.1
 
-How to build and package a macOS Electron desktop app for any project.
+How to build, package, sign, optimize, and debug a macOS Electron desktop app for any project.
 
 This guide covers two common packaged architectures:
 
-- A static renderer bundle, such as Vite + React output loaded with `loadFile()`.
-- A local production web server, such as a Next.js standalone server spawned by Electron and loaded with `loadURL('http://127.0.0.1:<port>')`.
+- **Static renderer bundle**, such as Vite + React output loaded with `loadFile()` (or a custom `app://` protocol when `fetch()` / strict origin isolation is needed).
+- **Local production web server**, such as a Next.js standalone server or Node API server spawned by Electron from `app.asar.unpacked` and loaded with `loadURL('http://127.0.0.1:<port>')`.
 
-For static Vite apps, this guide assumes the renderer is bundled to `renderer/` (NOT `dist/` - see critical note below) and loaded in production via `loadFile()`. For server-backed apps, adapt the packaging and verification steps to the actual server bundle and unpacked runtime payload.
+Document version: 5.1 (2026-12-07)
 
-Document version: 4.5 (2026-05-23)
+> **Note:** Throughout this guide, placeholders use `<YOUR_APP_NAME>` and `<YOUR_BUNDLE_ID>`. Replace them with your actual project values before running any commands. If you are migrating an existing Vite app with `electron-vite`, see [./01b-electron-vite.md](./01b-electron-vite.md).
 
-> **Note:** Throughout this guide, you'll see placeholders like `<YOUR_APP_NAME>` and `<YOUR_BUNDLE_ID>`. Replace these with your actual project values before running any commands.
+## Table of Contents
+
+- [When to use this](#when-to-use-this)
+- [Project configuration](#project-configuration)
+- [Initial setup and dependency hygiene](#initial-setup-and-dependency-hygiene)
+- [Quick start (preflight)](#quick-start-preflight)
+- [Choose the production architecture first](#choose-the-production-architecture-first)
+- [The Four Critical Decisions](#the-four-critical-decisions)
+- [Build pipeline and scripts](#build-pipeline-and-scripts)
+- [Required modular runtime logging](#required-modular-runtime-logging)
+- [Architecture (what ends up inside the .app)](#architecture-what-ends-up-inside-the-app)
+- [electron-builder configuration (must-have)](#electron-builder-configuration-must-have)
+- [Reducing Final Build Size (macOS)](#reducing-final-build-size-macos)
+- [CRITICAL: Loading the Renderer in Production](#critical-loading-the-renderer-in-production)
+- [CRITICAL: Window Dragging on macOS](#critical-window-dragging-on-macos)
+- [Window Sizing Considerations](#window-sizing-considerations)
+- [macOS App Lifecycle and Security Baseline](#macos-app-lifecycle-and-security-baseline)
+- [CRITICAL: Build Script Configuration](#critical-build-script-configuration)
+- [Code signing, entitlements, and notarization (macOS)](#code-signing-entitlements-and-notarization-macos)
+- [Troubleshooting (high-signal)](#troubleshooting-high-signal)
+- [Verification checklist](#verification-checklist)
+- [Prevent committing binaries (required)](#prevent-committing-binaries-required)
+- [Update logs (after code changes)](#update-logs-after-code-changes)
+- [Document history](#document-history)
+
+---
 
 ## When to use this
 
-- Building or packaging the Electron macOS app (.app, DMG, ZIP)
-- Debugging production-only renderer issues (blank window, missing assets)
-- Fixing frameless-window dragging (macOS title bar)
-- Understanding what must be included in `electron-builder` `files`
+- Building, packaging, signing, or notarizing a macOS Electron app (`.app`, `.dmg`, `.zip`)
+- Reducing final macOS app / DMG build size
+- Debugging production-only renderer issues (blank window, missing assets, broken `fetch()`)
+- Fixing frameless-window dragging and traffic-light spacing on macOS
+- Understanding `electron-builder` `files`, `directories.output`, and `asarUnpack`
 - Packaging server-backed desktop apps that spawn a local production server
 - Debugging packaged-only runtime failures across Electron main, renderer, and child server layers
 
+---
+
 ## Project configuration
 
-Before using this guide, configure these values in `electron-builder.config.cjs` and update the commands below with your app name.
+Before using this guide, configure these values in `electron-builder.config.cjs` and update commands below with your app name.
 
 | Key | Example Value | Your Value |
 |---|---|---|
-| App name | `Your App Name` | `<YOUR_APP_NAME>` |
-| Bundle ID | `com.yourcompany.yourapp` | `<YOUR_BUNDLE_ID>` |
+| App name (`productName`) | `My Desktop App` | `<YOUR_APP_NAME>` |
+| Bundle ID (`appId`) | `com.yourcompany.yourapp` | `<YOUR_BUNDLE_ID>` |
 | Build config | `electron-builder.config.cjs` | `electron-builder.config.cjs` |
+| Output directory | `release` | `release` |
 
-## Initial setup and dependency installation
+---
 
-### Installing dependencies
+## Initial setup and dependency hygiene
 
-Before building, ensure all dependencies are installed:
-
-```bash
-npm install
-```
-
-### Security best practices
-
-**Always verify package versions exist** before specifying them in `package.json`. Use `npm view <package> version` to check the latest available version:
+Use reproducible installs and focus security checks on runtime dependencies:
 
 ```bash
-# Check latest version of a package
-npm view electron-builder version
-npm view electron version
-npm view tar version
-```
+# Reproducible install from lockfile (preferred for CI and release builds)
+npm ci
 
-**After installation, run a security audit:**
-
-```bash
-npm audit
-```
-
-If vulnerabilities are found, `npm audit` will report them. Common issues:
-
-- **Transitive dependency vulnerabilities**: Vulnerabilities in packages you don't directly depend on (e.g., `tar` used by `electron-builder` dependencies)
-- **Outdated packages**: Packages with known security issues
-
-### Handling transitive dependency vulnerabilities
-
-If `npm audit` reports vulnerabilities in transitive dependencies (dependencies of your dependencies), you may need to use npm overrides to force secure versions.
-
-**Example:** If `tar` package vulnerabilities are reported (common with `electron-builder`):
-
-1. Check the latest secure version:
-   ```bash
-   npm view tar version
-   ```
-
-2. Add an override in `package.json` (use the version from step 1):
-   ```json
-   {
-     "overrides": {
-       "tar": "^X.Y.Z"
-     }
-   }
-   ```
-   Replace `X.Y.Z` with the actual latest version from `npm view tar version`.
-
-3. Reinstall dependencies:
-   ```bash
-   npm install
-   ```
-
-4. Verify the fix:
-   ```bash
-   npm audit
-   ```
-
-**Why overrides are needed:** Transitive dependencies (like `@electron/rebuild` used by `electron-builder`) may pull in vulnerable versions. Overrides force all instances of a package to use the secure version you specify.
-
-**Important:** Only override to versions that actually exist. If `npm view <PACKAGE_NAME> version` shows `7.5.6` is latest, don't specify `^8.0.0` (it doesn't exist).
-
-### Verifying installation
-
-After installation, verify everything is set up correctly:
-
-```bash
-# Check for vulnerabilities (should show 0 after fixes)
-npm audit
-
-# Verify Electron dependencies are installed
+# Verify Electron toolchain is installed
 npm list electron electron-builder
 
-# Test that build scripts work
-npm run build
+# Audit runtime dependencies
+npm audit --omit=dev
 ```
 
-If `npm audit` shows vulnerabilities that can't be resolved with overrides, consider:
-- Updating the parent package (e.g., `electron-builder`) to a newer version
-- Checking if the vulnerability affects your use case (some vulnerabilities may not be exploitable in your context)
-- Consulting the package maintainers or security advisories
+Before adding or bumping dependencies, verify versions exist with `npm view <package> version`.
+
+If `npm audit --omit=dev` flags a transitive dependency:
+
+1. Prefer upgrading the parent package (for example, `electron-builder` or `electron`) to a version that pulls a patched dependency.
+2. Only use `package.json` `overrides` as a last resort, and pin to a compatible patched version within the same major range that actually exists on npm (`npm view <pkg> versions`). Blindly overriding a transitive package to a newer major version can break `electron-builder`'s dependency tree.
+3. Re-run `npm install && npm run build` and verify the packaged app still builds and launches.
+
+---
 
 ## Quick start (preflight)
 
-Commands:
+Define the scripts in [Build pipeline and scripts](#build-pipeline-and-scripts) first, then run:
 
 ```bash
-# Fast local build (.app only)
+# 1. Fast local unsigned/ad-hoc .app build (current host architecture)
 npm run mac:build:dir
 
-# Distribution build (DMG + ZIP)
+# 2. Local unsigned/ad-hoc DMG + ZIP build (for local testing only)
 npm run mac:build
 
-# Launch a built app (replace <YOUR_APP_NAME> with your actual app name)
+# 3. Signed + notarized distribution build (requires Apple credentials in env)
+npm run mac:build:release
+
+# Launch the built app (path depends on target architecture)
+#   Apple Silicon (arm64): release/mac-arm64/<YOUR_APP_NAME>.app
+#   Intel (x64):           release/mac/<YOUR_APP_NAME>.app
+#   Universal:             release/mac-universal/<YOUR_APP_NAME>.app
 open "release/mac-arm64/<YOUR_APP_NAME>.app"
 
-# Watch main process logs (replace <YOUR_APP_NAME> with your actual app name)
+# Watch main process logs
 tail -f "$HOME/Library/Logs/<YOUR_APP_NAME>/main.log"
 ```
 
+---
+
 ## Choose the production architecture first
 
-Do this before copying commands from the guide. The most common implementation mistakes come from applying a static-renderer checklist to a server-backed app, or the reverse.
+Do this before copying code from the guide. Most implementation mistakes come from applying a static-renderer checklist to a server-backed app, or the reverse.
 
 | Architecture | Production loading | Packaging focus | Best fit |
 |---|---|---|---|
-| Static renderer | `BrowserWindow.loadFile()` points at packaged HTML | Include renderer files in `app.asar`; use relative asset paths | Vite/React apps with no server routes at runtime |
-| Local server | Spawn a local server from real files on disk, then `loadURL()` to `127.0.0.1` | Unpack the server bundle and all runtime assets/dependencies | Next.js standalone apps or apps that require API routes in the desktop build |
+| **Static renderer** | `BrowserWindow.loadFile()` (or `app://` protocol) | Include renderer files in `app.asar`; use relative asset paths for `file://` | Vite/React apps with no server routes at runtime |
+| **Local server** | Spawn a local server from real files on disk, then `loadURL('http://127.0.0.1:<port>')` | Unpack the server bundle and all runtime assets/dependencies into `app.asar.unpacked` | Next.js standalone apps or apps that require API routes/SSR at runtime |
 
 Architecture rules:
 
-- For static renderers, prefer `loadFile()` and avoid custom protocols unless local packaged `fetch()` requires one.
-- For local server apps, do not force `loadFile()` if the app needs API routes, server components, or provider code at runtime. Instead, make the server startup path first-class and test it from the packaged `.app`.
-- Child processes cannot use virtual `app.asar` paths as `cwd`. Any spawned server, CLI, worker, model bridge, or helper binary must run from real files, usually under `app.asar.unpacked`.
-- Treat packaged architecture as a runtime contract. Source tree success does not prove packaged success.
+- For static renderers, `loadFile()` is simplest for trusted local UI. Switch to a custom `app://` protocol if your renderer needs `fetch()` against local packaged assets or stronger origin isolation (see [CRITICAL: Loading the Renderer in Production](#critical-loading-the-renderer-in-production)).
+- For local server apps, do not force `loadFile()` if the app needs API routes or server components at runtime. Make the server startup path first-class and test it from the packaged `.app`.
+- Child processes cannot use virtual `app.asar` paths as `cwd`. Any spawned server, CLI, worker, or helper binary must run from real files under `app.asar.unpacked`.
+- Treat the packaged `.app` as a read-only, untrusted-location bundle (App Translocation may relocate unsigned/quarantined apps). Write mutable user data to `app.getPath('userData')` and logs to `app.getPath('logs')`, never next to the `.app`.
 
-## The Three Critical Decisions
+---
 
-These choices determine whether your app works correctly:
+## The Four Critical Decisions
+
+These four choices determine whether your app works reliably in production:
 
 | Decision | Correct Choice | Why |
-|----------|----------------|-----|
-| **How to load the UI** | Static app: `loadFile()`. Server-backed app: spawn the packaged local server and load `127.0.0.1`. | The correct loader depends on whether the app needs runtime server behavior. |
-| **Window frame on macOS** | `titleBarStyle: 'hiddenInset'` (alone) | Use ONLY this. `frame: false` conflicts with it and breaks dragging. Use `frame: false` only on Windows/Linux. |
-| **Where runtime files live** | Spawned runtimes and server bundles live outside `app.asar` in unpacked real paths. | `app.asar` is virtual; child processes and some package resolution flows need real files. |
-| **How diagnostics are captured** | Add a modular packaged-runtime logger from the first implementation pass. | The initial port moves much faster when every packaged-only failure leaves durable evidence, and a module can be disabled or reduced later. |
+|---|---|---|
+| **How to load the UI** | Static app: `loadFile()` (or `app://`). Server-backed app: spawn unpacked local server on `127.0.0.1` and `loadURL()`. | The loader depends on whether the app needs runtime server behavior or custom origin isolation. |
+| **Window frame on macOS** | `titleBarStyle: 'hiddenInset'` (alone) | Keeps native traffic lights and drag behavior. Do not combine with `frame: false` on macOS. |
+| **Where runtime files live** | Spawned runtimes and server bundles live outside `app.asar` in `app.asar.unpacked`. | `app.asar` is virtual; child processes need real filesystem paths for `cwd` and module resolution. |
+| **How diagnostics are captured** | Add a modular packaged-runtime logger from the first pass. | Finder-launched `.app` failures leave no terminal output; layered logs make packaged-only bugs immediately visible. |
 
 **Never:**
-- Use `loadURL('app://...')` in production for a basic static renderer
-- Spawn a child process with an `app.asar` path as its working directory
+
+- Spawn a child process with an `app.asar` path as its working directory (`cwd`)
 - Combine `frame: false` AND `titleBarStyle: 'hiddenInset'` on macOS
+- Combine `frame: false` AND `titleBarOverlay` on Windows/Linux (`titleBarOverlay` requires `titleBarStyle: 'hidden'`)
+- Label an ad-hoc (`identity: '-'`, `notarize: false`) build as a distributable release
 
-Non-negotiables (these prevent most production-only failures):
+---
 
-1. Build with a wrapper script (e.g., `./scripts/mac-build.sh` or `npm run mac:build`) so the pipeline runs in the correct order.
-2. Use `npm` (scripts in this guide assume npm; adapt for yarn/pnpm as needed).
-3. Static Vite apps must output relative asset paths for packaged apps (`vite.config.ts: base: './'`).
-4. `electron-builder` must include the Electron entrypoint, main/preload bundles, and the chosen renderer/server payload.
-5. Every implementation must include a modular packaged-runtime logging mechanism for the Electron main process, renderer, child server, and crash/unhandled-error paths.
+## Build pipeline and scripts
 
-## What the build script is responsible for
+A single wrapper script ensures stale artifacts are cleaned and every layer builds in the right order.
 
-The build script should be the single source of truth for packaging. At minimum it should:
+### `package.json` scripts
 
-- Clean build artifacts that commonly cause stale packaging (`desktop/*.cjs`, `renderer/`, `release/`).
-- Build Electron main/preload (typically via esbuild into `desktop/*.cjs`).
-- Build the web UI (`vite build` into `renderer/`) or the production server bundle.
-- Prepare any standalone/server runtime payload after the web build and before `electron-builder`.
-- Run `electron-builder` in a way that does not produce noisy dependency scan warnings (optional quality-of-life).
-- Handle stubborn generated artifacts defensively. If cleanup fails because files are locked or read-only, fix permissions and remove the generated output before rebuilding instead of packaging stale files.
+```json
+{
+  "scripts": {
+    "build:electron": "esbuild desktop/main.ts desktop/preload.ts --platform=node --target=node22 --bundle --outdir=desktop --format=cjs --external:electron --out-extension:.js=.cjs",
+    "build:renderer": "vite build",
+    "mac:build:dir": "bash ./scripts/mac-build.sh --dir",
+    "mac:build": "bash ./scripts/mac-build.sh",
+    "mac:build:release": "MAC_RELEASE=1 bash ./scripts/mac-build.sh"
+  }
+}
+```
+
+> **Size tip:** Omit `--sourcemap` from `build:electron` and set `build.sourcemap: false` in `vite.config.ts` for release builds so source maps are never packaged into `app.asar`.
+
+### Minimal `scripts/mac-build.sh`
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Optional target mode: --dir (unpacked .app only) or default (DMG + ZIP)
+PACK_MODE="${1:-}"
+
+echo "==> Cleaning stale build artifacts"
+rm -rf release desktop/*.cjs desktop/*.cjs.map renderer
+
+echo "==> Building Electron main & preload"
+npm run build:electron
+
+echo "==> Building renderer"
+npm run build:renderer
+
+# For server-backed apps, also build and stage your server payload here
+# before invoking electron-builder.
+
+echo "==> Packaging macOS app"
+if [[ "${MAC_RELEASE:-0}" == "1" ]]; then
+  npx electron-builder --config electron-builder.config.cjs --mac ${PACK_MODE}
+else
+  # Local ad-hoc build (no Apple Developer ID required)
+  npx electron-builder --config electron-builder.config.cjs --mac ${PACK_MODE} -c.mac.identity=- -c.mac.notarize=false
+fi
+```
+
+Make it executable: `chmod +x scripts/mac-build.sh`.
+
+> **Note:** For `electron-vite` projects, use the dedicated workflow and build script in [./01b-electron-vite.md](./01b-electron-vite.md).
+
+---
 
 ## Required modular runtime logging
 
-Add packaged-runtime logging during the initial port, not after the first packaged failure. The goal is to make the first `.app` launch debuggable from Finder without attaching a terminal or guessing which layer failed.
+Add packaged-runtime logging during the initial port, not after the first packaged failure. A Finder-launched `.app` has no attached terminal.
 
-Design this as a small module, not as scattered `console.log()` calls. The module should be easy to remove, disable, or reduce once the app is stable.
+Design this as a single module (`desktop/logging.ts`) that `esbuild` bundles directly into `desktop/main.cjs` (so no extra `files` entry is required in `electron-builder.config.cjs`).
 
 Minimum behavior:
 
-- Write to the platform app logs directory, with a safe fallback if the app log path cannot be resolved.
+- Write to `app.getPath('logs')` (`~/Library/Logs/<YOUR_APP_NAME>/` on macOS), falling back to `os.tmpdir()` if called before `app` paths are ready.
 - Split logs by runtime layer:
-  - `main.log` for Electron main-process startup, window creation, navigation, and lifecycle.
-  - `renderer.log` for renderer console messages, load failures, unresponsive/responsive transitions, and renderer process exits.
-  - `server.log` for local server or child-process stdout/stderr when the app is server-backed.
-  - `crash.log` for uncaught exceptions, unhandled rejections, and fatal startup failures.
-  - `session-context.json` or equivalent for non-secret startup metadata.
-- Capture the packaged app version, Electron/Node versions, platform, architecture, packaged flag, resource paths, resolved server path, selected port, and active renderer URL.
-- Redact likely secrets and cap oversized values before writing to disk.
-- Keep logging calls behind a narrow API so production code can call `logger.info(scope, message, data)` without knowing file paths.
-- Add a clear control surface for later reduction:
-  - environment variable, build flag, config value, or app setting for log level;
-  - option to disable renderer console capture;
-  - option to disable child-process stdout/stderr capture after launch stabilization;
-  - retention or truncation policy so logs cannot grow without bound.
+  - `main.log` — main-process startup, window lifecycle, navigation, env check summary
+  - `renderer.log` — renderer console messages, `did-fail-load`, `render-process-gone`
+  - `server.log` — child server stdout/stderr (server-backed apps)
+  - `crash.log` — `uncaughtException`, `unhandledRejection`, fatal startup errors
+  - `session-context.json` — non-secret startup metadata (app/Electron/Node versions, arch, `isPackaged`, resource paths, port, URL)
+- Redact likely secrets (`token`, `secret`, `password`, `apiKey`, `authorization`) and cap oversized values.
+- Truncate/rotate log files when they exceed a size limit (e.g., 2 MB).
+- Control via environment variables without code edits:
+  - `APP_LOG_ENABLED=0` — disable file logging
+  - `APP_LOG_LEVEL=error|warn|info|debug` — adjust verbosity (default `info`)
+  - `APP_LOG_RENDERER=0` — disable renderer console capture
 
-Suggested module boundaries:
+### Minimal `desktop/logging.ts`
 
-```text
-desktop/logging
-  resolveLogDir(productName)
-  createLogger({ enabled, level, logDir, redact })
-  writeSessionContext(metadata)
-  sanitizeLogValue(value)
+```ts
+// desktop/logging.ts (bundled into desktop/main.cjs by esbuild)
+import { app, BrowserWindow } from 'electron';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+export type LogLevel = 'error' | 'warn' | 'info' | 'debug';
+const LEVEL_ORDER: Record<LogLevel, number> = { error: 0, warn: 1, info: 2, debug: 3 };
+const MAX_BYTES = 2 * 1024 * 1024;
+const SECRET_KEY_RE = /(token|secret|password|apikey|api_key|authorization|cookie)/i;
+
+function resolveLogDir(): string {
+  try {
+    return app.getPath('logs');
+  } catch {
+    return path.join(os.tmpdir(), 'electron-app-logs');
+  }
+}
+
+export function sanitizeLogValue(value: unknown, depth = 0): unknown {
+  if (depth > 4) return '[MaxDepth]';
+  if (typeof value === 'string') {
+    return value.length > 2000 ? `${value.slice(0, 2000)}...[truncated]` : value;
+  }
+  if (Array.isArray(value)) {
+    return value.slice(0, 50).map((item) => sanitizeLogValue(item, depth + 1));
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = SECRET_KEY_RE.test(k) ? '[REDACTED]' : sanitizeLogValue(v, depth + 1);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function createLogger() {
+  const enabled = process.env.APP_LOG_ENABLED !== '0';
+  const rawLevel = (process.env.APP_LOG_LEVEL || 'info').toLowerCase() as LogLevel;
+  const minLevel = rawLevel in LEVEL_ORDER ? rawLevel : 'info';
+  const captureRenderer = process.env.APP_LOG_RENDERER !== '0';
+  const logDir = resolveLogDir();
+
+  if (enabled) fs.mkdirSync(logDir, { recursive: true });
+
+  const writeLine = (file: string, level: LogLevel, scope: string, msg: string, data?: unknown) => {
+    if (!enabled || LEVEL_ORDER[level] > LEVEL_ORDER[minLevel]) return;
+    const target = path.join(logDir, file);
+    try {
+      if (fs.existsSync(target) && fs.statSync(target).size > MAX_BYTES) {
+        fs.renameSync(target, `${target}.1`);
+      }
+      const suffix = data !== undefined ? ` ${JSON.stringify(sanitizeLogValue(data))}` : '';
+      fs.appendFileSync(target, `${new Date().toISOString()} [${level.toUpperCase()}] [${scope}] ${msg}${suffix}\n`);
+    } catch {
+      // Never crash the app due to logging I/O
+    }
+  };
+
+  return {
+    logDir,
+    info: (scope: string, msg: string, data?: unknown) => writeLine('main.log', 'info', scope, msg, data),
+    warn: (scope: string, msg: string, data?: unknown) => writeLine('main.log', 'warn', scope, msg, data),
+    error: (scope: string, msg: string, data?: unknown) => writeLine('main.log', 'error', scope, msg, data),
+    server: (msg: string, data?: unknown) => writeLine('server.log', 'info', 'server', msg, data),
+    crash: (scope: string, err: unknown) => {
+      const payload = err instanceof Error ? { name: err.name, message: err.message, stack: err.stack } : err;
+      writeLine('crash.log', 'error', scope, 'Fatal error', payload);
+    },
+    writeSessionContext: (meta: Record<string, unknown>) => {
+      if (!enabled) return;
+      try {
+        fs.writeFileSync(path.join(logDir, 'session-context.json'), JSON.stringify(sanitizeLogValue(meta), null, 2));
+      } catch {
+        // Ignore
+      }
+    },
+    attachWindow: (win: BrowserWindow) => {
+      if (captureRenderer) {
+        win.webContents.on('console-message', (_e, level, message, line, sourceId) => {
+          const mapped: LogLevel = level >= 3 ? 'error' : level === 2 ? 'warn' : 'info';
+          writeLine('renderer.log', mapped, 'console', message, { line, sourceId });
+        });
+      }
+      win.webContents.on('did-fail-load', (_e, code, desc, url) => {
+        writeLine('renderer.log', 'error', 'did-fail-load', desc, { code, url });
+      });
+      win.webContents.on('render-process-gone', (_e, details) => {
+        writeLine('crash.log', 'error', 'render-process-gone', details.reason, details);
+      });
+    },
+  };
+}
 ```
 
-Do not make the initial implementation depend on the renderer being healthy. The main process must be able to log startup and server failures before the UI loads.
+Register `process.on('uncaughtException', ...)` and `process.on('unhandledRejection', ...)` at the top of `desktop/main.ts` using `logger.crash(...)` before creating any `BrowserWindow`.
 
-Verification for the logging module:
-
-- Launch the packaged `.app` from Finder or `open`.
-- Confirm the expected log files are created.
-- Confirm a renderer console message reaches `renderer.log`.
-- Confirm child server stdout/stderr reaches `server.log` for server-backed apps.
-- Confirm an intentional fake secret value is redacted in logs.
-- Confirm the disable/reduce switch works without code changes.
+---
 
 ## Architecture (what ends up inside the .app)
 
-Electron packages your app into `app.asar`. In production, `__dirname` from `desktop/main.cjs` points to the packaged `desktop/` directory, not the app root.
+Electron packages your app into `app.asar`. In production, `__dirname` inside `desktop/main.cjs` points to `<YOUR_APP_NAME>.app/Contents/Resources/app.asar/desktop/`.
 
-Typical structure:
+### Static renderer structure
 
-```
+```text
 <YOUR_APP_NAME>.app/
   Contents/
     Resources/
@@ -248,19 +348,19 @@ Typical structure:
         desktop/
           main.cjs              # __dirname points here in production
           preload.cjs
-        renderer/               # Vite output (NOT dist/)
+        renderer/               # Vite output
           index.html
           assets/
         package.json
 ```
 
-Rule of thumb: when resolving sibling paths from `desktop/main.cjs`, start with `path.join(__dirname, '..', ...)`.
+When resolving sibling paths from `desktop/main.cjs`, start with `path.join(__dirname, '..', ...)`.
 
 ### Server-backed packaged apps
 
-If the desktop app starts a local production server, the packaged structure is different. The Electron main bundle can still live in `app.asar`, but the spawned server and its runtime files must be unpacked:
+If the desktop app starts a local production server, the Electron main bundle stays in `app.asar`, while the spawned server and its runtime files must be unpacked into `app.asar.unpacked`:
 
-```
+```text
 <YOUR_APP_NAME>.app/
   Contents/
     Resources/
@@ -271,148 +371,210 @@ If the desktop app starts a local production server, the packaged structure is d
           preload.cjs
         package.json
       app.asar.unpacked/
-        <server-build>/
-          server entrypoint
-          static assets
-          public assets
-          node_modules needed at runtime
+        server-dist/
+          server.cjs            # Local server entrypoint
+          public/
+          node_modules/         # Full runtime dependency closure
 ```
 
-Rules for server-backed apps:
+#### Concrete server startup pattern (`desktop/server.ts`)
 
-- Resolve packaged server paths from `process.resourcesPath` or another packaged-runtime anchor, not from source-tree assumptions.
-- Put the server bundle and assets in `asarUnpack` so child processes can use them as a real `cwd`.
-- Start the server on `127.0.0.1`, choose an available port, wait for readiness, then load the renderer URL.
-- Log the chosen server path, working directory, port, readiness attempts, and startup failures.
-- Inspect the built `.app` payload directly. Do not assume framework tracing included every runtime file.
+Do **not** spawn bare `node` in a Finder-launched macOS app—GUI apps do not inherit your shell `PATH`. Instead, spawn Electron's own binary (`process.execPath`) with `ELECTRON_RUN_AS_NODE: '1'` (note: only if you have **not** disabled the `RunAsNode` Electron fuse).
 
-### Runtime dependencies and standalone tracing
+```ts
+// desktop/server.ts
+import { app } from 'electron';
+import { ChildProcess, spawn } from 'child_process';
+import net from 'net';
+import path from 'path';
 
-Framework standalone outputs can under-copy packages that behave like CLIs, proxies, bridges, or generated bundles. This is especially likely when a package entrypoint imports sibling chunks, reads files by path, spawns another process, or depends on packages hoisted outside its own package directory.
+function getFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close(() => (port ? resolve(port) : reject(new Error('Failed to allocate port'))));
+    });
+    srv.on('error', reject);
+  });
+}
 
-For these packages:
+async function waitForHealth(url: string, timeoutMs = 15000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      // Server still booting
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`Server health check timed out: ${url}`);
+}
 
-- Keep an explicit list of runtime escape-hatch packages that must exist in the packaged standalone payload.
-- Copy the complete dependency closure from the lockfile, not just the top-level package directory.
-- Preserve Node's resolution shape: nested dependencies stay nested, hoisted dependencies go where Node would look for them.
-- Add regression tests with a fixture that proves a copied package can require both nested and hoisted dependencies.
-- After packaging, run a smoke command against the packaged copy, not only against source `node_modules`.
+export async function startPackagedServer(logServer: (msg: string, data?: unknown) => void): Promise<{
+  url: string;
+  stop: () => void;
+}> {
+  const port = await getFreePort();
+  const serverRoot = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'server-dist')
+    : path.join(process.cwd(), 'server-dist');
+  const entry = path.join(serverRoot, 'server.cjs');
 
-### Provider and credential initialization
+  const child: ChildProcess = spawn(process.execPath, [entry], {
+    cwd: serverRoot,
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      NODE_ENV: 'production',
+      HOST: '127.0.0.1',
+      PORT: String(port),
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 
-Packaged apps often reveal import-order bugs that development hides. Provider factories and server modules should not read credentials, create SDK clients, or validate unrelated providers at module import time.
+  child.stdout?.on('data', (d) => logServer(d.toString().trimEnd()));
+  child.stderr?.on('data', (d) => logServer(d.toString().trimEnd()));
 
-Guidelines:
+  const baseUrl = `http://127.0.0.1:${port}`;
+  await waitForHealth(`${baseUrl}/api/health`);
 
-- Load required environment or credential sources before initializing providers.
-- Initialize provider clients lazily when that provider is selected or called.
-- Make provider-selection tests prove that an unrelated missing credential does not break a different provider.
-- Treat OAuth/cache state as separate from packaging correctness. Tool discovery may work with stale credentials while the first real generation or write action still fails.
-- For OAuth-backed local bridges, provide a probe or reauth flow with enough callback timeout for first-run packaged use.
+  const stop = () => {
+    if (child.killed || child.exitCode !== null) return;
+    child.kill('SIGTERM');
+    setTimeout(() => {
+      if (child.exitCode === null) child.kill('SIGKILL');
+    }, 3000).unref();
+  };
 
-### Environment variables in packaged apps
-
-Do not assume a packaged macOS app inherits the same environment as a terminal-launched development server. Finder-launched GUI apps commonly miss shell-initialized variables, and server-backed Electron apps can have more than one runtime that needs configuration.
-
-Recommended pattern:
-
-- Decide which process owns each secret or setting: Electron main, preload, renderer, local server, child CLI, or bridge.
-- Load environment files or credential stores before importing modules that initialize providers.
-- Pass only the variables a child process needs through its `env` option. Do not blindly forward secrets to unrelated children.
-- Keep renderer access explicit and minimal. Prefer server/main-process calls over exposing provider keys to browser code.
-- Log which sources were checked and which required keys were present, but never log secret values.
-- Add a packaged-mode smoke test or launch check that proves the relevant runtime sees the required variables.
-
-Good logging shape:
-
-```text
-env.load checked=["$HOME/.env","app/.env.local"] present=["PROVIDER_API_KEY"] missing=[]
+  return { url: baseUrl, stop };
+}
 ```
 
-Bad logging shape:
+Wire `stop()` into `app.on('before-quit', stop)` so the child server never leaks as an orphan process.
 
-```text
-PROVIDER_API_KEY=sk-...
-```
+### Runtime dependencies and environment variables
 
-### MCP and external tool bridges
+- **Standalone tracing:** Framework standalone builds can under-copy CLI, proxy, or dynamically required packages. Keep an explicit list of runtime escape-hatch packages, copy their full dependency closure from the lockfile, and smoke-test the copied `server-dist/` directly before packaging.
+- **Finder-launched env vars:** GUI apps launched from Finder do not inherit shell variables from `~/.zshrc`. Load `.env` or credential stores in the **main process** before initializing any SDK client, initialize providers lazily when selected, and pass only required variables to child processes via `env`. Never log secret values—log key presence only (e.g., `env.load present=["API_KEY"] missing=[]`).
+- **Optional external/MCP bridges:** If your app spawns an external CLI or MCP bridge, verify its entrypoint and transitive dependencies are present in `app.asar.unpacked`, launch it from the same `cwd` as production, allow sufficient browser OAuth callback timeout on first run, and distinguish packaging errors (`ENOENT`, `Cannot find module`) from auth/cache errors (`401`, expired token).
 
-MCP-backed features add two extra packaged-app risks: the bridge package must be complete in the packaged payload, and the user's auth/cache state must be valid at action time.
-
-Checklist:
-
-- Treat MCP bridge packages as runtime escape-hatch packages. Verify the packaged app contains the bridge entrypoint, sibling generated chunks, and transitive dependencies.
-- If framework tracing creates a standalone server bundle, copy MCP bridge dependencies from the lockfile dependency graph rather than a hardcoded package folder.
-- Preserve hoisted dependency layout so Node resolution in the packaged server matches development.
-- Start MCP bridges from the same working directory they will use in the packaged app.
-- Give first-run OAuth flows enough callback time for a browser authorization round trip.
-- Provide a no-spend probe when the upstream service supports it. Tool discovery alone is not a complete readiness check.
-- Distinguish packaging failures from auth failures: missing modules, missing files, and spawn errors are packaging issues; expired tokens and denied scopes are auth/cache issues.
-- Log bridge command, cwd, endpoint, exit code, stderr summary, tool-list success, action request IDs, and auth/cache remediation hints. Redact tokens and authorization headers.
+---
 
 ## electron-builder configuration (must-have)
 
-In `electron-builder.config.cjs`, ensure these are true:
+### Why `dist/` collides with `electron-builder` defaults
 
-- `files` includes `index.cjs`, `desktop/main.cjs`, `desktop/preload.cjs`, and the renderer build directory.
-- Server-backed apps include or unpack the server bundle, static assets, public assets, and runtime dependency directories needed by the child server.
-- Local builds should succeed without Apple credentials (ad-hoc signing + notarization disabled).
+`electron-builder` automatically excludes **its own configured output directory** (`!${directories.output}{,/**/*}`), which defaults to `dist`. If Vite also builds to `dist/`, `electron-builder` treats `dist/` as its own output directory and excludes your renderer!
 
-> **⚠️ SECURITY WARNING**: Ad-hoc signing (`identity: '-'`) and disabled notarization are for **local development only**. Production builds MUST use a valid Apple Developer identity and enable notarization. See [Code signing and notarization (macOS)](#code-signing-and-notarization-macos) for proper production signing configuration.
+You have two clean ways to avoid this collision:
 
-**CRITICAL: electron-builder excludes `dist/` by default.** The default file patterns include `!dist{,/**/*}` which excludes any directory named `dist`. If you use Vite's default output directory (`dist/`), your renderer will NOT be packaged.
+1. **Set `directories.output: 'release'`** in `electron-builder.config.cjs` (recommended—matches every command and `.gitignore` rule in this guide). Once `directories.output` is `release`, `dist/**` is no longer excluded.
+2. **Also set Vite `outDir: 'renderer'`** so renderer assets and `electron-builder` outputs remain unmistakably separate.
 
-**Solution:** Configure Vite to output to a different directory (e.g., `renderer/`):
-
-```ts
-// vite.config.ts
-export default defineConfig(() => ({
-  base: './',
-  build: {
-    outDir: 'renderer',
-  },
-}));
-```
-
-Example electron-builder config (trim to what you actually ship):
+### Complete `electron-builder.config.cjs` (lean by default)
 
 ```js
+// electron-builder.config.cjs
+const isRelease = process.env.MAC_RELEASE === '1';
+
 module.exports = {
   appId: '<YOUR_BUNDLE_ID>',
   productName: '<YOUR_APP_NAME>',
+  asar: true,
+  compression: 'maximum',
+  electronLanguages: ['en'], // Add other locales only if your app localizes Electron dialogs
+  npmRebuild: false, // Set true only if you ship native .node addons
+  directories: {
+    output: 'release', // CRITICAL: matches release/ paths and avoids dist/ collision
+  },
   files: [
     'index.cjs',
     'desktop/main.cjs',
     'desktop/preload.cjs',
-
-    // Vite renderer build (NOT dist/ - that's excluded by default!)
-    'renderer/**',
-
-    'package.json'
+    'renderer/**', // Or 'dist/**' if Vite uses its default outDir
+    'package.json',
+    // Safe when esbuild bundles main/preload and Vite bundles the renderer;
+    // for server-backed or native-addon apps, copy only the pruned runtime closure into server-dist/
+    '!node_modules/**',
+    '!desktop/**/*.ts',
+    '!**/*.map',
+    '!**/*.d.ts',
+    '!**/*.md',
   ],
-  asarUnpack: [
-    // Add server/runtime payloads here when the app spawns local child processes.
-    // Examples: standalone server output, static assets, public assets, helper binaries.
-  ],
+  // For server-backed apps, unpack real files needed by child processes:
+  // asarUnpack: ['server-dist/**'],
+  dmg: {
+    format: 'ULFO', // LZFSE-compressed DMG (macOS 10.11+); noticeably smaller than UDZO
+  },
   mac: {
     icon: 'build-resources/icon.icns',
-    hardenedRuntime: true,
-    gatekeeperAssess: false,
-    identity: '-',
-    notarize: false
-  }
+    category: 'public.app-category.developer-tools',
+    target: [
+      { target: 'dmg', arch: ['arm64'] }, // Ship separate arm64/x64 builds instead of 'universal' (~50% smaller)
+      // Uncomment 'zip' only if using auto-updates (electron-updater / Squirrel.Mac):
+      // { target: 'zip', arch: ['arm64'] },
+    ],
+    hardenedRuntime: isRelease,
+    entitlements: 'build-resources/entitlements.mac.plist',
+    entitlementsInherit: 'build-resources/entitlements.mac.plist',
+    // Local builds use ad-hoc signing; release builds use Developer ID + notarization
+    ...(isRelease
+      ? { notarize: true }
+      : { identity: '-', notarize: false }),
+  },
 };
+```
+
+> **⚠️ Security note:** Ad-hoc signing (`identity: '-'`, `notarize: false`) is for **local development only**. External distribution requires Developer ID signing and notarization—see [Code signing, entitlements, and notarization (macOS)](#code-signing-entitlements-and-notarization-macos).
+
+---
+
+## Reducing Final Build Size (macOS)
+
+Electron bundles Chromium and Node.js, so there is a fixed runtime floor on `arm64`: roughly **220–260 MB** for the unpacked `.app` and **95–120 MB** for a compressed `.dmg`. If your `app.asar` exceeds ~20–30 MB for a static app (or your `arm64` `.dmg` exceeds ~150 MB), the bloat is almost always from packaged `node_modules`, source maps, or uncompressed assets.
+
+### Top 6 size-reduction levers (ranked by impact)
+
+1. **Exclude already-bundled `node_modules` (`'!node_modules/**'` + `npmRebuild: false`) — saves 100–500+ MB.**
+   By default, `electron-builder` packages every package listed under `package.json` `dependencies`, even when `esbuild` and Vite have already bundled them into `desktop/*.cjs` and `renderer/`. Keep bundled libraries in `devDependencies` or exclude `!node_modules/**` in `files`. For server-backed apps, copy only the pruned runtime closure into `server-dist/node_modules`.
+2. **Ship per-architecture builds (`arm64` and `x64`) instead of `universal` — saves ~100–130 MB (~50%).**
+   A `universal` binary embeds two full copies of Electron Framework and native binaries. Ship separate Apple Silicon (`arm64`) and Intel (`x64`) downloads unless a single-file universal DMG is explicitly required.
+3. **Strip unused Electron/Chromium locales (`electronLanguages: ['en']`) — saves 15–30 MB unpacked.**
+   Removes ~50 unused `.lproj` locale directories from `Electron Framework.framework`.
+4. **Use `compression: 'maximum'` and `dmg: { format: 'ULFO' }` — saves 20–40% on distributables.**
+   `ULFO` uses LZFSE compression for `.dmg` (supported on macOS 10.11+; `electron-builder` 26 supports `UDBZ | UDCO | UDRO | UDRW | UDZO | ULFO`). Omit the `zip` target unless you use `electron-updater` / Squirrel.Mac, which requires a `.zip` alongside `.dmg`.
+5. **Exclude source maps, TypeScript/test/doc files, and optimize media — saves 5–50+ MB.**
+   Set Vite `build.sourcemap: false` and omit `esbuild --sourcemap` in release builds; keep `!**/*.map`, `!**/*.d.ts`, `!**/*.md` in `files`; convert large PNGs to WebP/SVG and tree-shake icon libraries instead of bundling entire icon font packs.
+6. **Keep `asar: true` and minimize `asarUnpack`.**
+   Only unpack files that child processes or native loaders must access as real files on disk.
+
+### Size audit commands
+
+```bash
+APP_PATH="release/mac-arm64/<YOUR_APP_NAME>.app"
+
+# Total unpacked .app size and distributable sizes
+du -sh "$APP_PATH"
+ls -lh release/*.dmg release/*.zip 2>/dev/null || true
+
+# Breakdown inside Resources/ (check app.asar vs app.asar.unpacked vs Electron locales)
+du -sh "$APP_PATH/Contents/Resources/"*
+
+# Confirm no accidental node_modules inside app.asar (should print 0 for bundled static apps)
+npx @electron/asar list "$APP_PATH/Contents/Resources/app.asar" | grep -c "^/node_modules" || true
 ```
 
 ---
 
 ## CRITICAL: Loading the Renderer in Production
 
-This section explains how to load the renderer UI in packaged Electron apps. **This is the #1 cause of "blank window" bugs.**
+**This is the #1 cause of "blank window" bugs.**
 
-### Static apps: use `loadFile()` (Recommended)
-
-**Use `loadFile()` for production static-renderer builds.** It is simpler and more reliable than custom protocols.
+### Option 1: Static apps with `loadFile()` (Simplest for trusted local UI)
 
 ```ts
 // desktop/main.ts
@@ -425,562 +587,41 @@ function createWindow() {
   });
 
   if (app.isPackaged) {
-    // PRODUCTION: Load from packaged renderer directory
     // __dirname is desktop/, so go up one level to find renderer/
     mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   } else {
-    // DEVELOPMENT: Load from Vite dev server
     mainWindow.loadURL('http://localhost:5173');
   }
 }
 ```
 
-### DO NOT use `loadURL()` with custom protocols for basic apps
-
-Custom protocols (`app://`) require additional setup and are a common source of bugs. Only use them if you need `fetch()` to access packaged files.
-
-**Common mistake:**
-```ts
-// BAD: This requires a protocol handler that may not be set up correctly
-mainWindow.loadURL('app://localhost/index.html');
-```
-
-**Correct approach:**
-```ts
-// GOOD: Direct file loading - simple and reliable
-mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-```
-
-### Vite Configuration Requirements
-
-For `loadFile()` to work, Vite MUST output relative asset paths:
+For `loadFile()` to work, Vite **must** output relative asset paths:
 
 ```ts
 // vite.config.ts
+import { defineConfig } from 'vite';
+
 export default defineConfig(() => ({
-  base: './',  // CRITICAL: Use relative paths, not absolute
+  base: './', // CRITICAL: relative paths for file:// loading
   build: {
-    outDir: 'renderer',  // CRITICAL: NOT 'dist' (excluded by electron-builder)
+    outDir: 'renderer',
   },
 }));
 ```
 
-**Verification:** After building, check `renderer/index.html`. Asset paths must start with `./`:
-```html
-<!-- GOOD -->
-<script type="module" src="./assets/index-abc123.js"></script>
+Verify `renderer/index.html` after building: `<script type="module" src="./assets/...">` (must start with `./`, not `/`).
 
-<!-- BAD - will fail in packaged app -->
-<script type="module" src="/assets/index-abc123.js"></script>
-```
+### Option 2: Custom `app://` protocol (When using `fetch()` or stricter origin isolation)
 
-### When to use custom `app://` protocol
-
-Only use custom protocols if your app needs to `fetch()` packaged local files (e.g., JSON data files). For most apps, `loadFile()` is sufficient.
-
-If you do need custom protocols, see the "Loading packaged local files" section below.
-
-### Server-backed apps: use a local server URL
-
-If the packaged app requires server routes at runtime, do not rewrite it into a static `loadFile()` app just to match this guide. Start the packaged server from an unpacked real directory, wait for readiness, then load the local URL:
-
-```ts
-// Pseudocode only: adapt paths and commands to your framework.
-const appUrl = await startPackagedServerFromUnpackedPayload();
-await mainWindow.loadURL(appUrl);
-```
-
-Server-backed rules:
-
-- Bind to `127.0.0.1`, not a public interface.
-- Pick an available port; if the preferred port is busy, fall back to an ephemeral port and log it.
-- Wait for a health check before loading the BrowserWindow.
-- Pipe child-process stdout/stderr into persistent logs.
-- Kill the child process during app quit.
-- Verify packaged server startup through the final `.app`, not only through `npm run build`.
-
----
-
-## CRITICAL: Window Dragging on macOS
-
-This section explains how to create draggable frameless windows on macOS. **This is the #2 cause of bugs.**
-
-### Platform-Specific Window Configuration
-
-**NEVER use `frame: false` and `titleBarStyle: 'hiddenInset'` together.** They conflict on macOS.
-
-| Setting | What it does | Use for |
-|---------|--------------|---------|
-| `titleBarStyle: 'hiddenInset'` | Hides title bar but keeps native traffic lights (close/minimize/maximize) | macOS apps with native feel |
-| `frame: false` | Completely removes the native window frame | Windows/Linux apps with custom title bar |
-
-**Correct pattern - platform-specific configuration:**
+Electron's Security Checklist (item 18) recommends avoiding `file://` when a renderer might load untrusted content or needs standard origin semantics, because `file://` pages have broader local-file access (which can be restricted via the `grantFileProtocolExtraPrivileges` fuse). If your app uses `fetch('./data.json')` or needs origin isolation, register a custom `app://` protocol **before** `app.whenReady()` and enforce strict path containment:
 
 ```ts
 // desktop/main.ts
-import { app, BrowserWindow } from 'electron';
-import path from 'path';
-
-function createWindow() {
-  const isMac = process.platform === 'darwin';
-
-  const mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
-    
-    // Platform-specific window frame configuration
-    // CRITICAL: Do NOT use both frame:false AND titleBarStyle together!
-    ...(isMac
-      ? { 
-          // macOS: Keep native traffic lights, hide title bar text
-          titleBarStyle: 'hiddenInset'
-        }
-      : { 
-          // Windows/Linux: Fully custom title bar
-          frame: false,
-          titleBarOverlay: {
-            color: '#1a1a2e',      // Customize to match your app's theme
-            symbolColor: '#ffffff', // Customize to match your app's theme
-            height: 38
-          }
-        }
-    ),
-    
-    backgroundColor: '#1a1a2e',  // Customize to match your app's background
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: path.join(__dirname, 'preload.cjs')
-    }
-  });
-
-  // Load renderer (see previous section)
-  if (app.isPackaged) {
-    mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-  } else {
-    mainWindow.loadURL('http://localhost:5173');
-  }
-}
-```
-
-### Expose Platform to Renderer
-
-The renderer needs to know the platform to apply correct styling:
-
-```ts
-// desktop/preload.ts
-import { contextBridge, ipcRenderer } from 'electron';
-
-contextBridge.exposeInMainWorld('electronAPI', {
-  minimize: () => ipcRenderer.send('minimize-window'),
-  maximize: () => ipcRenderer.send('maximize-window'),
-  close: () => ipcRenderer.send('close-window'),
-  platform: process.platform  // 'darwin', 'win32', or 'linux'
-});
-```
-
-### CSS for Drag Regions
-
-Add these styles to your CSS:
-
-```css
-/* Invisible drag bar at top of window - enables dragging */
-.window-drag-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 38px;
-  z-index: 9999;
-  background: transparent;
-  -webkit-app-region: drag;
-}
-
-/* Make the app container draggable */
-.app-drag-region {
-  -webkit-app-region: drag;
-}
-
-/* CRITICAL: All interactive elements must be no-drag */
-.app-drag-region button,
-.app-drag-region a,
-.app-drag-region input,
-.app-drag-region select,
-.app-drag-region textarea,
-.app-drag-region [role="button"],
-.no-drag {
-  -webkit-app-region: no-drag;
-}
-
-/* Add padding for content below the drag bar */
-.app-container {
-  padding-top: 38px;
-}
-
-/* macOS: Add left padding to header for traffic lights (close/min/max buttons) */
-body.electron-macos .app-header {
-  padding-left: 80px;
-}
-
-/* macOS: Hide custom window controls (use native traffic lights instead) */
-body.electron-macos .window-controls {
-  display: none;
-}
-
-/* Custom window controls for Windows/Linux */
-.window-controls {
-  position: fixed;
-  top: 0;
-  right: 0;
-  display: flex;
-  z-index: 10000;
-  -webkit-app-region: no-drag;
-}
-
-.window-btn {
-  width: 46px;
-  height: 38px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.window-btn:hover {
-  background: var(--bg-surface-hover);
-}
-
-.window-btn.close-btn:hover {
-  background: #e81123;
-  color: white;
-}
-```
-
-### HTML Structure
-
-```html
-<body class="light-mode">
-  <!-- Invisible drag bar at top -->
-  <div class="window-drag-bar"></div>
-  
-  <div class="app-container app-drag-region">
-    <!-- Custom window controls (hidden on macOS via CSS) -->
-    <div class="window-controls no-drag">
-      <button id="minimizeBtn" class="window-btn"><i class="fas fa-minus"></i></button>
-      <button id="maximizeBtn" class="window-btn"><i class="fas fa-expand"></i></button>
-      <button id="closeBtn" class="window-btn close-btn"><i class="fas fa-times"></i></button>
-    </div>
-    
-    <!-- Header with no-drag to allow button clicks -->
-    <header class="app-header no-drag">
-      <!-- header content -->
-    </header>
-    
-    <!-- Rest of app -->
-  </div>
-</body>
-```
-
-### JavaScript: Detect Platform and Wire Controls
-
-```ts
-// In your main app initialization
-document.addEventListener('DOMContentLoaded', () => {
-  // Detect macOS Electron environment for platform-specific CSS
-  if (typeof window.electronAPI !== 'undefined') {
-    const platform = (window.electronAPI as any).platform;
-    if (platform === 'darwin') {
-      document.body.classList.add('electron-macos');
-    }
-  }
-
-  // Wire up window controls (only used on Windows/Linux)
-  const minimizeBtn = document.getElementById('minimizeBtn');
-  const maximizeBtn = document.getElementById('maximizeBtn');
-  const closeBtn = document.getElementById('closeBtn');
-
-  if (minimizeBtn && typeof window.electronAPI !== 'undefined') {
-    minimizeBtn.addEventListener('click', () => window.electronAPI.minimize());
-  }
-  if (maximizeBtn && typeof window.electronAPI !== 'undefined') {
-    maximizeBtn.addEventListener('click', () => window.electronAPI.maximize());
-  }
-  if (closeBtn && typeof window.electronAPI !== 'undefined') {
-    closeBtn.addEventListener('click', () => window.electronAPI.close());
-  }
-});
-```
-
-### Common Dragging Mistakes
-
-| Mistake | Result | Fix |
-|---------|--------|-----|
-| Using `frame: false` on macOS | No traffic lights, inconsistent drag behavior | Use `titleBarStyle: 'hiddenInset'` on macOS |
-| Using both `frame: false` AND `titleBarStyle` | Conflicting settings, drag doesn't work | Use one or the other based on platform |
-| Missing `no-drag` on buttons | Buttons don't respond to clicks | Add `.no-drag` class or use CSS selector |
-| No `padding-top` on app container | Content hidden behind drag bar | Add `padding-top: 38px` |
-| No `padding-left` on header (macOS) | Header content overlaps traffic lights | Add `padding-left: 80px` when on macOS |
-
----
-
-## Window Sizing Considerations
-
-Default window dimensions can cause UI cropping on modern high-resolution displays. This section explains how to size windows appropriately.
-
-### The Problem
-
-A fixed window height (e.g., `height: 900`) may appear cropped on displays where:
-- The available vertical space (minus menu bar and dock) is less than the window height
-- The app's UI requires more vertical space than anticipated
-- Users have large dock sizes or multiple menu bars
-
-**Symptom:** UI appears vertically cut off, with content or controls hidden at the bottom of the window.
-
-### Recommended Approach
-
-1. **Set reasonable fallback dimensions** that fit most displays:
-
-```ts
-const mainWindow = new BrowserWindow({
-  width: 1400,
-  height: 1100,  // Increased from 900 to accommodate more displays
-  minWidth: 1200,
-  minHeight: 800,
-  // ...
-});
-```
-
-2. **Center non-maximized windows** after creation to ensure they're positioned correctly:
-
-```ts
-mainWindow.center();
-```
-
-3. **Use screen dimensions** for dynamic fallback sizing:
-
-```ts
-import { screen } from 'electron';
-
-function createWindow() {
-  const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize;
-  
-  // Use percentage of screen, with min/max constraints
-  const windowWidth = Math.min(Math.max(screenWidth * 0.8, 1200), 1600);
-  const windowHeight = Math.min(Math.max(screenHeight * 0.85, 800), 1200);
-  
-  const mainWindow = new BrowserWindow({
-    width: windowWidth,
-    height: windowHeight,
-    minWidth: 1200,
-    minHeight: 800,
-    // ...
-  });
-  
-  mainWindow.center();
-}
-```
-
-4. **Use native maximize when that is the intended startup state.**
-
-On macOS, if the desired behavior is "open maximized but not fullscreen," prefer Electron's native maximize flow over a larger fixed height:
-
-```ts
-mainWindow.once('ready-to-show', () => {
-  if (process.platform === 'darwin') {
-    mainWindow.maximize();
-  } else {
-    mainWindow.center();
-  }
-
-  mainWindow.show();
-});
-```
-
-This keeps the window in the available work area and preserves native traffic lights. Do not call `center()` in the same presentation path after maximizing.
-
-### Common Sizing Mistakes
-
-| Mistake | Result | Fix |
-|---------|--------|-----|
-| Fixed height too tall for display | Window extends below screen, content cut off | Use `screen.getPrimaryDisplay().workAreaSize` or reduce default height |
-| Fixed max height too short for large displays | App opens with unused vertical space | Use native maximize for macOS when maximized startup is desired |
-| No `minWidth`/`minHeight` | Window can be resized to unusable dimensions | Set minimum constraints |
-| Not calling `center()` | Window positioned at (0,0), may be partially off-screen | Call `mainWindow.center()` after creation |
-| Centering after maximize | Native maximized state can be disturbed or made ambiguous | Choose either maximize or center for a given startup path |
-| Ignoring `workAreaSize` vs `size` | Window overlaps dock/taskbar | Use `workAreaSize` (excludes system UI) not `size` |
-
-### Testing Window Sizing
-
-Test your app on displays with different characteristics:
-- Standard laptop displays (13-15")
-- High-resolution external monitors
-- Displays with large dock/taskbar configurations
-- Multiple monitor setups
-- Native maximize startup, if supported by the app
-
-Log the presentation path (`center` vs `maximize`) and final bounds during packaged startup. This makes it clear whether a screenshot or user report reflects the intended native state.
-
----
-
-## CRITICAL: Build Script Configuration
-
-This section explains how to correctly configure esbuild for Electron. **This is the #3 cause of launch crashes.**
-
-### The Module Format Problem
-
-When your `package.json` has `"type": "module"`, Node.js treats all `.js` files as ES modules. This creates conflicts with Electron's main process, which often works better with CommonJS.
-
-**The solution:** Use CommonJS format (`.cjs` files) for all Electron main process code.
-
-### Entry Point Configuration
-
-Your project needs a CommonJS entry point that Electron can load:
-
-```javascript
-// index.cjs - CommonJS entry point
-require('./desktop/main.cjs');
-```
-
-**CRITICAL:** The entry point must use `require()`, not `import`. If `package.json` has `"type": "module"`, an ES module entry point (`index.js` with `import`) cannot import CommonJS files.
-
-Update `package.json`:
-```json
-{
-  "type": "module",
-  "main": "index.cjs"  // NOT index.js
-}
-```
-
-### esbuild Configuration (Programmatic)
-
-When using esbuild programmatically to compile TypeScript:
-
-```typescript
-// scripts/build-desktop.ts
-import * as esbuild from 'esbuild';
-
-const commonOptions: esbuild.BuildOptions = {
-    bundle: true,
-    platform: 'node',
-    target: 'node20',        // Match your Electron's Node.js version (check with `npx electron -v`)
-    format: 'cjs',           // CRITICAL: Use CommonJS for Electron
-    sourcemap: true,
-    external: ['electron'],
-    outdir: 'desktop',       // Or your preferred output directory for Electron files
-    // NOTE: Do NOT add a banner for __dirname - see warning below
-};
-
-// Build main process
-await esbuild.build({
-    ...commonOptions,
-    entryPoints: ['desktop/main.ts'],
-    outExtension: { '.js': '.cjs' },  // CRITICAL: .cjs extension
-});
-
-// Build preload script
-await esbuild.build({
-    ...commonOptions,
-    entryPoints: ['desktop/preload.ts'],
-    outExtension: { '.js': '.cjs' },  // CRITICAL: .cjs extension
-});
-```
-
-### esbuild Configuration (CLI)
-
-If using esbuild via CLI in `package.json`:
-
-```json
-{
-  "scripts": {
-    "build:electron": "esbuild desktop/main.ts desktop/preload.ts --platform=node --target=node20 --bundle --outdir=desktop --format=cjs --external:electron --out-extension:.js=.cjs"
-  }
-}
-```
-
-> **Note:** Adjust `--target=node20` to match your Electron's Node.js version. Check with `npx electron --version` and refer to [Electron releases](https://releases.electronjs.org/) to find the bundled Node.js version.
-
-### WARNING: Do NOT Use __dirname Banner with CommonJS
-
-**NEVER add a banner to inject `__dirname` when using `format: 'cjs'`:**
-
-```typescript
-// BAD - This will crash with "Identifier '__dirname' has already been declared"
-const commonOptions = {
-    format: 'cjs',
-    banner: {
-        js: 'const __dirname = require("path").dirname(__filename);',  // WRONG!
-    },
-};
-```
-
-**Why this crashes:** In CommonJS, `__dirname` and `__filename` are already global variables provided by Node.js. Attempting to redeclare them with `const` causes a SyntaxError.
-
-**When to use the banner:** Only when building ESM output (`format: 'esm'`) that needs `__dirname`:
-
-```typescript
-// ONLY for ESM builds (not recommended for Electron main process)
-const esmOptions = {
-    format: 'esm',
-    banner: {
-        js: 'import { dirname } from "path"; import { fileURLToPath } from "url"; const __filename = fileURLToPath(import.meta.url); const __dirname = dirname(__filename);',
-    },
-};
-```
-
-### electron-builder Files Array
-
-Ensure `electron-builder.config.cjs` includes the correct files:
-
-```javascript
-module.exports = {
-    files: [
-        'index.cjs',           // Entry point (CommonJS)
-        'desktop/main.cjs',    // Main process (CommonJS)
-        'desktop/preload.cjs', // Preload script (CommonJS)
-        'renderer/**',         // Vite output (NOT dist/)
-        'package.json',
-        
-        // Exclude old .js files if migrating from ESM
-        '!desktop/**/*.js',
-    ],
-};
-```
-
-### Complete Module Chain
-
-For a working Electron app with `"type": "module"` in `package.json`:
-
-```
-package.json ("main": "index.cjs")
-    └── index.cjs (CommonJS: require('./desktop/main.cjs'))
-        └── desktop/main.cjs (esbuild output, format: 'cjs')
-            └── desktop/preload.cjs (esbuild output, format: 'cjs')
-```
-
-All files in the chain use CommonJS, avoiding ESM/CJS interop issues.
-
----
-
-## Loading packaged local files (optional)
-
-Many projects load the UI via `file://` + `loadFile()`. That works well as long as the renderer does not rely on `fetch()` to read packaged local files.
-
-If you later add code that does `fetch('./some-file.json')` (or similar) and it fails only in packaged builds, switch to a custom `app://` protocol in production.
-
-Minimal pattern:
-
-```ts
-// desktop/main.ts
-import { app, protocol } from 'electron';
+import { app, net, protocol } from 'electron';
 import path from 'path';
 import { pathToFileURL } from 'url';
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const { net } = require('electron');
-
+// MUST be called before app.whenReady()
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'app',
@@ -988,263 +629,564 @@ protocol.registerSchemesAsPrivileged([
       standard: true,
       secure: true,
       supportFetchAPI: true,
-      corsEnabled: true
-    }
-  }
+      corsEnabled: true,
+    },
+  },
 ]);
 
 app.whenReady().then(() => {
-  if (app.isPackaged) {
-    const publicDir = path.join(__dirname, '..', 'public');
+  if (!app.isPackaged) return;
 
-    protocol.handle('app', (request) => {
+  const rendererDir = path.resolve(__dirname, '..', 'renderer');
+
+  protocol.handle('app', (request) => {
+    let decodedPath: string;
+    try {
       const url = new URL(request.url);
-      const pathname = decodeURIComponent(url.pathname);
-      const absolutePath = path.join(publicDir, pathname);
-      return net.fetch(pathToFileURL(absolutePath).href);
-    });
-  }
+      decodedPath = decodeURIComponent(url.pathname);
+    } catch {
+      return new Response('Bad Request', { status: 400 });
+    }
+
+    const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+    const resolved = path.resolve(rendererDir, relativePath);
+
+    // Prevent path traversal (e.g., app://localhost/..%2f..%2fetc/passwd)
+    if (resolved !== rendererDir && !resolved.startsWith(rendererDir + path.sep)) {
+      return new Response('Forbidden', { status: 403 });
+    }
+
+    return net.fetch(pathToFileURL(resolved).href);
+  });
 });
 ```
 
-Then load your UI from `app://` (packaged builds only):
+Then load `await mainWindow.loadURL('app://localhost/index.html')` in packaged builds.
+
+### Option 3: Server-backed apps with `loadURL('http://127.0.0.1:<port>')`
+
+If the packaged app requires server routes at runtime, start the unpacked local server from [Architecture (what ends up inside the .app)](#architecture-what-ends-up-inside-the-app), wait for its health check, and load the resolved `http://127.0.0.1:<port>` URL.
+
+---
+
+## CRITICAL: Window Dragging on macOS
+
+**This is the #2 cause of UI bugs.** Most post-build dragging bugs happen because (1) the renderer never adds `electron-macos`, (2) a `flex-1` wrapper inside the header has `.no-drag`, or (3) a full-height sidebar overlaps the traffic lights.
+
+### Platform-specific `BrowserWindow` configuration
+
+On macOS, use `titleBarStyle: 'hiddenInset'` with `trafficLightPosition` centered vertically inside your header:
+
+$$\text{trafficLightPosition.y} = \text{round}\left(\frac{\text{headerHeight} - 12}{2}\right)$$
+
+For a `38px` header, use `{ x: 16, y: 13 }`; for a `44px` header, use `{ x: 16, y: 16 }`. Do **not** combine `frame: false` with `titleBarStyle: 'hiddenInset'`.
+
+On Windows/Linux, choose **one** of these two valid patterns (do **not** combine `frame: false` with `titleBarOverlay`—`titleBarOverlay` requires `titleBarStyle: 'hidden'`):
+
+- **Option A (Recommended):** `titleBarStyle: 'hidden'` + `titleBarOverlay` (renders native min/max/close controls; no custom HTML buttons needed).
+- **Option B:** `frame: false` + custom HTML `.window-controls` + `ipcMain` handlers.
+
+See [Window Sizing Considerations](#window-sizing-considerations) for the unified `createMainWindow()` implementation that combines these window frame options with `workArea` sizing.
+
+### Expose platform safely in preload
 
 ```ts
-await win.loadURL('app://localhost/index.html');
+// desktop/preload.ts
+import { contextBridge, ipcRenderer } from 'electron';
+
+contextBridge.exposeInMainWorld('electronAPI', {
+  platform: process.platform,
+  minimize: () => ipcRenderer.send('minimize-window'),
+  maximize: () => ipcRenderer.send('maximize-window'),
+  close: () => ipcRenderer.send('close-window'),
+});
+```
+
+Declare the type in your renderer (`src/env.d.ts`):
+
+```ts
+interface Window {
+  electronAPI?: {
+    platform: NodeJS.Platform;
+    minimize: () => void;
+    maximize: () => void;
+    close: () => void;
+  };
+}
+```
+
+### Wire `electron-macos` class on renderer startup (REQUIRED)
+
+Without this, `body.electron-macos .app-header { padding-left: 80px; }` never activates and your header content overlaps the macOS traffic lights:
+
+```ts
+// Call once in your renderer entrypoint (e.g., src/main.tsx) or root App useEffect:
+export function initPlatformClass(): void {
+  if (!window.electronAPI) {
+    console.warn('window.electronAPI is undefined; check preload.cjs path and sandbox compatibility');
+    return;
+  }
+  if (window.electronAPI.platform === 'darwin') {
+    document.body.classList.add('electron-macos');
+  }
+}
+```
+
+### CSS for drag regions (header-only, no click-blocking overlay)
+
+Apply `-webkit-app-region: drag` **only** to your title bar / header element, never to `.app-container`, and never use a full-width `z-index: 9999` overlay that intercepts clicks.
+
+```css
+.app-header {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  user-select: none; /* Prevents accidental text selection while dragging */
+  -webkit-app-region: drag;
+}
+
+/* Reserve space for native traffic lights on macOS */
+body.electron-macos .app-header {
+  padding-left: 80px;
+}
+
+/* Interactive elements inside the drag region must opt out.
+   CRITICAL: Never put .no-drag on a flex-1 spacer/wrapper div, or dragging dies! */
+.app-header button,
+.app-header a,
+.app-header input,
+.app-header select,
+.app-header [role="button"],
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+```
+
+> **Full-height left sidebar trap:** If your layout has a left sidebar that extends to `top: 0` (to the left of `.app-header`), the macOS traffic lights sit over the **sidebar**, not `.app-header`. Give the top of the sidebar `padding-top: 38px` (or `padding-left: 80px`) and `-webkit-app-region: drag` when `body.electron-macos` is set.
+
+### Why dragging breaks after builds
+
+| Post-build symptom | Root cause | Fix |
+|---|---|---|
+| Header cannot be dragged anywhere | `.no-drag` placed on a `flex-1` / full-width wrapper inside `.app-header`, or `frame: false` + `titleBarStyle` conflict | Put `no-drag` ONLY on actual buttons/inputs; use `titleBarStyle: 'hiddenInset'` alone on macOS |
+| Header overlaps macOS traffic lights | `electron-macos` class never added, or `preload.cjs` failed to load (e.g., Node built-in imported with `sandbox: true`) | Call `initPlatformClass()` at startup; check `renderer.log` / DevTools for preload errors |
+| Header buttons don't click | Full-screen `z-index: 9999` `.window-drag-bar` overlay or missing `no-drag` on custom buttons | Remove overlay divs; apply `-webkit-app-region: drag` only to `.app-header` and `no-drag` to buttons |
+| Dragging highlights text in header | Missing `user-select: none` | Add `user-select: none` on `.app-header` |
+
+---
+
+## Window Sizing Considerations
+
+Fixed heights (like `900` or `1100`) crop UI on 13-inch MacBooks (`1440×900`, work area ~`1440×875`) and `1280×800` displays (work area ~`1280×730`).
+
+### Canonical `createMainWindow()` (sizing + bounds validation + title bar)
+
+Always derive bounds from `display.workArea`, round to integers, clamp both `width`/`height` and `minWidth`/`minHeight` to the available work area, and validate any persisted window bounds against `screen.getDisplayMatching(savedBounds).workArea` so disconnecting an external monitor never opens the window off-screen or cropped:
+
+```ts
+// desktop/main.ts
+import { app, BrowserWindow, ipcMain, screen, Rectangle } from 'electron';
+import path from 'path';
+
+function resolveSafeBounds(saved?: Partial<Rectangle>): {
+  x?: number;
+  y?: number;
+  width: number;
+  height: number;
+  minWidth: number;
+  minHeight: number;
+  workArea: Rectangle;
+} {
+  const targetDisplay =
+    saved && typeof saved.x === 'number' && typeof saved.y === 'number'
+      ? screen.getDisplayMatching({
+          x: saved.x,
+          y: saved.y,
+          width: saved.width ?? 1200,
+          height: saved.height ?? 800,
+        })
+      : screen.getPrimaryDisplay();
+
+  const workArea = targetDisplay.workArea;
+  const minWidth = Math.min(960, workArea.width);
+  const minHeight = Math.min(640, workArea.height);
+
+  const rawWidth = saved?.width ?? Math.round(workArea.width * 0.8);
+  const rawHeight = saved?.height ?? Math.round(workArea.height * 0.85);
+
+  const width = Math.min(Math.max(rawWidth, minWidth), Math.min(1440, workArea.width));
+  const height = Math.min(Math.max(rawHeight, minHeight), Math.min(960, workArea.height));
+
+  if (typeof saved?.x === 'number' && typeof saved?.y === 'number') {
+    const x = Math.min(Math.max(saved.x, workArea.x), workArea.x + workArea.width - width);
+    const y = Math.min(Math.max(saved.y, workArea.y), workArea.y + workArea.height - height);
+    return { x, y, width, height, minWidth, minHeight, workArea };
+  }
+
+  return { width, height, minWidth, minHeight, workArea };
+}
+
+export function createMainWindow(logger: { info: (s: string, m: string, d?: unknown) => void }, savedBounds?: Partial<Rectangle>) {
+  const isMac = process.platform === 'darwin';
+  const bounds = resolveSafeBounds(savedBounds);
+
+  const mainWindow = new BrowserWindow({
+    width: bounds.width,
+    height: bounds.height,
+    ...(bounds.x !== undefined && bounds.y !== undefined ? { x: bounds.x, y: bounds.y } : {}),
+    minWidth: bounds.minWidth,
+    minHeight: bounds.minHeight,
+    show: false, // Prevents visible jump before center() or maximize()
+    ...(isMac
+      ? {
+          titleBarStyle: 'hiddenInset',
+          trafficLightPosition: { x: 16, y: 13 }, // Center in 38px header: round((38 - 12) / 2)
+        }
+      : {
+          titleBarStyle: 'hidden',
+          titleBarOverlay: {
+            color: '#1a1a2e',
+            symbolColor: '#ffffff',
+            height: 38,
+          },
+        }),
+    backgroundColor: '#1a1a2e',
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
+    },
+  });
+
+  // Only needed if using Option B (frame: false with custom HTML buttons) on Windows/Linux
+  ipcMain.on('minimize-window', () => mainWindow.minimize());
+  ipcMain.on('maximize-window', () => {
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    else mainWindow.maximize();
+  });
+  ipcMain.on('close-window', () => mainWindow.close());
+
+  mainWindow.once('ready-to-show', () => {
+    // Choose ONE presentation path per startup mode:
+    // mainWindow.maximize(); // If maximized startup is desired
+    if (bounds.x === undefined || bounds.y === undefined) {
+      mainWindow.center();
+    }
+    mainWindow.show();
+    logger.info('window', 'bounds', {
+      bounds: mainWindow.getBounds(),
+      workArea: bounds.workArea,
+      maximized: mainWindow.isMaximized(),
+    });
+  });
+
+  return mainWindow;
+}
+```
+
+> **Note:** Always set `show: false` when using `ready-to-show` with `center()` or `maximize()`, and never call `center()` after `maximize()` in the same startup path.
+
+### Renderer Viewport CSS Contract (prevents internal UI cropping)
+
+Even when Electron's `BrowserWindow` fits `workArea`, the UI still appears vertically cut off if your root layout uses fixed heights or omits `min-height: 0` on flex children:
+
+```css
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0; /* CRITICAL: allows flex child to shrink below content height and scroll */
+  overflow-y: auto;
+}
 ```
 
 ---
 
-## Code signing and notarization (macOS)
+## macOS App Lifecycle and Security Baseline
 
-Local development:
+### Standard macOS lifecycle
 
-- Expect Gatekeeper warnings.
-- Keep `mac.identity: '-'` and `mac.notarize: false` so local builds succeed without Apple credentials.
+```ts
+// desktop/main.ts
+import { app, BrowserWindow, Menu } from 'electron';
 
-Distribution:
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+}
 
-- Use Developer ID signing + notarization.
-- Add an `afterSign` hook and provide Apple credentials via environment variables.
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
 
-Minimal `afterSign` hook wiring:
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow();
+  }
+});
+```
 
-```js
-// electron-builder.config.cjs
-module.exports = {
-  // ...
-  afterSign: 'build-resources/notarize.cjs'
+### Native `Edit` menu (required for Copy/Paste in packaged macOS apps)
+
+Without an application menu containing standard `Edit` roles, `Cmd+C`, `Cmd+V`, `Cmd+X`, `Cmd+A`, and `Cmd+Z` stop working in packaged macOS builds:
+
+```ts
+if (process.platform === 'darwin') {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'editMenu' },
+      { role: 'windowMenu' },
+    ])
+  );
+}
+```
+
+### Security baseline
+
+- Keep `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true` on `BrowserWindow`. (With `sandbox: true`, the preload script only has access to Electron's sandboxed preload APIs, not arbitrary Node built-ins.)
+- Set a strict Content Security Policy (`Content-Security-Policy` header or `<meta>` tag; avoid `unsafe-inline` scripts).
+- Guard navigation and popups:
+  ```ts
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('http://127.0.0.1:') && !url.startsWith('app://') && !url.startsWith('file://')) {
+      event.preventDefault();
+    }
+  });
+  ```
+- Prefer `ipcMain.handle` / `ipcRenderer.invoke` over `send`/`on`, and validate `event.senderFrame` before executing privileged actions.
+
+---
+
+## CRITICAL: Build Script Configuration
+
+**This is the #3 cause of launch crashes.**
+
+### CommonJS vs. ESM in the main process
+
+When `package.json` has `"type": "module"`, Node treats `.js` files as ES modules. While Electron 28+ supports ESM in the main process (and ESM can import CommonJS), bundling the Electron main and preload processes to **CommonJS (`.cjs`)** via `esbuild` remains a low-friction default that avoids `__dirname` boilerplate and native-addon interop quirks.
+
+> **ESM option:** If you prefer ESM output (`format: 'esm'`, `.mjs` files), derive `__dirname` via `path.dirname(fileURLToPath(import.meta.url))` and ensure Electron is 28+.
+
+### Entry point configuration
+
+```javascript
+// index.cjs
+require('./desktop/main.cjs');
+```
+
+```json
+{
+  "type": "module",
+  "main": "index.cjs"
+}
+```
+
+### esbuild configuration
+
+Check Electron's bundled Node.js version before setting `--target`:
+
+```bash
+ELECTRON_RUN_AS_NODE=1 npx electron -v
+```
+
+Programmatic or CLI `esbuild` config:
+
+```json
+{
+  "scripts": {
+    "build:electron": "esbuild desktop/main.ts desktop/preload.ts --platform=node --target=node22 --bundle --outdir=desktop --format=cjs --external:electron --out-extension:.js=.cjs"
+  }
+}
+```
+
+### WARNING: Do NOT use a `__dirname` banner with `format: 'cjs'`
+
+```ts
+// BAD — crashes with: SyntaxError: Identifier '__dirname' has already been declared
+const badOptions = {
+  format: 'cjs',
+  banner: { js: 'const __dirname = require("path").dirname(__filename);' },
 };
 ```
 
-Credentials (choose one approach; keep it consistent in CI):
+In CommonJS, `__dirname` and `__filename` are already provided by Node.js. Only use a `fileURLToPath(import.meta.url)` banner when intentionally building `format: 'esm'`.
 
-- `APPLE_ID` + `APPLE_ID_PASSWORD` + `APPLE_TEAM_ID`, or
-- `APPLE_API_KEY` + `APPLE_API_KEY_ID` + `APPLE_API_ISSUER`
+---
+
+## Code signing, entitlements, and notarization (macOS)
+
+Local ad-hoc builds (`identity: '-'`, `notarize: false`) are for local testing only and will trigger Gatekeeper warnings on other Macs.
+
+### Minimal `build-resources/entitlements.mac.plist`
+
+`hardenedRuntime: true` requires explicit entitlements for V8 JIT and unsigned/third-party native libraries:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+</dict>
+</plist>
+```
+
+### Notarization credentials
+
+With `mac.notarize: true` in `electron-builder.config.cjs`, `electron-builder` delegates to `@electron/notarize` automatically when you provide **one** of these credential sets in your environment:
+
+1. **App Store Connect API key (recommended for CI):**
+   - `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`
+2. **Apple ID + app-specific password:**
+   - `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`
+3. **Keychain profile (recommended for local release machines):**
+   - `APPLE_KEYCHAIN_PROFILE` (created via `xcrun notarytool store-credentials`)
+
+Plus your Developer ID Application certificate (`CSC_LINK` + `CSC_KEY_PASSWORD` in CI, or installed in your local login keychain).
+
+### Verify signature, Gatekeeper, and notarization
+
+```bash
+APP_PATH="release/mac-arm64/<YOUR_APP_NAME>.app"
+
+codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+spctl --assess --type execute --verbose "$APP_PATH"
+xcrun stapler validate "$APP_PATH"
+```
+
+If testing a downloaded/quarantined local build that isn't notarized yet, `xattr -cr "$APP_PATH"` clears the quarantine attribute locally—never instruct end users to do this for a public release.
 
 ---
 
 ## Troubleshooting (high-signal)
 
-When in doubt, start by tailing the main log (replace `<AppName>` with your actual app name):
+Start by tailing the runtime logs:
 
 ```bash
-tail -f "$HOME/Library/Logs/<AppName>/main.log"
+tail -f "$HOME/Library/Logs/<YOUR_APP_NAME>/main.log"
+tail -f "$HOME/Library/Logs/<YOUR_APP_NAME>/renderer.log"
+tail -f "$HOME/Library/Logs/<YOUR_APP_NAME>/server.log"
+tail -f "$HOME/Library/Logs/<YOUR_APP_NAME>/crash.log"
 ```
-
-For server-backed apps, tail all runtime layers:
-
-```bash
-tail -f "$HOME/Library/Logs/<AppName>/main.log"
-tail -f "$HOME/Library/Logs/<AppName>/renderer.log"
-tail -f "$HOME/Library/Logs/<AppName>/server.log"
-tail -f "$HOME/Library/Logs/<AppName>/crash.log"
-```
-
-If the app does not create these files yet, add logging before continuing deep debugging. Packaged Electron failures need durable evidence from the main process, renderer process, child server, and crash/unhandled-error paths. Console-only output is not enough once the app is launched from Finder.
-
-The logger should be modular and controllable. If a stable production release does not need full verbose capture, reduce log level or disable noisy streams through the logging module's switch rather than deleting diagnostics from unrelated runtime code.
-
-Common failures and the single fix that matters:
 
 | Symptom | Usually means | Fix |
 |---|---|---|
-| No log files after packaged launch | Logging was skipped or tied to a healthy renderer | Add the required main-process logging module before deeper debugging |
-| Logs contain secrets | Redaction is missing or values are logged too broadly | Redact likely secret keys/headers and log presence/shape instead of raw values |
-| Logs grow too large | No retention, truncation, or log-level control | Add size caps, rotation/truncation, and a disable/reduce switch |
-| Static app opens but is blank | renderer assets not loading | Use `loadFile()` (not `loadURL`), confirm `vite.config.ts: base: './'`, check path is `path.join(__dirname, '..', 'renderer', 'index.html')` |
-| Server-backed app quits before showing UI | Child server path or `cwd` points inside `app.asar` | Unpack the server payload and spawn it from a real path under `app.asar.unpacked` |
-| Server-backed app opens but routes/API fail | Packaged server did not start or is on a different port | Log port selection, readiness attempts, server stdout/stderr, and load the resolved `127.0.0.1` URL |
-| App throws on launch | `renderer/index.html` missing in packaged app | Confirm Vite outputs to `renderer/` (NOT `dist/`), and `electron-builder` includes `renderer/**` |
-| `dist/` not in asar | electron-builder excludes `dist/` by default | **Change Vite output to `renderer/`** - the default patterns exclude `!dist{,/**/*}` |
-| "Cannot find module index.cjs" | not packaged | Add `index.cjs` to `electron-builder` `files` |
-| `ERR_MODULE_NOT_FOUND` from a packaged bridge/CLI/helper package | Standalone tracing copied only part of a runtime package | Copy the full lockfile dependency closure for explicit runtime packages into the standalone payload |
-| Missing module only in packaged app, not dev | Dependency was hoisted in source `node_modules` but absent from packaged runtime tree | Preserve Node's package resolution layout when copying runtime dependencies; verify with a packaged require/import smoke |
-| **ERR_MODULE_NOT_FOUND: Cannot find module desktop/main.js** | Entry point is ESM but importing CommonJS | Use CommonJS entry point (`index.cjs` with `require()`) - see "Build Script Configuration" section |
-| **SyntaxError: Identifier '__dirname' has already been declared** | esbuild banner redeclaring CommonJS global | Remove `banner` from esbuild config when using `format: 'cjs'` - CommonJS provides `__dirname` automatically |
-| Stuck on "Loading..." (packaged) | `fetch()` blocked by `file://` | Use `app://` custom protocol (only if using fetch for local files) |
-| "Provider gemini is not available" (packaged) | API key not present at runtime in Electron main process | Load `.env` in the **main process** before provider initialization (GUI apps often don't inherit shell env); verify main logs show providers registered |
-| Unselected provider breaks selected provider | Provider module reads credentials or creates clients at import time | Initialize providers lazily and test provider selection with unrelated credentials absent |
-| MCP/OAuth tool list works but generation fails | Stale local OAuth cache or action-specific auth failure | Run a no-spend action preflight when available, support reauth/cache reset, and log upstream request IDs |
-| Window not draggable (macOS) | Wrong frame config or conflicting settings | Use ONLY `titleBarStyle: 'hiddenInset'` on macOS (NOT `frame: false`) |
-| Window not draggable (Windows) | Missing drag CSS | Add `.window-drag-bar` with `-webkit-app-region: drag` |
-| Buttons don't work in header | Missing no-drag | Add `.no-drag` class to buttons or use CSS selector |
-| Content hidden behind drag bar | Missing padding | Add `padding-top: 38px` to app container |
-| Header overlaps traffic lights | Missing left padding on macOS | Add `padding-left: 80px` to header when `electron-macos` class is present |
-| UI appears vertically cropped | Window height exceeds available display space | Reduce default height (e.g., 1100 instead of 900), use `screen.getPrimaryDisplay().workAreaSize`, call `mainWindow.center()` |
-| macOS app opens with unused vertical space | Fixed fallback height is being used where native maximize was intended | Call `maximize()` before `show()` for the macOS startup path and skip `center()` there |
-| Rebuild keeps old behavior | Stale generated output survived cleanup | Remove stale `release/`, Electron bundles, framework build output, and standalone payloads before packaging |
-| `electron-builder` dependency scan noise | npm optional deps confusion | Build via the repo wrapper (or pin toolchain) |
-
-### Provider/API key errors in packaged apps
-
-If your renderer routes AI calls through IPC (keys kept in the main process), a packaged macOS app can fail with provider-not-available errors even though things work in dev.
-
-Most common cause:
-
-- The main process never loads `.env` files, and macOS GUI apps often **do not inherit your terminal environment**.
-
-Fix pattern:
-
-- In Electron **main process startup**, load `.env` from one or more known locations (for example: `~/.env`, app working dir `.env`, `.env.local`, `/etc/<app>/.env`) and copy values into `process.env`.
-- Initialize providers only *after* this env load.
-- If the app spawns a local server or bridge, explicitly pass the required env keys into that child process.
-- Keep renderer exposure minimal; do not bridge raw API keys into browser globals.
-- Verify via `$HOME/Library/Logs/<AppName>/main.log` that the env loader ran and the provider(s) registered.
-
-**Debugging tip:** Use `npx asar list "<app>.app/Contents/Resources/app.asar"` to verify what's actually packaged.
-
-### MCP failures in packaged apps
-
-When an MCP-backed feature fails only in the packaged app, separate the investigation into three layers:
-
-1. **Packaging:** Is the MCP bridge entrypoint and full dependency closure present in `app.asar.unpacked` or the standalone server payload?
-2. **Process startup:** Does the packaged bridge launch from the same `cwd`, endpoint, and environment the app will use?
-3. **Auth/action readiness:** Does a real or no-spend action work, not just `tools/list`?
-
-Use logs to classify the failure:
-
-- `Cannot find module`, missing sibling chunks, `ENOENT`, `ENOTDIR`, or immediate bridge exit usually means packaging/runtime layout.
-- `401`, expired token, denied scope, or browser login timeout usually means OAuth/cache state.
-- Tool discovery success with action failure means the bridge is reachable, but auth, payload shape, quota, or upstream action behavior still needs verification.
+| No log files after packaged launch | Logging skipped or tied to renderer | Initialize `desktop/logging.ts` at the top of `desktop/main.ts` |
+| Static app opens blank | `base: './'` missing, wrong `loadFile` path, or `dist/` collision | Verify `vite.config.ts` `base: './'`, `directories.output: 'release'`, and `npx @electron/asar list` |
+| `fetch()` fails in packaged static app | `file://` origin restriction | Switch to custom `app://` protocol with path-traversal guard |
+| Server-backed app quits before UI | Server path or `cwd` inside `app.asar`, or `node` missing from `PATH` | Unpack to `app.asar.unpacked` and spawn `process.execPath` with `ELECTRON_RUN_AS_NODE=1` |
+| `ERR_MODULE_NOT_FOUND` in packaged server/bridge | Standalone tracing missed transitive or hoisted deps | Copy full lockfile dependency closure into `server-dist/node_modules` |
+| `SyntaxError: Identifier '__dirname' has already been declared` | `esbuild` banner added to `format: 'cjs'` | Remove the `__dirname` banner when building CommonJS |
+| API key / provider missing only when Finder-launched | GUI app did not inherit shell env | Load `.env` / keychain in main process before lazy provider initialization |
+| Window not draggable on macOS | Conflicting `frame: false` + `titleBarStyle`, missing drag CSS, or `.no-drag` on a `flex-1` wrapper | Use `titleBarStyle: 'hiddenInset'` alone on macOS; apply `-webkit-app-region: drag` on `.app-header` and `no-drag` only on buttons |
+| Header overlaps macOS traffic lights | `electron-macos` class not added or `preload.cjs` failed to load | Call `initPlatformClass()` on startup; verify `window.electronAPI` exists and check `renderer.log` |
+| Header buttons unclickable | Missing `no-drag` or full-screen drag overlay | Remove `.window-drag-bar` overlay; add `-webkit-app-region: no-drag` to interactive children |
+| UI vertically cropped on laptop display | Fixed height exceeds `workArea`, or missing `min-height: 0` in flex shell | Clamp bounds to `workArea` in `createMainWindow()` and set `flex: 1; min-height: 0; overflow-y: auto` on `.app-main` |
+| Window opens off-screen after monitor disconnect | Unvalidated persisted window coordinates | Clamp saved bounds against `screen.getDisplayMatching(saved).workArea` |
+| Final `.app` / `.dmg` unexpectedly huge (> 150 MB `arm64` DMG) | Bundled `node_modules`, `universal` arch, source maps, or unused locales | Add `'!node_modules/**'`, `electronLanguages: ['en']`, `compression: 'maximum'`, `dmg: { format: 'ULFO' }`, and ship per-arch |
+| Gatekeeper blocks app on another Mac | Ad-hoc signed (`identity: '-'`) or unnotarized | Sign with Developer ID, set `notarize: true`, and verify with `spctl` + `stapler` |
 
 ---
 
 ## Verification checklist
 
-Build and inspect:
+### 1. Build and inspect payload
 
 ```bash
 npm run mac:build:dir
-ls -la "release/mac-arm64/<AppName>.app/Contents/Resources/"
-npx asar list "release/mac-arm64/<AppName>.app/Contents/Resources/app.asar"
 
-# Verify renderer is packaged (CRITICAL - must see renderer/ directory):
-npx asar list "release/mac-arm64/<AppName>.app/Contents/Resources/app.asar" | grep renderer
+# Check output directory for your architecture:
+#   arm64:     release/mac-arm64/<YOUR_APP_NAME>.app
+#   x64:       release/mac/<YOUR_APP_NAME>.app
+#   universal: release/mac-universal/<YOUR_APP_NAME>.app
+APP_PATH="release/mac-arm64/<YOUR_APP_NAME>.app"
+
+ls -la "$APP_PATH/Contents/Resources/"
+du -sh "$APP_PATH" "$APP_PATH/Contents/Resources/"*
+npx @electron/asar list "$APP_PATH/Contents/Resources/app.asar" | grep renderer
+# Should print 0 for bundled static apps:
+npx @electron/asar list "$APP_PATH/Contents/Resources/app.asar" | grep -c "^/node_modules" || true
 ```
 
-For server-backed apps, also inspect the unpacked payload:
+For server-backed apps, also inspect `app.asar.unpacked`:
 
 ```bash
-find "release/mac-arm64/<AppName>.app/Contents/Resources/app.asar.unpacked" -maxdepth 4 -type f | head -100
-
-# Verify the server entrypoint and runtime escape-hatch packages exist in the packaged payload.
-# Replace the paths with your actual server output and package names.
-test -f "release/mac-arm64/<AppName>.app/Contents/Resources/app.asar.unpacked/<server-build>/<server-entrypoint>"
-test -d "release/mac-arm64/<AppName>.app/Contents/Resources/app.asar.unpacked/<server-build>/node_modules/<runtime-package>"
+find "$APP_PATH/Contents/Resources/app.asar.unpacked" -maxdepth 4 -type f | head -100
 ```
 
-Run and watch logs:
+### 2. Post-Build Window & Dragging Smoke Test (run on the built `.app`)
 
-```bash
-open "release/mac-arm64/<AppName>.app"
-tail -f "$HOME/Library/Logs/<AppName>/main.log"
-```
+1. **Drag empty header space** — Click and drag across the header; window moves smoothly without selecting text.
+2. **Double-click empty header space** — Window zooms/unzooms natively on macOS.
+3. **Click every header control** — Buttons, search inputs, and dropdowns inside `.app-header` respond on first click.
+4. **Check traffic-light clearance** — Traffic lights sit vertically centered (`trafficLightPosition`) with zero overlap against header text, icons, or a full-height sidebar.
+5. **Check viewport fit & resize** — Bottom controls are visible at `1280×800` and `1440×900` work areas, `.app-main` scrolls internally, and resizing down to `minWidth×minHeight` does not break layout.
+6. **Confirm logged bounds** — Check `~/Library/Logs/<YOUR_APP_NAME>/main.log` for the `window bounds` entry matching `workArea`.
 
-### Critical Checks (must pass)
+### 3. Critical checks (must pass)
 
-1. **Architecture is correct** - Static apps load packaged files; server-backed apps start the packaged local server from unpacked real files
-2. **UI displays correctly** - Not just a colored background
-3. **Modular runtime logger exists** - Diagnostics are implemented through a reusable logging module, not scattered one-off console writes
-4. **Runtime logs exist** - Main, renderer, server if applicable, crash/unhandled-error, and startup context logs are written to the macOS app logs directory
-5. **Logging controls work** - Log level, noisy stream capture, or full diagnostics can be disabled/reduced without deleting instrumentation code
-6. **Log output is safe** - Secret values are redacted and oversized payloads are capped
-7. **Packaged payload is complete** - Inspect `app.asar` and `app.asar.unpacked`; do not rely only on source tree or build success
-8. **Server-backed routes work (if applicable)** - API routes/provider calls succeed from the packaged app, not only from dev
-9. **Runtime package bridges work (if applicable)** - Packaged CLI/proxy/helper packages can run and load their transitive dependencies
-10. **Environment variables are proven in the right process** - Main, child server, bridge, and renderer each receive only the configuration they need
-11. **Credentials/auth are proven separately** - Provider selection, env loading, OAuth/cache state, and real action calls are each verified
-12. **MCP flows are verified beyond discovery (if applicable)** - Bridge startup, auth/cache, no-spend probe where available, and real action behavior are checked separately
-13. **Window startup state is intended** - Centered fallback or native maximize is logged and visually verified; maximized is not fullscreen
-14. **Window is draggable** - Click and drag on the title bar area (verify `titleBarStyle: 'hiddenInset'` is set on macOS, NOT `frame: false`)
-15. **Traffic lights work (macOS)** - Close/minimize/maximize buttons in top-left
-16. **Buttons are clickable** - Theme toggle, other header buttons respond to clicks (verify `-webkit-app-region: no-drag` on interactive elements)
-17. **No content hidden** - Header is not overlapped by traffic lights or cut off (verify spacing around native controls)
-18. **Generated artifacts are ignored** - `release/`, unpacked `.app`, packaged archives, and compiled Electron bundles are not accidentally staged
-
-### If UI is blank:
-1. Check main log: `tail -f "$HOME/Library/Logs/<AppName>/main.log"`
-2. Verify asar contains renderer: `npx asar list "<app>.app/Contents/Resources/app.asar" | grep renderer`
-3. For static apps, confirm `loadFile()` is used (not `loadURL('app://...')`)
-4. For server-backed apps, confirm the local server started, passed readiness, and the BrowserWindow loaded the resolved local URL
-
-### If window won't drag:
-1. Confirm `titleBarStyle: 'hiddenInset'` is set on macOS
-2. Verify no `frame: false` on macOS BrowserWindow config
-3. Check CSS has `.window-drag-bar` with `-webkit-app-region: drag`
-
-### If a packaged-only module is missing:
-
-1. Search the app logs for the first missing module and require stack.
-2. Inspect `app.asar.unpacked` to see whether the package and its transitive dependencies are actually present.
-3. Check whether the dependency is hoisted in source `node_modules`.
-4. Update the standalone/runtime copy step to use the lockfile dependency graph.
-5. Add a regression test that reproduces the missing nested or hoisted dependency shape.
+1. **Architecture matches app type** — Static apps load `renderer/index.html`; server-backed apps spawn unpacked server on `127.0.0.1` and pass health check.
+2. **UI renders & assets load** — No blank window, no console 404s.
+3. **Custom protocol (if used) is traversal-safe** — `app://localhost/index.html` loads; `app://localhost/..%2f..%2fetc/passwd` returns 403/404; malformed `%` returns 400.
+4. **Modular logging works** — `main.log`, `renderer.log`, `crash.log`, `session-context.json` (and `server.log` if applicable) are created in `~/Library/Logs/<YOUR_APP_NAME>/`; secrets are `[REDACTED]`; `APP_LOG_ENABLED=0` disables logging.
+5. **Packaged env & providers work** — Finder-launched `.app` resolves credentials without shell `PATH`/env.
+6. **Window sizing & presentation** — Tested at `1280×800` and `1440×900` work areas with no cropping or visible resize jump.
+7. **Dragging & traffic lights** — Header drags window, traffic lights work, header buttons are clickable, no overlap.
+8. **Copy/paste works** — `Cmd+C`/`Cmd+V` work inside inputs (macOS `editMenu` role present).
+9. **Release signing & notarization (distribution builds)** — `codesign --verify --deep --strict`, `spctl --assess --type execute`, and `xcrun stapler validate` all pass.
+10. **Artifacts ignored** — `git status` shows no `release/`, `.app`, `.dmg`, or compiled `.cjs` bundles staged.
 
 ---
 
 ## Prevent committing binaries (required)
 
-Built Electron artifacts are large and must not be committed. Verify these entries exist in `.gitignore`:
+Ensure `.gitignore` excludes built Electron artifacts:
 
 ```gitignore
 # Electron builds
 release/
 *.app
 *.dmg
-*.zip
 *.asar
+desktop/*.cjs
+desktop/*.cjs.map
+renderer/
 ```
 
-**Verification:** After running a build, confirm `release/` is not staged:
-
-```bash
-git status
-# release/mac-arm64/<AppName>.app should NOT appear
-```
-
-If `release/` appears, remove it:
-```bash
-git rm --cached -r release/
-echo "release/" >> .gitignore
-```
+After building, verify with `git status` that `release/` does not appear. If `release/` is untracked and you want to delete it, run `rm -rf release/`. Only run `git rm --cached -r release/` if it was previously tracked in Git.
 
 ---
 
 ## Update logs (after code changes)
 
-**Important:** Only update logs for completed tasks that change or affect the project's code.
+Follow the Workflow-Scripts logging conventions:
 
-When build configuration changes or build issues are encountered and fixed:
-
-**1. Update the changelog** with a dated entry: `- YYYY-MM-DD: [description of changes]`.
-  - Use your project's changelog location (commonly `CHANGELOG.md` or `docs/CHANGELOG.md`)
-
-**2. Add a troubleshooting entry** (if bugs or issues were encountered):
-  - Document the issue in your project's troubleshooting system
-  - Include: Date, Category, Status, Symptom, Root Cause, Fix, Verification, Notes/Lessons
-
-> **Note:** The specific file locations and formats depend on your project's documentation conventions. Adapt the above to match your project's structure.
+1. **Changelog (required for every change):** Run `wf log <type> "<title>"` (for example, `wf log feat "Add macOS Electron packaging"`), which records the dated entry under `project/changelog/`.
+2. **Troubleshooting (for investigation-worthy bugs):** Run `wf trouble <category> "<title>"` to record the symptom, root cause, fix, and verification under `project/troubleshooting/`.
+3. **Reference:** See `docs/agents/changelog-and-troubleshooting.md` for full format and category details.
 
 ---
 
@@ -1252,16 +1194,13 @@ When build configuration changes or build issues are encountered and fixed:
 
 | Version | Date | Notes |
 |---|---|---|
-| 4.5 | 2026-05-23 | **SERVER-BACKED PACKAGING & RUNTIME DEBUGGING:** Generalized the guide beyond static Vite apps to include local-server packaged apps; documented `app.asar.unpacked` child-process requirements, standalone runtime dependency closure checks, required modular runtime logging with disable/reduce controls, packaged environment-variable handling, MCP bridge/OAuth verification, native maximize startup, and packaged-payload inspection |
-| 4.4 | 2026-01-24 | **WINDOW SIZING:** Added new "Window Sizing Considerations" section; documented common issue where fixed window height causes UI cropping on displays with limited vertical space; added recommendations for dynamic sizing using `screen.getPrimaryDisplay().workAreaSize`; added common sizing mistakes table |
-| 4.3 | 2026-01-23 | **CRITICAL BUILD CONFIG & PACKAGED ENV:** Completely rewrote "Build Script Configuration" section; added detailed explanation of CommonJS entry point requirements; documented the `__dirname` banner trap (causes crash when used with `format: 'cjs'`); added complete module chain diagram; added two new troubleshooting entries for ERR_MODULE_NOT_FOUND and __dirname redeclaration errors; documented macOS packaged-app env loading requirement for IPC-based providers; added provider-not-available troubleshooting and verification checks |
-| 4.2 | 2026-01-23 | **SECURITY & SETUP:** Added "Initial setup and dependency installation" section with security best practices; documented npm audit workflow; explained how to handle transitive dependency vulnerabilities using npm overrides; added version verification steps |
-| 4.1 | 2026-01-22 | **IMPROVED CLARITY:** Added "Two Critical Decisions" summary table upfront; expanded verification checklist with debugging steps for blank UI and non-draggable window; added .gitignore and update logs sections |
-| 4.0 | 2026-01 | **MAJOR REWRITE:** Added explicit "CRITICAL" sections for renderer loading and window dragging; clarified that `loadFile()` is preferred over custom protocols; documented that `frame:false` and `titleBarStyle` conflict; added platform-specific window config pattern; added complete code examples |
-| 3.1 | 2026-01 | **GENERALIZED:** Removed project-specific references; replaced with placeholders (`<AppName>`, `<YOUR_APP_NAME>`, etc.) for use with any Electron project |
-| 3.0 | 2026-01 | **CRITICAL FIX:** Documented that electron-builder excludes `dist/` by default; changed Vite output to `renderer/` to avoid conflict |
-| 2.9 | 2026-01 | Updated build configuration (Vite `dist/` + `loadFile()`); removed Next.js/OAuth content; updated commands, paths, and troubleshooting |
-| 2.7 | 2026-01 | Added failure modes for relative Vite assets and macOS frameless dragging |
-| 2.6 | 2026-01 | Consolidated prevention checklist into the guide |
-| 2.5 | 2026-01 | Documented `fetch()` + `file://` limitation and custom protocol pattern |
-| 2.4 | 2026-01 | Documented correct `dist/index.html` path resolution in packaged apps |
+| 5.1 | 2026-12-07 | **BUILD SIZE & BULLETPROOF WINDOWING:** Added [Reducing Final Build Size (macOS)](#reducing-final-build-size-macos) with ranked levers and size audit commands; updated `electron-builder.config.cjs` to be lean by default (`!node_modules/**`, `electronLanguages: ['en']`, `compression: 'maximum'`, `dmg: { format: 'ULFO' }`, `npmRebuild: false`); restored `initPlatformClass()` (`electron-macos` class wiring), traffic-light centering math, full-height sidebar trap, and "Why Dragging Breaks After Builds" table; unified `createMainWindow()` with `screen.getDisplayMatching` saved-bounds validation; added Renderer Viewport CSS Contract (`min-height: 0`) and a 6-step Post-Build Window & Dragging Smoke Test |
+| 5.0 | 2026-12-07 | **FULL AUDIT & REMEDIATION:** Added Table of Contents; standardized placeholders (`<YOUR_APP_NAME>`, `<YOUR_BUNDLE_ID>`); added `directories.output: 'release'`, runnable `package.json` scripts, and `scripts/mac-build.sh`; corrected `dist/` output-directory collision explanation; fixed custom `app://` protocol path-traversal vulnerability and wrong `renderer/` root; added concrete unpacked server startup with `ELECTRON_RUN_AS_NODE=1` and `desktop/logging.ts` implementation; fixed Windows/Linux `titleBarOverlay` config and header-only drag CSS; fixed window sizing clamping and `show: false`; added macOS lifecycle, `editMenu`, and security baseline; completed `entitlements.mac.plist`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_KEYCHAIN_PROFILE`, and Gatekeeper verification; replaced `npx asar` with `npx @electron/asar`; updated changelog instructions to `wf log` / `wf trouble` |
+| 4.5 | 2026-05-23 | **SERVER-BACKED PACKAGING & RUNTIME DEBUGGING:** Generalized beyond static Vite apps to include local-server packaged apps, `app.asar.unpacked`, modular runtime logging, env handling, and MCP/OAuth verification |
+| 4.4 | 2026-01-24 | **WINDOW SIZING:** Added Window Sizing Considerations and `workAreaSize` guidance |
+| 4.3 | 2026-01-23 | **CRITICAL BUILD CONFIG & PACKAGED ENV:** Rewrote Build Script Configuration, `__dirname` CJS banner trap, and main-process `.env` loading |
+| 4.2 | 2026-01-23 | **SECURITY & SETUP:** Added dependency setup and `npm audit` guidance |
+| 4.1 | 2026-01-22 | **IMPROVED CLARITY:** Added critical decisions table, verification checklist, `.gitignore`, and update logs |
+| 4.0 | 2026-01 | **MAJOR REWRITE:** Added CRITICAL sections for renderer loading and macOS window dragging |
+| 3.1 | 2026-01 | **GENERALIZED:** Replaced project-specific references with placeholders |
+| 3.0 | 2026-01 | **CRITICAL FIX:** Documented `dist/` exclusion and `renderer/` Vite output |

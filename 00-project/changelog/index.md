@@ -5,6 +5,8 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-12-07 | fixed | Fix macOS Electron guide v4.5 runnable, security, and distribution defects | fixed/2026-12-07-fixed-macos-electron-guide-v4-5-defects.md | v5.1: output dir/scripts, protocol traversal, signing/notarization, sizing, title bar, @electron/asar, wf logs |
+| 2026-12-07 | docs | File macOS Electron guide review report | docs/2026-12-07-docs-macos-electron-guide-review-report.md | 16 findings: 3 critical, 4 high, 7 medium, 2 low; v5.1 remediation logged separately |
 | 2026-12-05 | changed | Triage branch and worktree state | changed/2026-12-05-changed-branch-worktree-triage.md | Worktree removed; stale stash exported/retained; branches retained |
 | 2026-11-30 | plan | Cursor session: Complete Workflow-Scripts Revamp v2 | ../plans-completed/implementation/2026-11-30-cursor-revamp-v2-completion-session-plan.md | Filed from `~/.cursor/plans/revamp_v2_completion_7ac1f25d.plan.md` |
 | 2026-11-30 | plan | Workflow-Scripts Revamp v2 (verified consolidation) | ../plans-completed/implementation/2026-11-29-workflow-scripts-revamp-v2-plan.md | Filed WS copy of completed v1.83 revamp; host hub remains on RadioMan |

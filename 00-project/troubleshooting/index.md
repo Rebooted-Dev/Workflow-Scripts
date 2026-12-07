@@ -5,7 +5,7 @@ Chronological index of troubleshooting entries.
 
 | Date | Category | Title | File | Status |
 |------|----------|-------|------|--------|
-| 2026-11-30 | workflow | health-check selftest fails on ubuntu when comparing dangling symlinks | workflow/2026-11-30-workflow-health-check-selftest-dangling-symlink-diff.md | resolved |
+| 2026-12-07 | workflow | macOS Electron guide v4.5 had runnable, security, and distribution defects | workflow/2026-12-07-workflow-macos-electron-guide-v4-5-defects.md | resolved || 2026-11-30 | workflow | health-check selftest fails on ubuntu when comparing dangling symlinks | workflow/2026-11-30-workflow-health-check-selftest-dangling-symlink-diff.md | resolved |
 | 2026-11-30 | workflow | wf validate flagged literal Markdown link examples inside inline code spans | workflow/2026-11-30-workflow-wf-validate-inline-code-links.md | fixed |
 | 2026-11-30 | workflow | Unifying C-1 through C-14 workflow contracts and H06 explicit PROJECT.md check | workflow/2026-11-30-workflow-s2-1-contract-unification.md | fixed |
 | 2026-11-30 | workflow | Learnings validators rejected markdown-link File cells in consumer indexes | workflow/2026-11-30-workflow-learnings-markdown-link-file-cells.md | fixed |
