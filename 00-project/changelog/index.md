@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-12-11 | improved | Strengthen AGENTS.md logging completion gate and container-workspace guidance in 01-setup-project.md | improved/2026-12-11-improved-setup-project-logging-compliance.md | Added container-workspace nested-AGENTS.md rule, pre-completion log-citation gate, and diff-time log check guidance |
 | 2026-12-07 | fixed | Fix macOS Electron guide v4.5 runnable, security, and distribution defects | fixed/2026-12-07-fixed-macos-electron-guide-v4-5-defects.md | v5.1: output dir/scripts, protocol traversal, signing/notarization, sizing, title bar, @electron/asar, wf logs |
 | 2026-12-07 | docs | File macOS Electron guide review report | docs/2026-12-07-docs-macos-electron-guide-review-report.md | 16 findings: 3 critical, 4 high, 7 medium, 2 low; v5.1 remediation logged separately |
 | 2026-12-05 | changed | Triage branch and worktree state | changed/2026-12-05-changed-branch-worktree-triage.md | Worktree removed; stale stash exported/retained; branches retained |

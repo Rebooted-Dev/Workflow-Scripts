@@ -28,6 +28,7 @@ Keep each rule or fact in **one** file:
 - `PROJECT.md`: project facts, **Repositories** multi-repo table (`04-track-repos-and-agent-map.md`), layout, and project constraints.
 - `docs/agents/*.md`: detailed agent guides (`changelog-and-troubleshooting.md`, `development-workflow.md`, etc.).
 - `project/learnings/`: `index.md` + category folders (`NOTED` by default; `ACTIVE` only by `wf learn approve`).
+- **Container workspaces (nested checkouts):** Agent runtimes auto-load only the workspace root `AGENTS.md`. Lift the logging completion gate and an explicit read trigger for nested checkout `AGENTS.md` files into the workspace root `AGENTS.md` (or `@`-import the nested file).
 
 ### `AGENTS.md` Template
 Replace `<workflow-scripts>` with the repo's actual checkout path (e.g. `Workflow-Scripts` or `Shared-Links/Workflow-Scripts`, per [`naming-conventions.md`](../00-Meta-Workflow/00-meta/naming-conventions.md#workflow-scripts-checkout)).
@@ -50,7 +51,7 @@ Read `PROJECT.md` before starting work: it holds this project's facts (repositor
 
 ## Change Management
 - Unless instructed by the developer, do not make code changes to the user interface.
-- **After code changes or debugging:** Log via `wf log <type> "<title>"` in `project/changelog/` and add `wf trouble <category> "<title>"` **whenever investigation was needed to find the cause** (skip only for zero-investigation fixes with `**Troubleshooting:** not needed — <reason>`). See **[Changelog & Troubleshooting](docs/agents/changelog-and-troubleshooting.md)**.
+- **Completion gate — after code, config, or debugging changes (including quick follow-up fixes):** Before reporting completion, log via `wf log <type> "<title>"` in `project/changelog/` and add `wf trouble <category> "<title>"` **whenever investigation was needed to find the cause** (skip only for zero-investigation fixes with `**Troubleshooting:** not needed — <reason>`). Cite the created/updated log file(s) in your final reply (or `Logs: N/A` for read-only turns). See **[Changelog & Troubleshooting](docs/agents/changelog-and-troubleshooting.md)**.
 
 ## Detailed Documentation
 - [Changelog & Troubleshooting](docs/agents/changelog-and-troubleshooting.md) – logs, "update the logs", plans-completed filing
@@ -97,4 +98,5 @@ Create each index only if missing (run `wf init --upgrade .` afterward if adding
 ## 3. Verification & Migration
 - **Automated health check:** run `bash <WORKFLOWS_DIR>/scripts/validation/health-check.sh .` (verifies `.gitignore`/repo boundary `H03`, `AGENTS.md`/`CLAUDE.md`/`PROJECT.md` `H04`–`H08`, `changelog`/`troubleshooting`/`learnings` `H09`–`H11`, skills `H15`, deployment trigger `H16`).
 - **Validators:** run `python3 <WORKFLOWS_DIR>/scripts/wf validate --links-only` and `python3 <WORKFLOWS_DIR>/scripts/wf learn check`.
+- **Diff-time log check (recommended):** Add a pre-commit or PR check that warns/fails when application code or config changes lack an accompanying `project/changelog/` entry, so logging compliance does not rely on memory alone.
 - **Migrating legacy single-file logs (`CHANGELOG.md` / `TROUBLESHOOTING.md`):** back up the old file into the folder before extracting entries, import entries into dated files/indexes, and update links (`wf validate --links-only`).
