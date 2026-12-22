@@ -10,7 +10,7 @@ Declare `**Tier:** T1`, `**Tier:** T2`, or `**Tier:** T3` in every new plan head
 - **T2 — feature or changed boundary:** for example, “add X.”
 - **T3 — system, cross-cutting, or greenfield:** for example, “new project” or “re-architect.”
 
-The reviewer may raise the tier when the actual scope warrants it. Existing plans without a Tier are legacy plans: `check-plan.sh` must warn and exit successfully for them; the linter does not require retrofitting a Tier. That leniency is for old documents only: every workflow that creates, reviews, finalises, or starts executing a plan runs the linter with `--require-tier`, which rejects a plan without a Tier header.
+The reviewer may raise the tier when the actual scope warrants it. Historical or archived plans without a Tier are legacy documents: bare `check-plan.sh <plan>` warns and exits successfully so old records remain readable without retrofitting. When an older tier-less plan enters **review, execution, or terminal filing**, workflows run `check-plan.sh --require-tier` and perform a proportional **T1** conversion (`**Tier:** T1`, minimal `## Goal`, `## Change Surface`, and checkbox `## Tasks` with `Files:` and `Verify:`) without forcing T2/T3 Design, Decision, Failure Modes, Test Strategy, or Rollout sections unless the actual scope warrants a higher tier.
 
 ## Required Sections by Tier
 

@@ -151,7 +151,7 @@ let mainWindow: BrowserWindow | null = null;
 let serverProcess: ReturnType<typeof spawn> | null = null;
 
 function createWindow(): BrowserWindow {
-  const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+  const isDev = !app.isPackaged; // Never let ambient NODE_ENV enable dev mode in packaged builds
 
   // Optional: macOS – use full vertical space (excludes menu bar and dock)
   const primaryDisplay = screen.getPrimaryDisplay();
@@ -259,14 +259,26 @@ ipcMain.handle('open-external', async (_, url: string) => {
 // Production: Start embedded Next.js server
 async function startNextServer(): Promise<void> {
   // Path: dist/electron/main/ -> dist/electron/ -> dist/ -> project root
-  const standaloneDir = path.join(__dirname, '..', '..', '..', '.next', 'standalone');
+  let standaloneDir = path.join(__dirname, '..', '..', '..', '.next', 'standalone');
+  if (app.isPackaged) {
+    const unpackedDir = standaloneDir.replace('app.asar', 'app.asar.unpacked');
+    if (fs.existsSync(path.join(unpackedDir, 'server.js'))) {
+      standaloneDir = unpackedDir;
+    }
+  }
   const serverScript = path.join(standaloneDir, 'server.js');
-  
+
   serverProcess = spawn(process.execPath, [serverScript], {
-    env: { ...process.env, NODE_ENV: 'production', PORT: '3000' },
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      NODE_ENV: 'production',
+      HOSTNAME: '127.0.0.1',
+      PORT: '3000',
+    },
     cwd: standaloneDir,
   });
-  
+
   // Wait for server to be ready...
 }
 
@@ -851,16 +863,17 @@ const preloadPath = path.join(__dirname, '..', 'preload', 'preload.js');
 
 // Next.js standalone: 3 levels up from main/
 // main/ → electron/ → dist/ → asar root
-const standaloneDir = path.join(__dirname, '..', '..', '..', '.next', 'standalone');
+let standaloneDir = path.join(__dirname, '..', '..', '..', '.next', 'standalone');
 
-// Handle unpacked asar in production
-let serverScript = path.join(standaloneDir, 'server.js');
+// Handle unpacked asar in production (both cwd and serverScript must use unpackedDir)
 if (app.isPackaged) {
   const unpackedDir = standaloneDir.replace('app.asar', 'app.asar.unpacked');
   if (fs.existsSync(path.join(unpackedDir, 'server.js'))) {
-    serverScript = path.join(unpackedDir, 'server.js');
+    standaloneDir = unpackedDir;
   }
 }
+const serverScript = path.join(standaloneDir, 'server.js');
+// Always spawn with ELECTRON_RUN_AS_NODE: '1', HOSTNAME: '127.0.0.1', and cwd: standaloneDir
 ```
 
 ---

@@ -550,7 +550,16 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      sandbox: true,
       preload: path.join(__dirname, 'preload.cjs')
+    }
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    const allowedOrigin = app.isPackaged ? 'app://localhost' : 'http://localhost:5173';
+    if (!targetUrl.startsWith(allowedOrigin)) {
+      event.preventDefault();
     }
   });
 
@@ -995,13 +1004,22 @@ protocol.registerSchemesAsPrivileged([
 
 app.whenReady().then(() => {
   if (app.isPackaged) {
-    const publicDir = path.join(__dirname, '..', 'public');
+    const publicDir = path.resolve(__dirname, '..', 'public');
 
     protocol.handle('app', (request) => {
       const url = new URL(request.url);
-      const pathname = decodeURIComponent(url.pathname);
-      const absolutePath = path.join(publicDir, pathname);
-      return net.fetch(pathToFileURL(absolutePath).href);
+      let pathname: string;
+      try {
+        pathname = decodeURIComponent(url.pathname);
+      } catch {
+        return new Response('Bad Request', { status: 400 });
+      }
+      const resolved = path.resolve(publicDir, '.' + pathname);
+      const rel = path.relative(publicDir, resolved);
+      if (rel.startsWith('..') || path.isAbsolute(rel)) {
+        return new Response('Forbidden', { status: 403 });
+      }
+      return net.fetch(pathToFileURL(resolved).href);
     });
   }
 });

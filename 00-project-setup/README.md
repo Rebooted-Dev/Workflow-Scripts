@@ -19,6 +19,7 @@ This directory contains workflows for setting up new projects and optimizing exi
 | [`09-seo-skill-setup.md`](./09-seo-skill-setup.md) | SEO skill setup: install the `seo` CLI + agent skill + MCP across Cursor/Claude Code/Codex/OpenCode/pi, guided Google/Search Console wiring, verification checklist | Setting up the iannuttall/seo toolchain, SEO evidence reports, or troubleshooting the seo skill/MCP |
 | [`11-agent-learnings.md`](./11-agent-learnings.md) | Agent learnings in `project/learnings/`: README, `index.md`, and category folders (same scheme as changelog and troubleshooting); ACTIVE entries are the rules agents follow; AGENTS.md pointer; migration of a root `AGENT_LEARNINGS.md` | Adding the agent learnings log to a project, or **Step 2.8.5** of `01-setup-project.md` calls it |
 | [`10-claude-cache-statusline.md`](./10-claude-cache-statusline.md) | Claude Code prompt-cache status line: check the local install, then (with the user's permission) add the cache countdown on line 2; user-level, once per machine | Setting up or checking the cache countdown in Claude Code's status line; **Step 2.13** of `01-setup-project.md` calls it |
+| [`14-pasta-skills-setup.md`](./14-pasta-skills-setup.md) | **DRAFT / INSPECTION-ONLY** — Inspect `<WORKFLOWS_DIR>`, `skills/pasta-*`, and harness skill dirs read-only; write/refresh/uninstall paths are blocked pending `scripts/install-workflow-skills.sh` (T3 Phases 1–4) | Inspecting local `pasta-*` setup state read-only without mutating harness skill directories |
 
 ## Quick Decision Guide
 
@@ -45,6 +46,9 @@ This directory contains workflows for setting up new projects and optimizing exi
 
 **Are you browsing the skills catalog, storage locations, or troubleshooting "the agent didn't use my skill"?**
 - Yes → Use [`06-skills-setup.md`](./06-skills-setup.md)
+
+**Are you setting up, wiring, refreshing, or verifying the `pasta-*` Workflow-Scripts skills across your coding harnesses?**
+- Yes → Use [`14-pasta-skills-setup.md`](./14-pasta-skills-setup.md)
 
 ## Workflow Summaries
 
@@ -114,6 +118,12 @@ Task list for MCP and configuration setup:
 - **OpenCode** – Add MCP, set default `model` (e.g. `zai-coding-plan/glm-5`), ensure Z.AI auth
 - **oh-my-opencode** – Override Sisyphus and unspecified categories to desired model when plugin overrides OpenCode default
 - **Verification** – Confirm tools enabled, UI shows correct model, Developer Knowledge tools respond
+
+### 14-pasta-skills-setup.md
+
+Draft inspection workflow for the `pasta-*` Workflow-Scripts skill suite (`pasta-setup`, `pasta-plan`, `pasta-build`, `pasta-debug`, `pasta-review`, `pasta-secure`, `pasta-docs`, `pasta-done`, `pasta-ship`, and user-invoked `pasta-help`):
+- **Read-only inspection only (`Step 1`):** Locate the physical `<WORKFLOWS_DIR>` (`pwd -P`), check `skills/pasta-*`, and inspect detected harness skill directories without writing
+- **Mutation paths blocked (`Steps 3, 5, 6`):** Fresh install, refresh, and uninstall are blocked pending the manifest/receipt-backed `scripts/install-workflow-skills.sh` in [`2026-12-18-workflow-skills-suite-proposal-and-plan.md`](../00-project/plans/2026-12-18-workflow-skills-suite-proposal-and-plan.md) (T3 Phases 1–4)
 
 ## Related Workflows
 

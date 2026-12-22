@@ -647,7 +647,7 @@ backup_target() {
 set_temp_mode() {
   local target="$1" temp="$2" mode
   if [ -f "$project_root/$target" ] && [ ! -L "$project_root/$target" ]; then
-    mode="$(stat -f '%Lp' "$project_root/$target")"
+    mode="$(stat -f '%Lp' "$project_root/$target" 2>/dev/null || stat -c '%a' "$project_root/$target")"
     chmod "$mode" "$temp"
   fi
 }
@@ -719,11 +719,13 @@ apply_repair() {
       fi
       tmp_file="$(mktemp "$parent/.health-check.XXXXXX")"
       if [ -f "$target_abs" ]; then
-        cat "$target_abs" > "$tmp_file"
         set_temp_mode "$target" "$tmp_file"
       fi
       case "$kind" in
         ignore)
+          if [ -f "$target_abs" ]; then
+            cat "$target_abs" > "$tmp_file"
+          fi
           printf '\n# Workflow-Scripts (separate repo, managed independently)\n%s\n' "$workflow_rel" >> "$tmp_file"
           ;;
         project-import)

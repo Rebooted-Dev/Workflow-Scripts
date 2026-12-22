@@ -251,8 +251,15 @@ repeat_answer() { # repeat_answer <answer> <count>
 pty_run() { # pty_run <project-root> <answers> <output-file>
   local root="$1" answers="$2" output="$3" rc summary
   set +e
-  { sleep 1; printf '%s\n' "$answers"; sleep 1; printf '\004' || true; } | \
-    script -q /dev/null bash "$CHECK" "$root" --repair > "$output" 2>&1
+  if [ "$(uname -s)" = Darwin ]; then
+    { sleep 1; printf '%s\n' "$answers"; sleep 1; printf '\004' || true; } | \
+      script -q /dev/null bash "$CHECK" "$root" --repair > "$output" 2>&1
+  else
+    local cmd
+    printf -v cmd '%q ' bash "$CHECK" "$root" --repair
+    { sleep 1; printf '%s\n' "$answers"; sleep 1; printf '\004' || true; } | \
+      script -q -e -c "$cmd" /dev/null > "$output" 2>&1
+  fi
   rc=$?
   set -e
   summary="$(grep '^summary:' "$output" | tail -1 || true)"
@@ -431,6 +438,11 @@ grep -Fxq '@PROJECT.md' "$root/AGENTS.md" || fail 'H06 accepted repair did not i
 grep -Fq "command-equivalent: insert '@PROJECT.md'" "$tmp_dir/h06-accept.out" || fail 'H06 preview omitted its command-equivalent'
 backup="$(sed -n 's/^backup: //p' "$tmp_dir/h06-accept.out" | tr -d '\r' | head -1)"
 [ -f "$root/$backup" ] || fail "H06 backup is missing: $backup"
+h06_before_lines="$(wc -l < "$root/$backup" | tr -d '[:space:]')"
+h06_after_lines="$(wc -l < "$root/AGENTS.md" | tr -d '[:space:]')"
+[ "$h06_after_lines" -eq $((h06_before_lines + 1)) ] || fail "H06 repair changed AGENTS.md line count from $h06_before_lines to $h06_after_lines (expected +1)"
+[ "$(grep -Fxc '@PROJECT.md' "$root/AGENTS.md")" -eq 1 ] || fail 'H06 repair inserted @PROJECT.md more than once'
+[ "$(grep -Fc 'Read `PROJECT.md` before starting work' "$root/AGENTS.md")" -eq 1 ] || fail 'H06 repair duplicated the Read PROJECT.md anchor'
 
 root="$(make_case no-project-import)"
 awk '!/Read `PROJECT.md` before starting work/' "$root/AGENTS.md" > "$root/AGENTS.md.new"

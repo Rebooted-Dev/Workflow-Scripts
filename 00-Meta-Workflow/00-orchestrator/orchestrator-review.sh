@@ -90,22 +90,42 @@ while [[ $# -gt 0 ]]; do
       show_help
       ;;
     -m|--model)
+      if [ "$#" -lt 2 ]; then
+        log_error "Option $1 requires a value"
+        exit 2
+      fi
       MODEL="$2"
       shift 2
       ;;
     -o|--output)
+      if [ "$#" -lt 2 ]; then
+        log_error "Option $1 requires a value"
+        exit 2
+      fi
       OUTPUT_FILE="$2"
       shift 2
       ;;
     -t|--timeout)
+      if [ "$#" -lt 2 ]; then
+        log_error "Option $1 requires a value"
+        exit 2
+      fi
       TIMEOUT_MINUTES="$2"
       shift 2
       ;;
     -f|--focus)
+      if [ "$#" -lt 2 ]; then
+        log_error "Option $1 requires a value"
+        exit 2
+      fi
       FOCUS="$2"
       shift 2
       ;;
     -p|--prompt)
+      if [ "$#" -lt 2 ]; then
+        log_error "Option $1 requires a value"
+        exit 2
+      fi
       CUSTOM_PROMPT="$2"
       shift 2
       ;;
@@ -137,6 +157,19 @@ if [ -z "$PLAN_PATH" ]; then
   echo "Use --help for more information"
   exit 1
 fi
+
+if ! [[ "$TIMEOUT_MINUTES" =~ ^[1-9][0-9]*$ ]]; then
+  log_error "Invalid timeout (must be a positive integer in minutes): $TIMEOUT_MINUTES"
+  exit 2
+fi
+
+case "$FOCUS" in
+  general|security|architecture|performance) ;;
+  *)
+    log_error "Invalid focus area: $FOCUS (allowed: general, security, architecture, performance)"
+    exit 2
+    ;;
+esac
 
 # Validate plan file exists
 if [ ! -f "$PLAN_PATH" ]; then
@@ -260,21 +293,21 @@ fi
 log_info "Launching OpenCode review process..."
 
 # Set timeout (OpenCode run doesn't have built-in timeout, so we use timeout command)
+TIMEOUT_ARGS=()
 if command -v timeout &> /dev/null; then
-  TIMEOUT_CMD="timeout ${TIMEOUT_MINUTES}m"
+  TIMEOUT_ARGS=(timeout "${TIMEOUT_MINUTES}m")
 else
   # macOS doesn't have timeout by default, use gtimeout from coreutils
   if command -v gtimeout &> /dev/null; then
-    TIMEOUT_CMD="gtimeout ${TIMEOUT_MINUTES}m"
+    TIMEOUT_ARGS=(gtimeout "${TIMEOUT_MINUTES}m")
   else
     log_warning "timeout command not found, running without timeout protection"
-    TIMEOUT_CMD=""
   fi
 fi
 
 # Execute review
-if [ -n "$TIMEOUT_CMD" ]; then
-  if $TIMEOUT_CMD opencode "${OPENCODE_ARGS[@]}" > "$OUTPUT_FILE" 2>&1; then
+if [ "${#TIMEOUT_ARGS[@]}" -gt 0 ]; then
+  if "${TIMEOUT_ARGS[@]}" opencode "${OPENCODE_ARGS[@]}" > "$OUTPUT_FILE" 2>&1; then
     EXIT_CODE=0
   else
     EXIT_CODE=$?

@@ -99,7 +99,8 @@ This setup ensures:
 - **Consistent date format** – All dated file and directory names use **YYYY-MM-DD** (ISO date with hyphens) in `project/changelog/`, `project/troubleshooting/`, `project/plans-completed/`, and when archiving plans to `project/changelog/plans/`. Examples: `project/changelog/added/2026-01-18-added-feature-x.md`, `project/troubleshooting/build/2026-01-18-build-error.md`, `project/plans-completed/implementation/2026-01-18-my-plan.md`, `project/changelog/plans/2026-01-18-implementation-plan.md`. This keeps naming consistent and sortable across the project.
 - Clear separation between main project repo and the local workflows repo (e.g. `Workflow-Scripts/`)
 - Proper git configuration: main project's `.gitignore` must list the workflows directory so the main repo never tracks it
-- **Troubleshooting, changelog, and plans-completed in project/** - `project/changelog/` holds change entries (type folders), optional `changelog/plans/`, and one index listing Type=`plan` rows for plans filed under `../plans-completed/...` or `plans/...`. **`project/plans-completed/`** uses **category folders** + **`index.md`** (same pattern as troubleshooting). `project/troubleshooting/` has category folders and index. When migrating, existing content is **extracted into individual files** and indexes (Step 2.7, Step 4). Backup alone is not enough—migration into the new structure is a defined task.
+- Troubleshooting lives under `project/troubleshooting/`. Agent files split by role: slim `AGENTS.md` (rules only, with `docs/agents/` links), `PROJECT.md` (project facts, including the repo map), and thin `CLAUDE.md`/`GEMINI.md` that import both plus harness-only instructions. Includes backups, verification, and **Step 2.12 (Agent skills stack)** — global install if needed, then scan + Matt/Impeccable gaps via [`skills/`](./skills/). Run [04-track-repos-and-agent-map.md](./04-track-repos-and-agent-map.md) as Step 2.11 to populate the repo map in `PROJECT.md`.
+- When migrating, existing content is **extracted into individual files** and indexes (Step 2.6.3, Step 4). Backup alone is not enough—migration into the new structure is a defined task.
 - Organized **troubleshooting** system under `project/troubleshooting/` (category folders + index) that preserves existing troubleshooting data
 - Organized **changelog** system under `project/changelog/` (type folders + `plans/` subdir, single index) so changes and completed plans are in one place
 - Consistent project structure across all projects using these workflows
@@ -304,7 +305,7 @@ Read `PROJECT.md` before starting work: it holds this project's facts (repositor
 ## Execution
 
 - Use parallel sub-agents only for independent scopes where doing so materially reduces latency or improves confidence. Keep dependent work sequential; assign non-overlapping write ownership and coordinate shared-file changes to avoid conflicting edits. Handle small localized work directly. Follow the task-specific workflow only when it was selected for the request.
-- When sub-agents are used, prefer GPT 6.1 Terra (`gpt-6.1-terra`) with `medium` reasoning effort when available (`fork_turns: "none"`). Use at most **12 concurrent sub-agents per task**, including any nested sub-agents, subject to the runtime's available concurrency limit. This is a ceiling, not a target.
+- Keep parallel delegation within the shared cap in `<workflow-scripts>/00-Meta-Workflow/00-meta/agent-spawning-policy.md` (up to **6 agents per session**, no nested agent trees; split into separate sessions if more roles are justified). Put any harness-specific model or parameter preference in that harness's own config file rather than shared `AGENTS.md`.
 - Parallel sub-agents can be used for:
   - Scanning codebases across different directories simultaneously
   - Reviewing different aspects of code (security, performance, style) in parallel
@@ -317,7 +318,7 @@ Read `PROJECT.md` before starting work: it holds this project's facts (repositor
 
 ## Agent Learnings
 - **Before non-trivial work:** read `project/learnings/index.md` and follow each entry marked ACTIVE.
-- **After a mistake, a correction, or a verified non-obvious fact:** add an entry under `project/learnings/<category>/` and a row at the top of `project/learnings/index.md` (conventions in `project/learnings/README.md`), then tell the user what you added and where. Mark an entry ACTIVE only when it is verified or recurring.
+- **After a mistake, a correction, or a verified non-obvious fact:** add an entry under `project/learnings/<category>/` and a row at the top of `project/learnings/index.md` (conventions in `project/learnings/README.md`), then tell the user what you added and where. Write new entries as NOTED; mark one ACTIVE only when the developer approves it.
 
 ## Change Management
 <slim Change Management section from Step 2.6.2>
@@ -683,7 +684,7 @@ In `AGENTS.md`, add or update the **Change Management** section so it stays **sl
 
 Ensure AGENTS.md has a **Detailed Documentation** section (or add it in Step 2.9.3) that includes a link to `docs/agents/changelog-and-troubleshooting.md`.
 
-### 2.7 Migrate Troubleshooting Backup to Folder System (When Migrating)
+### 2.6.3 Migrate Troubleshooting Backup to Folder System (When Migrating)
 
 **Purpose:** The backup created in 2.3 preserves the old monolithic file but does **not** by itself populate the new folder system. This step is the **defined task** to extract that content into individual files and the index so the folder system becomes the source of truth.
 
@@ -708,25 +709,6 @@ Ensure AGENTS.md has a **Detailed Documentation** section (or add it in Step 2.9
 4. **Verify** – Ensure every meaningful entry from the backup has a corresponding file under `project/troubleshooting/<category>/` and a row in `project/troubleshooting/index.md`. Optionally remove or archive the backup only after verification.
 
 **For AI agents:** Treat this as a required migration task when the project has existing troubleshooting content. Parse the backup, create one file per entry, and update the index; do not leave migration as an unspecified “if needed” follow-up.
-
-### 2.8 Optional: Changelog Folder System and Migration
-
-**Purpose:** Many projects keep a single `CHANGELOG.md` (or `docs/CHANGELOG.md`). This step is **optional** and only needed if the project wants a **folder-based changelog** (e.g. one file per version or per release) with an index or a main changelog that links to them.
-
-**When to do this:** When the project explicitly wants changelog content in a folder structure (e.g. `changelog/` or `docs/changelog/`) instead of or in addition to a single `CHANGELOG.md`. If the project is fine with one file, skip this step.
-
-**Procedure (if using a changelog folder):**
-
-1. **Create structure** – e.g. `changelog/` at project root or `docs/changelog/`. Decide convention: one file per version (e.g. `changelog/0.3.17.md`) or per date (e.g. `changelog/2026-02-06.md`). Optionally add `changelog/README.md` describing the layout and link from the main `CHANGELOG.md` or docs.
-
-2. **Migrate existing CHANGELOG.md** – If `CHANGELOG.md` (or `docs/CHANGELOG.md`) exists:
-   - Parse it by version/section (e.g. `## [0.3.17] - 2026-02-06`).
-   - For each version/release, create one file in `changelog/` (e.g. `changelog/0.3.17.md` or `changelog/2026-02-06-v0.3.17.md`) containing that version’s content.
-   - Update the main `CHANGELOG.md` to either (a) list versions with links to the per-version files, or (b) remain the single source of truth and use the folder only for archival/extra detail—document the chosen convention in AGENTS.md or docs.
-
-3. **Document in AGENTS.md** – If you adopt a folder-based changelog, add or update the “Update the logs” / changelog instructions so agents know to add new entries to the folder (e.g. create `changelog/<version>.md`) and/or update the main CHANGELOG and index as agreed.
-
-**Why the default setup does not include this:** The workflow’s default is a single changelog file (`CHANGELOG.md` or `docs/CHANGELOG.md`) because that’s the most common pattern. Changelog folder system and migration are optional and only required when the project decides to use that structure.
 
 ---
 
@@ -1283,7 +1265,7 @@ ls -la project/changelog/CHANGELOG-backup*.md 2>/dev/null && echo "✓ Changelog
 
 ### 3.9 Verify Migration (When Applicable)
 
-If troubleshooting backup(s) exist, confirm that **migration was performed** (Step 2.7): there should be individual entry files in `project/troubleshooting/<category>/` and corresponding rows in `project/troubleshooting/index.md`. If backups exist but no migration was done, complete Step 2.7 before considering setup complete.
+If troubleshooting backup(s) exist, confirm that **migration was performed** (Step 2.6.3): there should be individual entry files in `project/troubleshooting/<category>/` and corresponding rows in `project/troubleshooting/index.md`. If backups exist but no migration was done, complete Step 2.6.3 before considering setup complete.
 
 ---
 
@@ -1402,8 +1384,8 @@ grep -r "old-dir-name" --include="*.md" . --exclude-dir=.git --exclude-dir=node_
 
 When you're **migrating an existing project**, the setup is not complete until existing content is moved into the new folder and index system. Execute these explicitly; do not defer as "if needed."
 
-- **Troubleshooting:** Extract backup(s) into **individual files** and the **index** (Step 2.7). Do not leave backup as the only copy.
-- **Changelog (optional but recommended):** If using a changelog folder system, set it up and migrate existing `CHANGELOG.md` (Step 2.8).
+- **Troubleshooting:** Extract backup(s) into **individual files** and the **index** (Step 2.6.3). Do not leave backup as the only copy.
+- **Changelog:** Set up `project/changelog/` and migrate existing `CHANGELOG.md` into individual files and `project/changelog/index.md` (Step 2.7).
 - **Plans / Plans-completed:** Ensure `project/plans-completed/` has **category** subfolders + **`index.md`** (Date | Category | Title | File | Notes), normalize filenames with `yyyy-mm-dd-` where needed, and confirm **`project/changelog/index.md`** has matching Type=`plan` rows (File `../plans-completed/...` or `plans/...`).
 - **Remove old files** only after migration is verified; keep `docs/TROUBLESHOOTING.md` if it is a user-facing guide.
 
@@ -1416,7 +1398,7 @@ If you also adopt the centralized `project/` meta directory, follow the addition
 When checking off completed items below, use **`- [✅]`** (green check mark); leave incomplete as **`- [ ]`** (see [Checklist marking convention](#checklist-marking-convention) above).
 
 - [ ] PROJECT.md states clearly that the project has **multiple repositories** (not a single repo), with the Repositories table (Step 1.4)
-- [ ] AGENTS.md matches the Step 1.2 template: Execution (appropriate parallel sub-agents, maximum 12 concurrent sub-agents per task, GPT 6.1 Terra / `medium` preference when available, **Bugs: add regression test when it fits.**), pointer to PROJECT.md
+- [ ] AGENTS.md matches the Step 1.2 template: Execution (parallel sub-agents bounded per `agent-spawning-policy.md`, no nested agent trees, **Bugs: add regression test when it fits.**), pointer to PROJECT.md
 - [ ] Completed plans filing rule reachable from AGENTS.md via docs/agents/changelog-and-troubleshooting.md
 - [ ] `.gitignore` includes the workflows directory (e.g. `Workflow-Scripts/` or `workflows/` — replace `<WORKFLOWS_DIR>` in Step 1.4)
 - [ ] Run the bounded health-check in Step 3.0; review its findings, then complete the manual Step 3 checks that the script does not cover
@@ -1435,7 +1417,7 @@ When checking off completed items below, use **`- [✅]`** (green check mark); l
 - [ ] `docs/` and `docs/agents/` created at project root (if they didn't exist)
 - [ ] AGENTS.md holds agent rules only (≤ 40 lines target); no project facts and no long Changelog/Troubleshooting/Project Structure/Build/Coding blocks (Steps 1.2, 2.6.2, 2.9.3)
 - [ ] CLAUDE.md is a symlink to AGENTS.md; harness-only content in place (Step 2.10)
-- [ ] **Troubleshooting migration (when applicable):** Backup content extracted into **individual files** in `project/troubleshooting/<category>/` and rows added to `project/troubleshooting/index.md` (Step 2.7); do not leave migration as "if needed"
+- [ ] **Troubleshooting migration (when applicable):** Backup content extracted into **individual files** in `project/troubleshooting/<category>/` and rows added to `project/troubleshooting/index.md` (Step 2.6.3); do not leave migration as "if needed"
 - [ ] **Changelog (and plans-completed):** project/changelog/ created; existing CHANGELOG and plans-completed content migrated into it (Step 2.7, 4.2, 4.3)
 - [ ] Git configuration verified (workflows directory ignored in main repo)
 - [ ] project/ and project/troubleshooting structure verified

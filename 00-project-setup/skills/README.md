@@ -57,3 +57,10 @@ Also see:
 - Front door (layout + Step 2.12): [../01-setup-project.md](../01-setup-project.md)
 - Repo map in `PROJECT.md`: [../04-track-repos-and-agent-map.md](../04-track-repos-and-agent-map.md)
 - Stubs (fallback only): [stubs/](./stubs/)
+
+## Pre-rendered `pasta-*` workflow skills
+
+This directory also holds the **10 pre-rendered `pasta-*` Workflow-Scripts skills** (`pasta-setup`, `pasta-plan`, `pasta-build`, `pasta-debug`, `pasta-review`, `pasta-secure`, `pasta-docs`, `pasta-done`, `pasta-ship`, and user-invoked `pasta-help`), stored as individual `pasta-<verb>/SKILL.md` subdirectories so every setup run installs deterministic instructions without regenerating them.
+
+- **Install / wire into your current coding harness:** follow [`../14-pasta-skills-setup.md`](../14-pasta-skills-setup.md).
+- **Do not confuse with Step 2.12:** `01-global-install.md`–`03-project-scaffold.md` cover the external engineering/design packs (Impeccable, shadcn, React Doctor, Matt Pocock, pstack); the `pasta-*` subdirectories wrap `Workflow-Scripts` itself.

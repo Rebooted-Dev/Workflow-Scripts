@@ -31,7 +31,7 @@ This checklist supports the **Stack A SEO Dashboard** implementation strategy. S
 | **GitHub Actions (Lighthouse CI)** | Automated technical validation | M1, M2, M3, M12-M14 |
 | **GitHub Projects** | SEO task management | M1-M17 |
 | **SEO Panel** (self-hosted) | Rank tracking, site audits, backlinks | M4, M7, M10, M15 |
-| **CookieYes Free** | Consent management (PDPA) | M6 |
+| **CookieYes Free** | Consent management (GDPR/CCPA/local privacy law) | M6 |
 | **CrawlerCheck** | AI crawler monitoring | M16 |
 | **llmstxt.org** | AI discovery optimization | M17 |
 | **Voyage GEO** (OpenRouter API) | AI visibility tracking | GEO-1 to GEO-6 |
@@ -188,7 +188,7 @@ This checklist supports the **Stack A SEO Dashboard** implementation strategy. S
 | Check | Status |
 |-------|--------|
 | "Last updated" convention defined (any change vs material) | [ ] |
-| Key pages refresh schedule defined (hours, services, doctor info) | [ ] |
+| Key pages refresh schedule defined (hours, services, team/product info) | [ ] |
 | Policy pages reviewed for accuracy | [ ] |
 
 **Semi-automation note:** Automation can flag stale content, but human must review and approve updates.

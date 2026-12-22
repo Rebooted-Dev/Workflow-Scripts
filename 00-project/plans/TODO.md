@@ -8,6 +8,8 @@ When a plan is finished, file it **only through the canonical terminal gate** �
 
 ## Active
 
+- [ ] [Full Workflow-Scripts adversarial review](2026-12-18-workflow-scripts-adversarial-review-261218-1740-gemini4neon.md) (filed 2026-12-18; **14/14 P0 resolved & verified 2026-12-18**): 18 P1, 10 P2, 4 P3 findings remain open for Waves 2–3 (plus optional git-history purge for removed `WS-02` client plans if publishing publicly).
+- [ ] [Pasta workflow skills: five-phase execution plan](2026-12-18-workflow-skills-suite-proposal-and-plan.md) (T3, finalized 2026-12-18). [F01–F18 from the archived review](../plans-completed/review/2026-12-18-pasta-skills-adversarial-review-261218-1618-gpt6astra.md) incorporated, not fixed. Start with Task 1: reconcile incoming changes without losing local drafts. Phases 1–4 require repository execution approval; Phase 5 requires separate pilot consent. No global rollout or legacy retirement.
 - [ ] **Consumer health-check Deferred & Debt** (from completed [implementation plan](../plans-completed/implementation/2026-10-14-consumer-health-check-implementation-plan.md); triggers unchanged):
   - [ ] Windows symlink support — `scripts/validation/health-check.sh`; trigger: a Windows consumer is in scope; severity: low.
   - [ ] Machine-readable `--json` output — health-check CLI; trigger: another tool needs structured output; severity: low.

@@ -5,6 +5,7 @@ Chronological index of troubleshooting entries.
 
 | Date | Category | Title | File | Status |
 |------|----------|-------|------|--------|
+| 2026-12-18 | workflow | P0 defects across Workflow-Scripts tooling, templates, and live skill state | workflow/2026-12-18-workflow-p0-adversarial-review-remediation.md | RESOLVED |
 | 2026-12-04 | workflow | Health-check selftest fails in a clean clone | workflow/2026-12-04-workflow-health-check-selftest-fixtures.md | RESOLVED locally |
 | 2026-11-29 | workflow | Codex canary mixed command | workflow/2026-11-29-workflow-codex-canary-mixed-command.md | RESOLVED |
 | 2026-11-25 | workflow | Completion policy check fails on an existing phrase | workflow/2026-11-25-workflow-completion-policy-sigpipe.md | FIXED |

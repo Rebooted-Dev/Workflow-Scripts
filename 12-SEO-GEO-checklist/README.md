@@ -11,8 +11,6 @@ Task checklists for auditing and improving a site's search and generative-engine
 | [`03-manual-human-tasks.md`](./03-manual-human-tasks.md) | Checks only a person can perform |
 | [`04-routine-monitoring-tasks.md`](./04-routine-monitoring-tasks.md) | Recurring monitoring after launch |
 
-`2026-03-18-SEO-Dashboard/` holds historical project plans (a clinic dashboard build). It is retained as research material and is not normative.
-
 ## Rules
 
 - Run the checklists in order of automation level; record skipped checks as blockers, never as passes.

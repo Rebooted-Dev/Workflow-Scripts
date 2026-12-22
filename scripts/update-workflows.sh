@@ -14,8 +14,11 @@ COMMIT_MSG="${1:-}"
 
 cd "$REPO_ROOT"
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    echo "Error: '$REPO_ROOT' is not a git repository."
+PHYSICAL_ROOT="$(cd "$REPO_ROOT" && pwd -P)"
+GIT_TOP="$(git -C "$PHYSICAL_ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
+GIT_PREFIX="$(git -C "$PHYSICAL_ROOT" rev-parse --show-prefix 2>/dev/null || true)"
+if [ -z "$GIT_TOP" ] || [ -n "$GIT_PREFIX" ] || [ "$GIT_TOP" != "$PHYSICAL_ROOT" ]; then
+    echo "Error: '$REPO_ROOT' is not its own git repository root (refusing to operate on an ancestor repository)." >&2
     exit 1
 fi
 
@@ -45,6 +48,11 @@ fi
 
 if git diff --cached --quiet; then
     echo "Error: no staged changes to commit."
+    exit 1
+fi
+
+if ! git symbolic-ref --quiet HEAD >/dev/null 2>&1; then
+    echo "Error: '$REPO_ROOT' is in detached HEAD state; switch to a branch before committing and pushing." >&2
     exit 1
 fi
 

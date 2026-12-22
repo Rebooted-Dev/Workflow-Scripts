@@ -33,6 +33,8 @@ A sync script automates this process by:
 
 ## Step 1: Create the Sync Script
 
+> **Recommended:** Use the maintained, CI-tested [`../scripts/sync-workflow-scripts.sh`](../scripts/sync-workflow-scripts.sh) directly instead of writing a new copy by hand. If you customize a standalone script, keep the safe arithmetic, quoting, and branch/stash checks below.
+
 ### 1.1 Basic Script Structure
 
 Create a file called `sync-workflow-scripts.sh` in a convenient location (e.g., your home directory or a scripts directory):
@@ -103,7 +105,7 @@ for project_path in "${PROJECTS[@]}"; do
   # Check if project directory exists
   if [ ! -d "$project_path" ]; then
     echo -e "  ${RED}✗ Project directory not found${NC}"
-    ((FAIL_COUNT++))
+    FAIL_COUNT=$((FAIL_COUNT + 1))
     echo ""
     continue
   fi
@@ -134,14 +136,14 @@ for project_path in "${PROJECTS[@]}"; do
       cd "$project_path"
       if git clone --branch "$WORKFLOWS_BRANCH" "$WORKFLOWS_REMOTE" "$WORKFLOWS_DIR_NAME"; then
         echo -e "  ${GREEN}✓ Cloned successfully${NC}"
-        ((SUCCESS_COUNT++))
+        SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
       else
         echo -e "  ${RED}✗ Clone failed${NC}"
-        ((FAIL_COUNT++))
+        FAIL_COUNT=$((FAIL_COUNT + 1))
       fi
     else
       echo -e "  ${YELLOW}⊘ Skipped${NC}"
-      ((SKIP_COUNT++))
+      SKIP_COUNT=$((SKIP_COUNT + 1))
     fi
     echo ""
     continue
@@ -150,7 +152,7 @@ for project_path in "${PROJECTS[@]}"; do
   # Check if it's a git repository
   if [ ! -d "$workflows_path/.git" ]; then
     echo -e "  ${RED}✗ Not a git repository${NC}"
-    ((FAIL_COUNT++))
+    FAIL_COUNT=$((FAIL_COUNT + 1))
     echo ""
     continue
   fi
@@ -178,7 +180,7 @@ for project_path in "${PROJECTS[@]}"; do
   echo -e "  ${BLUE}→ Fetching latest changes...${NC}"
   if ! git fetch origin; then
     echo -e "  ${RED}✗ Fetch failed${NC}"
-    ((FAIL_COUNT++))
+    FAIL_COUNT=$((FAIL_COUNT + 1))
     echo ""
     continue
   fi
@@ -187,7 +189,7 @@ for project_path in "${PROJECTS[@]}"; do
   target_ref="origin/${WORKFLOWS_BRANCH}"
   if ! git rev-parse --verify "$target_ref" >/dev/null 2>&1; then
     echo -e "  ${RED}✗ Remote branch not found: ${target_ref}${NC}"
-    ((FAIL_COUNT++))
+    FAIL_COUNT=$((FAIL_COUNT + 1))
     echo ""
     continue
   fi
@@ -198,24 +200,24 @@ for project_path in "${PROJECTS[@]}"; do
   
   if [ "$LOCAL" = "$REMOTE" ]; then
     echo -e "  ${GREEN}✓ Already up to date${NC}"
-    ((SUCCESS_COUNT++))
+    SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
   elif [ "$LOCAL" = "$BASE" ]; then
     echo -e "  ${BLUE}→ Pulling changes...${NC}"
     if git pull --ff-only origin "$WORKFLOWS_BRANCH"; then
       echo -e "  ${GREEN}✓ Updated successfully${NC}"
-      ((SUCCESS_COUNT++))
+      SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
     else
       echo -e "  ${RED}✗ Pull failed (may need manual merge)${NC}"
-      ((FAIL_COUNT++))
+      FAIL_COUNT=$((FAIL_COUNT + 1))
     fi
   elif [ "$REMOTE" = "$BASE" ]; then
     echo -e "  ${YELLOW}⚠ Local commits ahead of remote${NC}"
     echo -e "  ${YELLOW}  Consider pushing your changes${NC}"
-    ((SKIP_COUNT++))
+    SKIP_COUNT=$((SKIP_COUNT + 1))
   else
     echo -e "  ${YELLOW}⚠ Diverged from remote${NC}"
     echo -e "  ${YELLOW}  Manual merge required${NC}"
-    ((SKIP_COUNT++))
+    SKIP_COUNT=$((SKIP_COUNT + 1))
   fi
   
   echo ""
@@ -312,8 +314,11 @@ find_projects() {
   printf '%s\n' "${found_projects[@]}" | sort -u
 }
 
-# Use auto-discovery (comment out PROJECTS array and use this instead)
-# PROJECTS=($(find_projects))
+# Use auto-discovery (read line-by-line so paths with spaces are preserved)
+# PROJECTS=()
+# while IFS= read -r project_path; do
+#   [ -n "$project_path" ] && PROJECTS+=("$project_path")
+# done < <(find_projects)
 ```
 
 ### 2.2 Dry-Run Mode
@@ -323,7 +328,7 @@ Add a `--dry-run` flag to see what would happen without making changes:
 ```bash
 # Add at the top after configuration
 DRY_RUN=false
-if [[ "$1" == "--dry-run" ]] || [[ "$1" == "-n" ]]; then
+if [[ "${1:-}" == "--dry-run" ]] || [[ "${1:-}" == "-n" ]]; then
   DRY_RUN=true
   echo -e "${YELLOW}DRY RUN MODE - No changes will be made${NC}"
   echo ""
@@ -345,6 +350,7 @@ Add a `--status` flag to check which projects are behind:
 # Add status check function
 check_status() {
   for project_path in "${PROJECTS[@]}"; do
+    project_name=$(basename "$project_path")
     workflows_path="${project_path}/${WORKFLOWS_DIR_NAME}"
     
     if [ ! -d "$workflows_path/.git" ]; then
@@ -364,8 +370,6 @@ check_status() {
     REMOTE=$(git rev-parse "$target_ref" 2>/dev/null)
     BASE=$(git merge-base @ "$target_ref" 2>/dev/null)
     
-    project_name=$(basename "$project_path")
-    
     if [ "$LOCAL" = "$REMOTE" ]; then
       echo -e "${GREEN}✓${NC} $project_name: Up to date"
     elif [ "$LOCAL" = "$BASE" ]; then
@@ -381,7 +385,7 @@ check_status() {
 }
 
 # Add flag handling at the start
-if [[ "$1" == "--status" ]] || [[ "$1" == "-s" ]]; then
+if [[ "${1:-}" == "--status" ]] || [[ "${1:-}" == "-s" ]]; then
   check_status
   exit 0
 fi
@@ -393,7 +397,7 @@ Add `--verbose` flag for detailed output:
 
 ```bash
 VERBOSE=false
-if [[ "$1" == "--verbose" ]] || [[ "$1" == "-v" ]]; then
+if [[ "${1:-}" == "--verbose" ]] || [[ "${1:-}" == "-v" ]]; then
   VERBOSE=true
 fi
 
