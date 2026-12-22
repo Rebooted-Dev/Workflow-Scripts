@@ -5,6 +5,7 @@ Chronological index of agent learnings.
 
 | Date       | Category | Title | File | Status |
 |-----------|----------|-------|------|--------|
+| 2026-12-22 | workflow | Verify branch identity separately from hook success | workflow/2026-12-22-workflow-verify-branch-identity.md | NOTED |
 | 2026-12-18 | tooling | Check where a marker write lands after a recursive copy | tooling/2026-12-18-tooling-verify-copy-boundaries.md | NOTED |
 | 2026-12-04 | tooling | Materialize ignored empty fixture directories | tooling/2026-12-04-tooling-empty-fixture-directories.md | NOTED |
 | 2026-11-29 | tooling | Check shell conditional and heredoc boundaries | tooling/2026-11-29-tooling-shell-heredoc-if-syntax.md | NOTED |

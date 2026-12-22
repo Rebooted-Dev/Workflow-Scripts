@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-12-22 | fixed | Match VERSION to the current branch | fixed/2026-12-22-fixed-branch-version.md | Corrected the inherited declaration |
 | 2026-12-18 | fixed | Resolve all 14 P0 findings from the full adversarial review | fixed/2026-12-18-fixed-p0-adversarial-review-remediation.md | All 14 P0s (`WS-01`–`WS-14`) verified fixed; [review report updated](../plans/2026-12-18-workflow-scripts-adversarial-review-261218-1740-gemini4neon.md); P1–P3 remain open |
 | 2026-12-18 | docs | Full repository adversarial review of Workflow-Scripts | docs/2026-12-18-docs-workflow-scripts-full-adversarial-review.md | [46 prioritized findings (14 P0, 18 P1, 10 P2, 4 P3)](../plans/2026-12-18-workflow-scripts-adversarial-review-261218-1740-gemini4neon.md); review only, no target files modified |
 | 2026-12-18 | plan | Archive the completed Pasta adversarial review | ../plans-completed/review/2026-12-18-pasta-skills-adversarial-review-261218-1618-gpt6astra.md | Review only; [remediation remains active](../plans/2026-12-18-workflow-skills-suite-proposal-and-plan.md) |
