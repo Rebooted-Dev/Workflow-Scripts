@@ -93,7 +93,7 @@ reviewed content.
 
 ### Agent use
 
-Start with 2–3 core roles, add specialists only when repository evidence
+Apply shared review ownership and sizing; for bounded reviews use 2–3 roles. Add specialists only when repository evidence
 justifies them, and stay within the host cap declared in the host `AGENTS.md`
 (default 6 agents per session when unset). A useful dependency-review split is:
 
@@ -229,7 +229,10 @@ corrections so decisions remain traceable.
 
 #### Disposition and handoff
 
-Every finding must have a recorded disposition before it is considered handled:
+Every finding must have a recorded disposition before it is considered handled.
+These are remediation handoff fields, not scoring requirements. Mark unknown
+assignments or decisions pending and leave the gate open; never invent dates,
+owners, escalation records or approvals.
 
 - classify it as a **confirmed risk** or as a recommendation, assumption, or
   unverified lead;
@@ -437,7 +440,9 @@ source code or dependency files.
 Using the existing dependency report at `<existing-report-path>`, create an
 active plan at:
 
-`<metadata-root>/plans/dependency-upgrade-<short-name>.md`
+`<metadata-root>/plans/YYYY-MM-DD-dependency-upgrade-<short-name>.md`
+
+Use [plan-template.md](../00-Meta-Workflow/00-meta/plan-template.md) with a tier, DRAFT status and checkbox tasks. List the source report first in `## Artifact lifecycle`, explain retained records and preserve the template's terminal filing pair. Run `wf plan lint --require-tier <plan>` and require `OK` before handoff.
 
 If no report exists, run the full review or update-research mode first. Do not
 repeat version claims without carrying forward their review date and sources.
@@ -445,7 +450,7 @@ The plan may describe approved, staged actions only after the **From report to
 safe remediation** disposition, baseline, preflight, and human-approval handoff
 is complete; it must not auto-upgrade dependencies.
 
-Divide the plan into these safe phases, in order:
+Order phases by dependency, then risk. Adapt this example sequence:
 
 1. reproducible baseline;
 2. patch and minor updates;
@@ -464,7 +469,7 @@ For every phase specify:
 - rollback or lockfile restoration considerations; and
 - measurable completion criteria.
 
-Order tasks by P0–P3 and S0–S3 where findings drive the work. Keep the plan
+Within each phase order tasks by P0–P3 and S0–S3 where findings drive the work. Keep the plan
 actionable, but do not implement the upgrades. Follow the target repository's
 changelog and plan-archival conventions when the plan or its resulting work is
 completed.

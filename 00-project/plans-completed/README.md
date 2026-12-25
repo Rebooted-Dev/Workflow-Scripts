@@ -34,7 +34,7 @@ Always use the `yyyy-mm-dd-` prefix for completed plans:
 
 ## Filing a Completed Plan
 
-Plans are filed by the terminal gate, not moved by hand: run [`04-documentation/03-mark-completed.md`](../../../04-documentation/03-mark-completed.md) (Full completion mode), which reconciles the plan, files the completed **package** — the plan plus the task-exclusive artifacts listed in its `Artifact lifecycle` inventory ([shared contract](../../../00-Meta-Workflow/00-meta/plan-template.md#artifact-lifecycle-and-terminal-filing)) — and repairs inbound links, verifying `check-plan.sh --require-tier --state` passes at the plan's final path. The gate performs and verifies these effects, in order:
+Plans are filed by the terminal gate, not moved by hand: run [`04-documentation/03-mark-completed.md`](../../04-documentation/03-mark-completed.md) (Full completion mode), which reconciles the plan, files the completed **package** — the plan plus the task-exclusive artifacts listed in its `Artifact lifecycle` inventory ([shared contract](../../00-Meta-Workflow/00-meta/plan-template.md#artifact-lifecycle-and-terminal-filing)) — and repairs inbound links, verifying `check-plan.sh --require-tier --state` passes at the plan's final path. The gate performs and verifies these effects, in order:
 
 0. **Reconcile the plan first** — the gate itself: every task is a checkbox, verified ones are `[✅]`, every box left `[ ]` has an `Open:` reason, and `scripts/validation/check-plan.sh --state <plan>` passes
 1. **Choose the appropriate category** based on the plan's nature

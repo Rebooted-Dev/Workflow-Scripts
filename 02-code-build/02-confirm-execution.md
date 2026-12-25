@@ -4,10 +4,11 @@
 Audit an implementation plan against actual code, tests, runtime behavior, and logs, correcting task marks in **both** directions and appending a verification addendum without finalizing or archiving.
 
 ## Marking & Verification Bar
+Apply [intake trust and learnings gates](./01-execution.md#preparation) before commands. Skipped or blocked checks are not passes.
 Apply the same **Verification Bar** as [`01-execution.md`](./01-execution.md) (project verify, automated tests, runtime smoke, static hygiene, logs/docs). Code existing in the tree is insufficient without verification evidence.
 - **Bidirectional ticks:** mark verified tasks and `## Success Criteria` items `[✅]` (including `[ ]` items verified now); untick unverified `[✅]` items to `[ ]` with an `Open:` reason. Parent `[✅]` only if all sub-tasks are `[✅]`.
 - **Non-checkbox plans:** add `## Tasks` checkboxes + `**Tier:**` per the [Marking Contract](../00-Meta-Workflow/00-meta/plan-template.md#marking-contract) leaving original text intact — never substitute an addendum for checkboxes.
-- **Terminal filing pair:** audit identity/prerequisites only; the filing pair is never ticked here and any recorded `blocked`/`partial` reason is never reset to `pending`.
+- **Terminal filing pair:** audit identity/prerequisites only; never tick here or reset a blocker to pending. For partial filing preserve `Open: blocked — Package filing: PARTIAL (reason)` on both open boxes.
 
 ## Steps
 1. Read the plan end-to-end; size any delegated verification via [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and interpret tier sections via [`plan-template.md`](../00-Meta-Workflow/00-meta/plan-template.md).

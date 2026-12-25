@@ -51,4 +51,4 @@ The `index.md` file is the single chronological index. **Newest entries are list
 
 When adding a new entry:
 1. Create the entry file in the appropriate type folder
-2. Add a new row at the **top** of the table in `index.md` with: Date, Type, Title, File
+2. Use all five columns: Date, Type, Title, File, Notes. Keep rows newest first, including when importing older entries.

@@ -9,15 +9,15 @@ This directory holds the **map** to the `00-project/` structure and is the place
 - **build/** – Build artifacts (optional; active plans can live here or in this directory)
 - **plans/** – **Active plan documents** (this directory). Put implementation plans, proposals, and in-progress plan docs here (e.g. `plans/yyyy-mm-dd-plan-name.md`). Also holds `README.md` (this file) and `TODO.md` (current task list).
 - **plans-completed/** – **Default** completed-plan archive: category folders + `index.md` (see `plans-completed/README.md`)
-- **changelog/** – Change entries (type folders) and optional **`changelog/plans/`** archive. One index: `changelog/index.md` (Type includes `plan` for any filed plan, including `../plans-completed/...` paths)
+- **changelog/** – Change entries by type. The terminal gate records filed plans in `changelog/index.md` with type `plan`.
 - **troubleshooting/** – Troubleshooting entries by category and index
 - **docs/** – Project documentation; **`docs/agents/`** holds agent-facing detailed guides
 
 ## Where to put things
 
-- **Active plan or report** → **`plans/`** (this directory), e.g. `plans/2026-03-07-my-implementation-plan.md`. Or add a task to `plans/TODO.md`. Do **not** keep active plans under `plans-completed/` or `changelog/plans/`.
+- **Active implementation plan** → `plans/`; reviews, audits, investigation findings and standalone reports → `research/`. Keep existing historical material in place.
 - **Change entry** → `changelog/<type>/` + row in `changelog/index.md`
-- **Completed plan ("file as completed")** → **move** from `plans/` or `build/` to **`plans-completed/<category>/`**, update **`plans-completed/index.md`**, add a row at the top of **`changelog/index.md`** with Type=plan and File `../plans-completed/<category>/<file>`. **Alternate:** archive under **`changelog/plans/`** if requested.
+- **Completed plan** → run the [terminal gate](../../04-documentation/03-mark-completed.md). Only the gate may verify and file the package under `plans-completed/<category>/` and update both indexes. Leave unverified work active.
 - **Troubleshooting entry** → `troubleshooting/<category>/` + row in `troubleshooting/index.md`
 - **Agent documentation** → `docs/agents/`
 

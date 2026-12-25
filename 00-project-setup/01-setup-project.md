@@ -4,9 +4,15 @@
 Bootstrap or update a consumer repository to use `Workflow-Scripts`: slim `AGENTS.md` + `CLAUDE.md` symlink, `PROJECT.md`, `project/` metadata directories, `wf.conf`, and `docs/agents/` conventions.
 
 ## Quick Start
+Use Bash from the intended host root. Review nested checkout rules first. Set `workflows` to the approved repository-relative path (no trailing slash), verify its physical target and do not auto-install tools or skills. This example is for a new host using `project/`. For existing layouts, preserve their metadata root and index formats; never create a competing root.
+
 ```bash
-# 1. From consumer project root, ignore the workflows directory
-grep -qxF "<WORKFLOWS_DIR>/" .gitignore || printf '\n# Workflow-Scripts (separate repo)\n<WORKFLOWS_DIR>/\n' >> .gitignore
+set -eu
+: "${workflows:?set the host-relative workflow checkout path}"
+test -f "$workflows/scripts/wf" || exit 1
+test ! -d 00-project && test ! -L project && test ! -L .gitignore || exit 1
+# Ignore the path itself, including a symlink; an ending slash only matches directories.
+grep -qxF -- "/$workflows" .gitignore 2>/dev/null || printf '\n# Separate workflow checkout\n/%s\n' "$workflows" >> .gitignore
 
 # 2. Scaffold metadata dirs (if missing) + index files, then bind wf.conf
 mkdir -p project/{plans,plans-completed/{implementation,investigation,migration,review,tooling},research,build,KIV} \
@@ -14,12 +20,28 @@ mkdir -p project/{plans,plans-completed/{implementation,investigation,migration,
   project/troubleshooting/{build,runtime,data,environment,security} \
   project/learnings/{code,communication,facts,tooling,workflow} docs/agents
 
-# 3. Initialize wf.conf once index files exist
-python3 <WORKFLOWS_DIR>/scripts/wf init .
+# 3. wf init reads existing indexes; it does not create them.
+index() {
+  local file="project/$1/index.md"
+  test ! -L "$file" || exit 1
+  if [ ! -e "$file" ]; then
+    printf '# %s\n\n| Date | %s | Title | File | %s |\n|---|---|---|---|---|\n' \
+      "$1" "$2" "$3" > "$file"
+  fi
+}
+index changelog Type Notes
+index troubleshooting Category Status
+index learnings Category Status
+index plans-completed Category Notes
+if [ ! -e project/wf.conf ]; then
+  python3 "$workflows/scripts/wf" --root . init .
+fi
+```
 
-# 4. Run repo discovery and consumer health check
-# Follow: <WORKFLOWS_DIR>/00-project-setup/04-track-repos-and-agent-map.md
-bash <WORKFLOWS_DIR>/scripts/validation/health-check.sh .
+Apply the templates below, then run [repository discovery](04-track-repos-and-agent-map.md) and check the host:
+
+```bash
+bash "$workflows/scripts/validation/health-check.sh" .
 ```
 
 ## 1. Agent File Architecture (Single Source of Truth)
@@ -28,7 +50,7 @@ Keep each rule or fact in **one** file:
 - `PROJECT.md`: project facts, **Repositories** multi-repo table (`04-track-repos-and-agent-map.md`), layout, and project constraints.
 - `docs/agents/*.md`: detailed agent guides (`changelog-and-troubleshooting.md`, `development-workflow.md`, etc.).
 - `project/learnings/`: `index.md` + category folders (`NOTED` by default; `ACTIVE` only by `wf learn approve`).
-- **Container workspaces (nested checkouts):** Agent runtimes auto-load only the workspace root `AGENTS.md`. Lift the logging completion gate and an explicit read trigger for nested checkout `AGENTS.md` files into the workspace root `AGENTS.md` (or `@`-import the nested file).
+- **Container workspaces (nested checkouts):** Include the logging gate in the workspace root and explicitly read each affected checkout’s `AGENTS.md` before work. Do not depend on imports outside the working directory. Verify and cite the logs in each owning repository.
 
 ### `AGENTS.md` Template
 Replace `<workflow-scripts>` with the repo's actual checkout path (e.g. `Workflow-Scripts` or `Shared-Links/Workflow-Scripts`, per [`naming-conventions.md`](../00-Meta-Workflow/00-meta/naming-conventions.md#workflow-scripts-checkout)).
@@ -39,11 +61,11 @@ Replace `<workflow-scripts>` with the repo's actual checkout path (e.g. `Workflo
 Read `PROJECT.md` before starting work: it holds this project's facts (repositories, layout, constraints). Put project facts there, not here.
 
 ## Execution
-- Use parallel sub-agents only for independent non-overlapping scopes (ceiling: **12 concurrent sub-agents** per task, subject to runtime limits). Verify sub-agent findings before acting.
+- Use parallel agents only for independent scopes. Honor the host and runtime limits (default six if the host sets none); no nested agent trees. Verify findings before acting.
 - Define any sub-agent model or reasoning-effort preferences only in this host `AGENTS.md` (optional).
 - **Bugs:** add regression test when it fits.
 - **Deployment:** Before deploying, changing deployment config, or troubleshooting a hosted deployment, read `<workflow-scripts>/07-deployment/cloud-deployment-evidence.md` and the applicable project deployment procedure; record unverified checks.
-- **Plans:** Every task and success criterion is a checkbox (`[✅]` verified; `[ ]` with `Open:` `pending|blocked|deferred|retired` once past `DRAFT`). Run `python3 <workflow-scripts>/scripts/wf plan lint --state <plan>` (or `bash <workflow-scripts>/scripts/validation/check-plan.sh --state <plan>`) before reporting.
+- **Plans:** Before review, execution or closure, convert legacy plans proportionally, preserving exit criteria. Run `wf plan lint --require-tier --state <plan>`. Mark verified tasks and criteria `[✅]`; explain open `[ ]` boxes with `Open:` reasons. Only the completion gate may archive.
 
 ## Agent Learnings
 - **Before non-trivial work:** read `project/learnings/index.md` and follow each entry marked `ACTIVE`.
@@ -95,8 +117,16 @@ Create each index only if missing (run `wf init --upgrade .` afterward if adding
 - **Plans completed (`project/plans-completed/`):** Default destination for completed plans via [`03-mark-completed.md`](../../<WORKFLOWS_DIR>/04-documentation/03-mark-completed.md) / `wf archive` (categories: `implementation/`, `investigation/`, `migration/`, `review/`, `tooling/`).
 ```
 
+### 2.3 Existing projects and optional setup
+
+For existing projects, inventory the current layout and back up files before edits. Reuse existing indexes and agent guides; add missing pieces only. Do not repeat bootstrap commands over a configured project. Review the [repository map](04-track-repos-and-agent-map.md) and [learning records](11-agent-learnings.md) before verification.
+
+If requested, [scan for skill gaps](skills/README.md) and [check the Claude cache status line](10-claude-cache-statusline.md). These are optional. Present proposed changes before making them. Machine-wide changes, plugin toggles and hook trust each require explicit permission.
+
 ## 3. Verification & Migration
-- **Automated health check:** run `bash <WORKFLOWS_DIR>/scripts/validation/health-check.sh .` (verifies `.gitignore`/repo boundary `H03`, `AGENTS.md`/`CLAUDE.md`/`PROJECT.md` `H04`–`H08`, `changelog`/`troubleshooting`/`learnings` `H09`–`H11`, skills `H15`, deployment trigger `H16`).
-- **Validators:** run `python3 <WORKFLOWS_DIR>/scripts/wf validate --links-only` and `python3 <WORKFLOWS_DIR>/scripts/wf learn check`.
+- **Automated health check:** run `bash "$workflows/scripts/validation/health-check.sh" .` from the owning repository; inspect warnings and never run repairs without reviewing the preview.
+- **Validators:** run `python3 "$workflows/scripts/wf" --root . validate --links-only` and `python3 "$workflows/scripts/wf" --root . learn check`.
 - **Diff-time log check (recommended):** Add a pre-commit or PR check that warns/fails when application code or config changes lack an accompanying `project/changelog/` entry, so logging compliance does not rely on memory alone.
 - **Migrating legacy single-file logs (`CHANGELOG.md` / `TROUBLESHOOTING.md`):** back up the old file into the folder before extracting entries, import entries into dated files/indexes, and update links (`wf validate --links-only`).
+- **Parallel work:** apply the [host cap and no-nesting policy](../00-Meta-Workflow/00-meta/agent-spawning-policy.md). Keep model preferences local to the host.
+- **Skills:** [installation and scan guidance](skills/README.md) is optional. Review scope and get approval before installing, updating or activating anything. A catalog entry is not authorization.

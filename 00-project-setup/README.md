@@ -7,7 +7,7 @@ This directory contains workflows for setting up new projects and optimizing exi
 | File | Purpose | When to Use |
 |------|---------|-------------|
 | [`13-guided-project-intake.md`](./13-guided-project-intake.md) | Guide an idea into project context with focused questions and documented assumptions | Starting or clarifying an idea before research and planning |
-| [`01-setup-project.md`](./01-setup-project.md) | **Front door:** set up or update a project (multi-repo, `project/` logs, agent harness) **including** curated skills Step 2.12 | New projects, migrating or refreshing an existing project’s setup and harness |
+| [`01-setup-project.md`](./01-setup-project.md) | **Front door:** set up or update a project (multi-repo, `project/` logs, agent harness) with optional skill review in §2.3 | New projects, migrating or refreshing an existing project’s setup and harness |
 | [`12-health-check.md`](./12-health-check.md) | Bounded consumer-project setup checks with a read-only default and individually confirmed mechanical repairs | Checking a consumer setup or explicitly repairing supported structural findings |
 | [`12-health-check.md`](./12-health-check.md) | Bounded consumer-project setup checks with read-only default and individually confirmed mechanical repairs | Checking a consumer setup or explicitly repairing supported structural findings |
 | [`02-optimize-workflow-scripts.md`](./02-optimize-workflow-scripts.md) | Analyze, optimize, and verify workflow scripts | Periodic maintenance, after workflows accumulate, before sharing workflows |
@@ -15,18 +15,18 @@ This directory contains workflows for setting up new projects and optimizing exi
 | [`04-track-repos-and-agent-map.md`](./04-track-repos-and-agent-map.md) | Discover repos in the project and write the repository map to `PROJECT.md`, with sync/push/pull instructions | New projects with multiple repos, onboarding agents, or when adding a new nested repo |
 | [`05-mcp-and-config-setup.md`](./05-mcp-and-config-setup.md) | MCP and config setup: Google Developer Knowledge MCP (Cursor + OpenCode), fix Cursor stdio PATH, OpenCode default model, oh-my-opencode overrides | Setting up or fixing MCP servers, adding Gemini docs MCP, or setting default model (e.g. GLM 5) |
 | [`06-skills-setup.md`](./06-skills-setup.md) | Skills discovery catalog: personal vs project skills, storage locations, Top-N / Top-250 recommendations | Exploring skills.sh, onboarding to skills-based workflows, troubleshooting skill loading |
-| [`skills/`](./skills/) | Detail playbook for **01 Step 2.12** (global install, scan, Matt/Impeccable scaffold, precedence) | Invoked from `01-setup-project.md`; also machine-only reinstall of curated packs |
+| [`skills/`](./skills/) | Detail playbook for **01 §2.3** (global install, scan, Matt/Impeccable scaffold, precedence) | Invoked from `01-setup-project.md`; also machine-only reinstall of curated packs |
 | [`09-seo-skill-setup.md`](./09-seo-skill-setup.md) | SEO skill setup: install the `seo` CLI + agent skill + MCP across Cursor/Claude Code/Codex/OpenCode/pi, guided Google/Search Console wiring, verification checklist | Setting up the iannuttall/seo toolchain, SEO evidence reports, or troubleshooting the seo skill/MCP |
-| [`11-agent-learnings.md`](./11-agent-learnings.md) | Agent learnings in `project/learnings/`: README, `index.md`, and category folders (same scheme as changelog and troubleshooting); ACTIVE entries are the rules agents follow; AGENTS.md pointer; migration of a root `AGENT_LEARNINGS.md` | Adding the agent learnings log to a project, or **Step 2.8.5** of `01-setup-project.md` calls it |
-| [`10-claude-cache-statusline.md`](./10-claude-cache-statusline.md) | Claude Code prompt-cache status line: check the local install, then (with the user's permission) add the cache countdown on line 2; user-level, once per machine | Setting up or checking the cache countdown in Claude Code's status line; **Step 2.13** of `01-setup-project.md` calls it |
+| [`11-agent-learnings.md`](./11-agent-learnings.md) | Agent learnings in `project/learnings/`: README, `index.md`, and category folders (same scheme as changelog and troubleshooting); ACTIVE entries are the rules agents follow; AGENTS.md pointer; migration of a root `AGENT_LEARNINGS.md` | Adding the agent learnings log to a project, or **§2.3** of `01-setup-project.md` calls it |
+| [`10-claude-cache-statusline.md`](./10-claude-cache-statusline.md) | Claude Code prompt-cache status line: check the local install, then (with the user's permission) add the cache countdown on line 2; user-level, once per machine | Setting up or checking the cache countdown in Claude Code's status line; **§2.3** of `01-setup-project.md` calls it |
 
 ## Quick Decision Guide
 
 **Are you setting up a new project or updating an existing project’s setup / harness (including curated skills)?**
-- Yes → Use [`01-setup-project.md`](./01-setup-project.md) (skills are Step 2.12; detail in [`skills/`](./skills/); cache status line is Step 2.13)
+- Yes → Use [`01-setup-project.md`](./01-setup-project.md) (skills are §2.3; detail in [`skills/`](./skills/); cache status line is §2.3)
 
 **Do you want the agent learnings log (`project/learnings/`) in a project?**
-- Yes → Use [`11-agent-learnings.md`](./11-agent-learnings.md) (or Step 2.8.5 of [`01-setup-project.md`](./01-setup-project.md))
+- Yes → Use [`11-agent-learnings.md`](./11-agent-learnings.md) (or §2.3 of [`01-setup-project.md`](./01-setup-project.md))
 
 **Do you want the Claude Code prompt-cache countdown in the status line, or is it already set up and needs checking?**
 - Yes → Use [`10-claude-cache-statusline.md`](./10-claude-cache-statusline.md) (it checks the local install first and asks before changing `~/.claude/`)
@@ -50,7 +50,7 @@ This directory contains workflows for setting up new projects and optimizing exi
 
 ### 01-setup-project.md
 
-**Front door** for project setup. Sets up dual repo management, a **`project/`** container (KIV, research, build, **changelog**, troubleshooting), and **`plans/`** (README map + TODO). Changelog is merged: `project/changelog/` holds type folders plus a `plans/` subdir for completed plan docs, with a single index (Type includes `plan`). Troubleshooting lives under `project/troubleshooting/`. Agent files split by role: slim `AGENTS.md` (rules only, with `docs/agents/` links), `PROJECT.md` (project facts, including the repo map), and thin `CLAUDE.md`/`GEMINI.md` that import both plus harness-only instructions. Includes backups, verification, and **Step 2.12 (Agent skills stack)** — global install if needed, then scan + Matt/Impeccable gaps via [`skills/`](./skills/). Run [04-track-repos-and-agent-map.md](./04-track-repos-and-agent-map.md) as Step 2.11 to populate the repo map in `PROJECT.md`.
+[Project setup](01-setup-project.md) covers the repository map in `PROJECT.md`, `AGENTS.md` with a `CLAUDE.md` symlink, and separate indexes for changes, troubleshooting, learnings and filed plans. Keep active plans in `project/plans/`. Use §2.3 when updating an existing project or considering optional integrations.
 
 ### 02-optimize-workflow-scripts.md
 
@@ -95,9 +95,9 @@ Key steps:
 3. Verify `AGENTS.md`/`CLAUDE.md` only point to `PROJECT.md` rather than duplicating the map
 4. Document sync, pull, and push procedures for each repo
 
-### skills/ (detail for 01 Step 2.12)
+### skills/ (detail for 01 §2.3)
 
-Detail playbook for the locked agent-skills stack. **Enter via [`01-setup-project.md`](./01-setup-project.md)** (Step 2.12). Open this folder directly only for machine-only reinstall or deep dive:
+Detail playbook for the locked agent-skills stack. **Enter via [`01-setup-project.md`](./01-setup-project.md)** (§2.3). Open this folder directly only for machine-only reinstall or deep dive:
 
 - **[skills/README.md](./skills/README.md)** — phases and verification (points back to 01)
 - **[skills/01-global-install.md](./skills/01-global-install.md)** — install Impeccable, official shadcn, React Doctor, find-skills, Pocock; disable clashers; pstack

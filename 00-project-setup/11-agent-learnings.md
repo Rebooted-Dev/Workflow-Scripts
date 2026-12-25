@@ -4,7 +4,7 @@ Agents record what they learn that the repo does not already record: a mistake, 
 
 The scheme is the same as the changelog and troubleshooting logs: a README, a chronological `index.md` (newest first), category sub-folders, and one file per entry.
 
-This is the procedure that [01-setup-project.md](./01-setup-project.md) calls in **Step 2.8.5**. Use it for a new project, or to add the system to an existing one.
+This is the procedure that [01-setup-project.md](./01-setup-project.md) calls in **§2.3**. Use it for a new project, or to add the system to an existing one.
 
 ## Where it sits
 

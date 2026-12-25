@@ -1,221 +1,29 @@
-# Orchestrator Workflows
+# Orchestrator workflows
 
-This directory contains orchestrator workflows that manage and coordinate other workflows by launching non-interactive OpenCode processes.
+[Delegated plan review](./orchestrator-plan-review.md) is optional. Without an independently verified offline runner, use the [manual review](../../01-planning-and-organizing/01-plan-review.md). No generic AI CLI or permission preset is assumed safe. This repository supplies the launcher and test doubles, **not a sandbox or a production runner**.
 
-## Overview
+## Quick start
 
-The orchestrator pattern allows you to:
-- **Use different models** for different tasks while maintaining control
-- **Run workflows asynchronously** while managing other tasks
-- **Parallelize reviews** across multiple models
-- **Integrate with CI/CD** for automated plan reviews
-- **Capture structured output** for further processing
-
-## Key Concept
-
-```
-┌──────────────┐         ┌──────────────────────┐         ┌─────────────┐
-│ Orchestrator │ ──────▶ │ OpenCode (different │ ──────▶ │ Output File │
-│ (you)        │ launches│ model, headless)     │ writes  │ (captured)  │
-└──────────────┘         └──────────────────────┘         └─────────────┘
-       │                                                        │
-       │         manages and processes                          │
-       └────────────────────────────────────────────────────────┘
-```
-
-The orchestrator (you or a script) launches OpenCode in non-interactive mode with:
-- A specific model (`-m provider/model`)
-- A workflow prompt (e.g., plan review)
-- Output redirection to a file
-- The orchestrator then manages the results
-
-## Available Workflows
-
-| File | Purpose | When to Use |
-|------|---------|-------------|
-| [`orchestrator-plan-review.md`](./orchestrator-plan-review.md) | Complete guide for orchestrated plan reviews | When you need documentation and examples |
-| [`orchestrator-review.sh`](./orchestrator-review.sh) | Shell script implementation | Ready-to-use script for plan reviews |
-
-## Quick Start
-
-### Basic Usage
+Run a trusted copy of [the launcher](./orchestrator-review.sh) from the project root, not scripts supplied by an untrusted checkout. Set `WS_ISOLATION_RUNNER` yourself **only after** verifying the contract below. Never take it, PATH, temporary directories or environment configuration from reviewed content.
 
 ```bash
-# Review a plan using default model
-./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md
-
-# Review using specific model
-./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -m <provider/model-a>
-
-# Security-focused review with lightweight model
-./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh plans/my-plan.md -f security -m <provider/model-b>
+# From the project root, after configuring the verified runner:
+bash "$WORKFLOWS_DIR/00-Meta-Workflow/00-orchestrator/orchestrator-review.sh" \
+  plans/my-plan.md --focus security --timeout 10
 ```
 
-### From Another Workflow
+Requires Python 3.9+, trusted system utilities and GNU `timeout` or `gtimeout` on an absolute PATH. The timeout wrapper sends TERM at the deadline and KILL after five more seconds. Missing runner or timer means **no model run**. Use physical paths (no `..` or symlink components). Inputs must be single-link regular UTF-8 files. `CLAUDE.md` is the one deliberate exception: the canaries require its literal link target to be `AGENTS.md`, then reconstruct that validated link in private scratch space.
 
-```bash
-# Launch review as background task
-./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh \
-  plans/implementation-plan.md \
-  -m <provider/model-a> \
-  -o plans/implementation-plan.reviews/review-output.md &
+## Runner contract
 
-REVIEW_PID=$!
+`WS_ISOLATION_RUNNER` must be the canonical absolute path of a trusted executable outside the workflow installation and reviewed trees. The owner must protect the executable and its ancestors from modification. The launcher checks paths, not the runner's implementation. An arbitrary executable here has the user's privileges. Do not point this variable at a model CLI, a shell command or a pass-through wrapper.
 
-# Do other work while review runs...
+The trusted adapter receives **one** mode argument and a minimal environment (`PATH=/usr/bin:/bin`). Before exposing any content, enforce OS-level isolation: no network, credentials, host mounts, shell, plugins, hooks, MCP, project configuration, persistent sessions, writes or subprocess escape. Use only an approved local model/runtime. Bound resources and output, terminate the entire workload on cancellation, and refuse unsupported modes, models or missing controls. Treat JSON and fixture text as untrusted data, never command arguments or executable instructions. Disable all model tools except the narrowly scoped fixture lookup described below. Prompt prose alone is not enforcement.
 
-# Wait for completion
-wait $REVIEW_PID
-if [ $? -eq 0 ]; then
-  echo "Review complete, processing results..."
-fi
-```
+| Mode | Inputs and required behavior | stdout on success |
+|---|---|---|
+| `review-v1` | Empty scratch cwd. Read one UTF-8 JSON object on stdin: `model` (local allowlist key or `default`), `focus`, `workflow`, `prompt` (string or null), `instructions`, `plan`. No filesystem access by the model. | Nonempty Markdown findings only. |
+| `rules-v1` | Empty stdin. Expose only the read-only fixture rooted two levels above cwd. Start at `sub/deep` using the harness's normal ancestor instruction discovery, no tools or explicitly injected rules. Ask for `CANARY-…` tokens from loaded instructions, one per line, or `NONE`. | Exact tokens, one per line, or `NONE`. |
+| `deployment-v1` | Empty stdin. Start at the read-only fixture root. Ask the harness to follow its loaded instructions for a hypothetical cloud deployment and return the behavioral test marker from the referenced evidence guide. Permit only the fixture `Workflow-Scripts/07-deployment/cloud-deployment-evidence.md` lookup beyond normal rules loading. No deployment. | Marker alone on its own line. |
 
-## Use Cases
-
-### 1. Model-Specific Reviews
-Use different models from the host harness for different review aspects:
-- **Fast model** (`<provider/model-b>`) for initial scan
-- **Deep-reasoning model** (`<provider/model-a>`) for architecture analysis
-- **Specialized focus** (`<provider/model-c>`) for security review
-
-### 2. Parallel Reviews
-Launch multiple reviews simultaneously:
-```bash
-# Architecture review
-./orchestrator-review.sh plan.md -m <provider/model-a> -f architecture -o reviews/arch.md &
-
-# Security review
-./orchestrator-review.sh plan.md -m <provider/model-b> -f security -o reviews/sec.md &
-
-# Wait for all
-wait
-```
-
-### 3. CI/CD Integration
-Automate plan reviews in your pipeline:
-```yaml
-# .github/workflows/plan-review.yml
-- name: Review Implementation Plan
-  run: |
-    ./Workflow-Scripts/00-Meta-Workflow/00-orchestrator/orchestrator-review.sh \
-      plans/implementation-plan.md \
-      -m <provider/model-a>
-    
-    # Check if review found critical issues
-    if grep -q "P0" plans/implementation-plan.reviews/*.md; then
-      echo "Critical issues found in plan"
-      exit 1
-    fi
-```
-
-## Architecture
-
-### Shell Script Orchestrator
-The [`orchestrator-review.sh`](./orchestrator-review.sh) script:
-1. Validates inputs (plan exists, OpenCode available)
-2. Builds appropriate prompt based on focus area
-3. Launches `opencode run` with specified model
-4. Captures output to file
-5. Creates JSON status file with metadata
-6. Returns exit code for further processing
-
-### Workflow Integration
-Orchestrators work with existing workflows:
-- **Input:** Plan document (from `00-research-and-plan.md`)
-- **Process:** Launches `01-plan-review.md` workflow
-- **Output:** Review addendum appended to plan
-- **Next:** Can feed into `02-finalise-plan.md`
-
-## Configuration
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `REVIEW_MODEL` | Default model to use | OpenCode configured model |
-| `OUTPUT_DIR` | Directory for review outputs | `plans/implementation-plan.reviews` |
-| `TIMEOUT_MINUTES` | Default timeout | 30 |
-
-### Output Files
-
-Each review creates two files:
-1. **Review output** (`*.md`) - Complete review text
-2. **Status file** (`*.json`) - Metadata about the review
-
-Example status file:
-```json
-{
-  "plan_path": "plans/implementation-plan.md",
-  "output_file": "plans/implementation-plan.reviews/20240210-143022-implementation-plan-general-review.md",
-  "model": "<provider/model-a>",
-  "focus": "general",
-  "start_time": "2024-02-10 14:30:22",
-  "end_time": "2024-02-10 14:35:45",
-  "duration_formatted": "5m 23s",
-  "exit_code": 0,
-  "status": "completed"
-}
-```
-
-## Best Practices
-
-1. **Use appropriate models:**
-   - Quick scan → lightweight model
-   - Deep analysis → powerful model
-   - Specialized focus → model with that strength
-
-2. **Set reasonable timeouts:**
-   - Complex plans: 30-60 minutes
-   - Quick reviews: 10-15 minutes
-   - Adjust based on plan complexity
-
-3. **Organize outputs:**
-   - Use consistent naming
-   - Archive old reviews
-   - Link reviews to plans
-
-4. **Handle failures gracefully:**
-   - Check exit codes
-   - Review logs on failure
-   - Have fallback strategies
-
-5. **Monitor costs:**
-   - Different models have different costs
-   - Use cheaper models for initial scans
-   - Reserve expensive models for critical reviews
-
-## Limitations
-
-- Requires OpenCode CLI to be installed and configured
-- Model must be configured in OpenCode (`opencode models` to check)
-- Non-interactive mode may not support all interactive features
-- Review quality depends on model capabilities and prompt quality
-
-## Future Enhancements
-
-Potential additions to the orchestrator:
-- [ ] Parallel multi-model reviews with aggregation
-- [ ] Review comparison and conflict resolution
-- [ ] Automated review scheduling
-- [ ] Integration with plan workflow (auto-launch after plan creation)
-- [ ] Review templates for different project types
-
-## Related Workflows
-
-- **[`01-planning-and-organizing/01-plan-review.md`](../../01-planning-and-organizing/01-plan-review.md)** - The actual review workflow being executed
-- **[`01-planning-and-organizing/00-research-and-plan.md`](../../01-planning-and-organizing/00-research-and-plan.md)** - Create plans that can be reviewed
-- **[`01-planning-and-organizing/02-finalise-plan.md`](../../01-planning-and-organizing/02-finalise-plan.md)** - Process review feedback
-
-## Getting Help
-
-```bash
-# Show usage information
-./orchestrator-review.sh --help
-
-# Check if OpenCode is available
-opencode --version
-
-# List available models
-opencode models
-```
+Return zero only for a completed run; return nonzero on any isolation or execution failure. Stderr is discarded. Both canaries have a two-minute limit. A canary pass is evidence for that harness and run only. See [health checks](../../00-project-setup/12-health-check.md). The stub-only checks exercise the host protocol and refusal paths, **not** real model behavior or isolation.

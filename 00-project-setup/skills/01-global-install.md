@@ -1,6 +1,6 @@
 # Phase 1: Global install (fresh machine)
 
-Run once per machine after Workflow-Scripts is synced. Assumes packs are **not** yet installed. Skip individual steps when verification already shows them present.
+Optional, not part of sync. First inventory enabled sources read-only. Each installation, removal, plugin toggle, machine-wide configuration or hook requires explicit approval. Review the exact installer and package revisions, client targets and rollback before continuing. Commands below illustrate options: use a verified local installer and immutable inputs; if you cannot pin them, stop. Assumes packs are **not** yet installed. Skip individual steps when verification already shows them present.
 
 Full roles and clash rules: [precedence.md](./precedence.md). Orchestrator: [README.md](./README.md).
 
@@ -21,25 +21,25 @@ Full roles and clash rules: [precedence.md](./precedence.md). Orchestrator: [REA
 3. [ ] **Install Impeccable globally**
 
 ```bash
-npx impeccable install -y --scope=global --providers=claude,codex,cursor,pi,grok
+impeccable install --scope=global --providers=claude,codex,cursor,pi,grok
 ```
 
-   Per-harness product interview (`/impeccable init`) is a **project** step—see [03-project-scaffold.md](./03-project-scaffold.md). Approve hooks when prompted (Grok may need `/hooks-trust`).
+   Per-harness product interview (`/impeccable init`) is a **project** step—see [03-project-scaffold.md](./03-project-scaffold.md). Review hooks and get separate permission before granting trust (Grok may need `/hooks-trust`).
 
 4. [ ] **Install find-skills**
 
 ```bash
-npx skills add vercel-labs/skills --skill find-skills -g -y \
+skills add vercel-labs/skills --skill find-skills -g \
   -a claude-code -a cursor -a codex -a pi
 ```
 
 5. [ ] **Install React Doctor** (prefer installer; skills.sh fallback)
 
 ```bash
-npx react-doctor@latest install
+react-doctor install
 # prefer global + detected agents; optional agent hooks when offered
 # fallback:
-# npx skills add millionco/react-doctor --skill react-doctor -g -y \
+# skills add millionco/react-doctor --skill react-doctor -g \
 #   -a claude-code -a cursor -a codex -a pi
 ```
 
@@ -48,14 +48,14 @@ npx react-doctor@latest install
 6. [ ] **Install official shadcn skill** (after marketplace shadcn is disabled)
 
 ```bash
-npx skills add shadcn-ui/ui --skill shadcn -g -y \
+skills add shadcn-ui/ui --skill shadcn -g \
   -a claude-code -a cursor -a codex -a pi
 ```
 
 7. [ ] **Install / confirm Matt Pocock skills** (skills.sh path only—do not also `/plugin install mattpocock-skills`)
 
 ```bash
-npx skills@latest add mattpocock/skills -g
+skills add mattpocock/skills -g
 # pick skills + setup-matt-pocock-skills
 ```
 
@@ -72,7 +72,7 @@ npx skills@latest add mattpocock/skills -g
 9. [ ] **Verify**
 
 ```bash
-npx skills list -g
+skills list -g
 ```
 
    Expect: Impeccable, official shadcn, find-skills, React Doctor, Matt Pocock skills present; clashers absent. Reload CLIs / open a new Agent session.

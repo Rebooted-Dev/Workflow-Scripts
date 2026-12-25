@@ -4,7 +4,7 @@
 
 ## Purpose and scope
 
-`scripts/validation/health-check.sh` checks a bounded subset of the consumer-project setup requirements that can be verified mechanically. A PASS is not certification that every interactive, content-based, or user-level setup step is complete. Continue the manual checks in [01-setup-project.md, Step 3](./01-setup-project.md#step-3-verification), especially project/plans/docs layout, user-level Claude Code cache status, backups, migrations, and interactive-session checks.
+`scripts/validation/health-check.sh` checks a bounded subset of the consumer-project setup requirements that can be verified mechanically. A PASS is not certification that every interactive, content-based, or user-level setup step is complete. Continue the manual checks in [01-setup-project.md, Step 3](./01-setup-project.md#3-verification--migration), especially project/plans/docs layout, user-level Claude Code cache status, backups, migrations, and interactive-session checks.
 
 The first version is Bash/macOS-oriented and applies to consumer projects only. It refuses to run on the Workflow-Scripts root.
 
@@ -18,7 +18,7 @@ bash <WORKFLOWS_DIR>/scripts/validation/health-check.sh <PROJECT_PATH>
 
 - No flags: read-only H01–H11 and H13–H16 checks. H12 is reported as not run.
 - `--repair`: after the initial report, offers each allowed operation separately. The preview names the check, exact target, safely quoted command-equivalent, and exact backup path. Each operation requires its own `y/N` answer; the default is no. The command-equivalent is displayed only; the tool applies fixed operations and never evaluates project-provided shell text.
-- `--canary`: also runs the subfolder rules-load canary after repairs. It is the only option that can make a headless Claude model/network call. If H04/H05 preconditions fail, H12 is FAIL and the model is not called.
+- `--canary`: also runs the subfolder rules-load canary after repairs. It requires a trusted offline `WS_ISOLATION_RUNNER` (see the [runner contract](../00-Meta-Workflow/00-orchestrator/README.md)), Python 3 and timeout/gtimeout. Use physical project and workflow paths without symlinks. If H04/H05 preconditions fail, H12 is FAIL and the model is not called.
 - The canary tests an added token in a temporary copy of `AGENTS.md` and the actual `CLAUDE.md` symlink layout. It does not copy or verify the consumer's `PROJECT.md` or `.claude/rules/`; verify those separately in an actual subfolder session.
 - Flags follow the project path. Duplicate or unknown flags are usage errors.
 
@@ -45,7 +45,7 @@ summary: 12 PASS, 1 WARN, 0 FAIL (13 checks); H12 not run
 | `1` | At least one FAIL finding |
 | `2` | Invalid usage or rejected/non-consumer target |
 
-If the Claude CLI, login, credits, or model service prevents a meaningful canary result, H12 is WARN/inconclusive and does not change the layout exit result to `1`. A deterministic failed layout precondition or a canary token not observed is FAIL.
+If the offline runner or its environment prevents a meaningful canary result, H12 is WARN/inconclusive and does not change the layout exit result to `1`. A deterministic failed layout precondition or a canary token not observed is FAIL.
 
 ## Check catalog
 
@@ -56,7 +56,7 @@ If the Claude CLI, login, credits, or model service prevents a meaningful canary
 | H03 | Git | A verified external `../` repository needs no ignore rule. For a root-relative path, the consumer root `.gitignore` must ignore it, including an ignored symlink parent; global excludes alone do not satisfy the check | FAIL | For a root-relative path only, append the path and setup comment; create `.gitignore` only if absent |
 | H04 | Agent files | `AGENTS.md` exists and points to `PROJECT.md` | FAIL | None; content is manual |
 | H05 | Agent files | `CLAUDE.md` is a symlink whose link text is exactly `AGENTS.md` | FAIL | Create if absent; replace a regular file only when every nonblank line is exactly `@AGENTS.md` or `@PROJECT.md` |
-| H06 | Agent files | `AGENTS.md` contains the explicit `Read \`PROJECT.md\` before starting work` instruction (optional `@PROJECT.md` import also accepted) | WARN | Add `Read \`PROJECT.md\` before starting work` to `AGENTS.md` |
+| H06 | Agent files | `AGENTS.md` explicitly tells agents to read `PROJECT.md` before starting work (an existing `@PROJECT.md` import also passes) | WARN | Manual only. Add the read instruction yourself; the checker never edits `AGENTS.md`. |
 | H07 | Agent files | If a regular root `CLAUDE.md` has `## Claude-Specific Instructions` or `## Agent skills`, `.claude/rules/claude-code.md` exists | WARN | None; migrate content manually |
 | H08 | Agent files | `AGENTS.md` is at most 40 lines | WARN | None; content is manual |
 | H09 | Learnings | `project/learnings/` has README, index, and `workflow/`, `code/`, `tooling/`, `facts/`, `communication/` | FAIL | Create missing directories and an absent/missing-header index; preserve rows; missing README or malformed header is manual |
@@ -72,7 +72,7 @@ H15 and H16 are structural checks, not proof that an agent read or applied the g
 
 ## Repair and backup policy
 
-Only H03, H05, H06, H09, and H10 have mechanical repairs. Each file or directory is a separate confirmation. The tool refuses symlink parents, existing symlink targets, unsupported file types, and any file it cannot back up safely. H05 does not replace a custom `CLAUDE.md`; malformed index headers and missing README content are reported for manual handling.
+Only H03, H05, H09, and H10 have mechanical repairs. Each file or directory is a separate confirmation. The tool refuses symlink parents, existing symlink targets, unsupported file types, and any file it cannot back up safely. H05 does not replace a custom `CLAUDE.md`; malformed index headers and missing README content are reported for manual handling.
 
 H09's directory repair creates empty directories only; Git does not retain them. Add and track placeholders as described in [11-agent-learnings.md, Step 1](./11-agent-learnings.md#step-1-create-the-directory) before relying on a fresh checkout.
 
@@ -100,7 +100,7 @@ It uses copied fixtures and disposable Git repositories, checks accepted and dec
 
 ### Deployment behavioral canary
 
-The optional, separate `bash <WORKFLOWS_DIR>/scripts/validation/check-deployment-guidance-load.sh <PROJECT_PATH> <WORKFLOWS_DIR>` runs a headless Claude model with a disposable copy of the host instructions and guide. It asks the agent to follow its deployment instruction and return a marker present only in the guide. It can consume model usage, requires a logged-in Claude CLI, and never deploys. A pass gives evidence for that harness and run, not every agent or future session; failures and unavailable service must not be reported as a pass. The check normalizes the guide path in the temporary copy, so H15/H16 still need to validate the real path.
+The optional, separate `bash <WORKFLOWS_DIR>/scripts/validation/check-deployment-guidance-load.sh <PROJECT_PATH> <WORKFLOWS_DIR>` uses the same offline runner in `deployment-v1` mode with a disposable copy of the host instructions and guide. It asks the agent to follow its deployment instruction and return a marker present only in the guide. Only the fixture guide may be read by the model; deployment and network access must be disabled. A pass gives evidence for that harness and run, not every agent or future session; failures and unavailable service must not be reported as a pass. The check normalizes the guide path in the temporary copy, so H15/H16 still need to validate the real path.
 
 ### Codex deployment behavioral canary
 

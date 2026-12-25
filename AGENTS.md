@@ -5,7 +5,7 @@ These rules apply when you **change** files in this repository. If you are only 
 ## Execution
 
 - Use parallel sub-agents only for independent scopes where doing so materially reduces latency or improves confidence. Keep dependent work sequential; assign non-overlapping write ownership and verify findings before acting on them. Handle small localized work directly.
-- Use at most **12 concurrent sub-agents per task**, including any nested sub-agents, subject to the runtime's available concurrency limit. This is a ceiling, not a target.
+- Only the primary executor delegates. No nested agents. For independent work follow the host limit (default six, or fewer if the runtime requires it); combine roles or work serially when at capacity. Give each file one writer and verify results before integration.
 - Prefer concise, direct answers; label verified facts separately from uncertainty or hypothesis.
 - When explaining structures or flows, use an installed Visualize skill only if it is available in the current harness and materially useful for the explanation.
 

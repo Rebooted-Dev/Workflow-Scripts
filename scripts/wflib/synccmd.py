@@ -124,9 +124,10 @@ def cmd_sync(args):
     for item in targets:
         real_path = item["real_path"]
         consumers = ", ".join(item["consumers"])
-        is_repo = _run_git(real_path, ["rev-parse", "--is-inside-work-tree"])
-        if is_repo.returncode != 0 or is_repo.stdout.strip() != "true":
-            print(f"FAIL  {real_path} ({consumers}): not a git repository", file=sys.stderr)
+        root = _run_git(real_path, ["rev-parse", "--show-toplevel", "--show-prefix"])
+        # At the physical checkout root Git prints the top-level and an empty prefix.
+        if root.returncode != 0 or root.stdout != f"{real_path}\n\n":
+            print(f"FAIL  {real_path} ({consumers}): not its own git repository root", file=sys.stderr)
             failures += 1
             continue
         remote_proc = _run_git(real_path, ["remote", "get-url", "origin"])

@@ -131,27 +131,39 @@ export default defineConfig({
 
 **Verify:** After `npm run build`, open `dist/index.html`. Script and link hrefs must be relative (e.g. `./assets/index-xxx.js`), not absolute (`/assets/...`).
 
-**Production load (Vite only):** In `desktop/main.ts`, for production use `mainWindow.loadFile(path.join(__dirname, '..', '..', '..', 'dist', 'index.html'))` instead of `loadURL(PROD_APP_ORIGIN)`.
+**Production load (Vite only):** Set `PACKAGED_RENDERER` below to `'file'` for `dist/index.html` or `'app'` for custom protocol assets. Neither starts Next.js. For `'app'`, also copy the privileged scheme registration and `protocol.handle` from [01a Option 2](01a-MACOS_ELECTRON_GUIDE.md#critical-loading-the-renderer-in-production), using `RENDERER_DIR` as `rendererDir` before creating the window.
 
 ---
 
 ### 1.3 Main Process Template
 
-Create `desktop/main.ts`:
+Copy [01a's shared renderer policy](01a-MACOS_ELECTRON_GUIDE.md#shared-renderer-policy) into `desktop/renderer-policy.ts`, then create `desktop/main.ts`. The guard parses URLs, rejects credentials and malformed input, checks only the selected loopback origin (including port), exact file entry or contained `app://localhost` asset, and denies popups. Never compare opaque origins.
 
 ```typescript
 import { app, BrowserWindow, ipcMain, shell, screen } from 'electron';
 import * as path from 'path';
 import { spawn } from 'child_process';
+import { allowsRenderer, guardRenderer } from './renderer-policy';
 
-const DEV_APP_ORIGIN = 'http://localhost:9002';  // Your dev server port
-const PROD_APP_ORIGIN = 'http://localhost:3000'; // Production Next.js port
+const DEV_APP_ORIGIN = 'http://127.0.0.1:9002';
+const PROD_APP_ORIGIN = 'http://127.0.0.1:3000';
+const PACKAGED_RENDERER: 'http' | 'file' | 'app' = 'http';
+const RENDERER_DIR = path.resolve(__dirname, '..', '..', '..', 'dist');
+
+function selectedRenderer() {
+  if (!app.isPackaged) return { mode: 'http', origin: DEV_APP_ORIGIN } as const;
+  switch (PACKAGED_RENDERER) {
+    case 'http': return { mode: 'http', origin: PROD_APP_ORIGIN } as const;
+    case 'file': return { mode: 'file', entry: path.join(RENDERER_DIR, 'index.html') } as const;
+    case 'app': return { mode: 'app', root: RENDERER_DIR } as const;
+  }
+}
 
 let mainWindow: BrowserWindow | null = null;
 let serverProcess: ReturnType<typeof spawn> | null = null;
 
 function createWindow(): BrowserWindow {
-  const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
+  const isDev = !app.isPackaged;
 
   // Optional: macOS – use full vertical space (excludes menu bar and dock)
   const primaryDisplay = screen.getPrimaryDisplay();
@@ -187,13 +199,14 @@ function createWindow(): BrowserWindow {
     show: false,  // Show when ready
   });
 
-  if (isDev) {
-    mainWindow.loadURL(DEV_APP_ORIGIN);
-    mainWindow.webContents.openDevTools();
-  } else {
-    // Production: load from embedded Next.js server (or for Vite: loadFile from dist – see §1.2)
-    mainWindow.loadURL(PROD_APP_ORIGIN);
+  const renderer = selectedRenderer();
+  guardRenderer(mainWindow, renderer);
+  switch (renderer.mode) {
+    case 'http': mainWindow.loadURL(renderer.origin); break;
+    case 'file': mainWindow.loadFile(renderer.entry); break;
+    case 'app': mainWindow.loadURL('app://localhost/index.html'); break;
   }
+  if (isDev) mainWindow.webContents.openDevTools();
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
@@ -248,42 +261,66 @@ ipcMain.handle('minimize-window', () => {
   mainWindow?.minimize();
 });
 
-ipcMain.handle('open-external', async (_, url: string) => {
-  if (url.startsWith('https://')) {
-    await shell.openExternal(url);
-    return true;
-  }
-  return false;
+// Replace with reviewed, exact destinations only; never forward arbitrary HTTPS.
+const helpURL = 'https://example.com/help';
+ipcMain.handle('open-external', async (event, url: unknown) => {
+  const frame = event.senderFrame;
+  if (!mainWindow || !frame || frame !== mainWindow.webContents.mainFrame ||
+      !allowsRenderer(frame.url, selectedRenderer()) || url !== helpURL) return false;
+  await shell.openExternal(helpURL);
+  return true;
 });
 
 // Production: Start embedded Next.js server
 async function startNextServer(): Promise<void> {
-  // Path: dist/electron/main/ -> dist/electron/ -> dist/ -> project root
-  const standaloneDir = path.join(__dirname, '..', '..', '..', '.next', 'standalone');
+  const standaloneDir = path.join(process.resourcesPath, 'app.asar.unpacked', '.next', 'standalone');
   const serverScript = path.join(standaloneDir, 'server.js');
   
-  serverProcess = spawn(process.execPath, [serverScript], {
-    env: { ...process.env, NODE_ENV: 'production', PORT: '3000' },
+  const child = spawn(process.execPath, [serverScript], {
+    env: {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      NODE_ENV: 'production',
+      HOSTNAME: '127.0.0.1',
+      PORT: '3000',
+    },
     cwd: standaloneDir,
+    stdio: 'inherit',
   });
-  
-  // Wait for server to be ready...
+  serverProcess = child;
+  let failure: Error | undefined;
+  child.once('error', error => { failure = error; });
+  child.once('exit', () => { failure = Error('Next.js exited'); });
+  const deadline = Date.now() + 15000;
+  while (!failure && Date.now() < deadline) {
+    try {
+      const response = await fetch(`${PROD_APP_ORIGIN}/api/health`, {
+        redirect: 'error', signal: AbortSignal.timeout(1000),
+      });
+      if (!failure && response.ok) return;
+    } catch { /* still starting */ }
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  child.kill();
+  throw failure ?? Error('Next.js health check timed out');
 }
 
 app.whenReady().then(async () => {
-  if (!app.isPackaged) {
-    createWindow();  // Dev: Next.js already running externally
-  } else {
-    await startNextServer();
-    createWindow();
-  }
+  if (app.isPackaged && PACKAGED_RENDERER === 'http') await startNextServer();
+  createWindow();
+}).catch(error => {
+  console.error(error);
+  app.quit();
 });
 
+app.on('before-quit', () => serverProcess?.kill());
 app.on('window-all-closed', () => {
   serverProcess?.kill();
   if (process.platform !== 'darwin') app.quit();
 });
 ```
+
+Keep the Electron `RunAsNode` fuse enabled for this design. Provide `/api/health` or substitute your health route. Verify the child PID owns **only** `127.0.0.1:3000` and test a port collision; a successful HTTP probe alone cannot authenticate a listener. Where other local processes are untrusted, require a per-launch secret from the child in the health response before loading.
 
 ### 1.5 Preload Script Template
 
@@ -599,7 +636,7 @@ process.on('SIGTERM', cleanup);
 
 async function startNextDev() {
   return new Promise((resolve, reject) => {
-    nextProcess = spawn('npx', ['next', 'dev', '-p', DEV_PORT.toString()], {
+    nextProcess = spawn('npx', ['next', 'dev', '-H', '127.0.0.1', '-p', DEV_PORT.toString()], {
       stdio: 'pipe',
       env: { ...process.env, PORT: DEV_PORT.toString() }
     });
@@ -685,7 +722,7 @@ main();
 
 ```javascript
 // In desktop/main.ts
-const DEV_APP_ORIGIN = 'http://localhost:9002';
+const DEV_APP_ORIGIN = 'http://127.0.0.1:9002';
 
 // In scripts/dev-electron.js
 const DEV_PORT = 9002;
@@ -700,7 +737,8 @@ const DEV_PORT = 9002;
 ```javascript
 // In desktop/main.ts
 const devPort = process.env.NEXT_DEV_PORT || '9002';
-const DEV_APP_ORIGIN = `http://localhost:${devPort}`;
+if (!/^[1-9]\d{0,4}$/.test(devPort) || Number(devPort) > 65535) throw Error('Invalid port');
+const DEV_APP_ORIGIN = `http://127.0.0.1:${devPort}`;
 ```
 
 ---
@@ -849,18 +887,10 @@ In `desktop/main.ts`, use paths relative to `__dirname`:
 // Preload: from main/ to preload/
 const preloadPath = path.join(__dirname, '..', 'preload', 'preload.js');
 
-// Next.js standalone: 3 levels up from main/
-// main/ → electron/ → dist/ → asar root
-const standaloneDir = path.join(__dirname, '..', '..', '..', '.next', 'standalone');
-
-// Handle unpacked asar in production
-let serverScript = path.join(standaloneDir, 'server.js');
-if (app.isPackaged) {
-  const unpackedDir = standaloneDir.replace('app.asar', 'app.asar.unpacked');
-  if (fs.existsSync(path.join(unpackedDir, 'server.js'))) {
-    serverScript = path.join(unpackedDir, 'server.js');
-  }
-}
+// Packaged Next.js only: use real files for BOTH cwd and entry, never fall back to ASAR.
+const standaloneDir = path.join(process.resourcesPath, 'app.asar.unpacked', '.next', 'standalone');
+const serverScript = path.join(standaloneDir, 'server.js');
+// Spawn as in §1.4: cwd: standaloneDir, ELECTRON_RUN_AS_NODE: '1', HOSTNAME: '127.0.0.1'.
 ```
 
 ---
@@ -878,7 +908,7 @@ if (app.isPackaged) {
 ### 5.2 Phase 2 Verification (Dev workflow)
 
 - [ ] `npm run dev:electron` starts Next.js dev server
-- [ ] Electron launches and loads from `http://localhost:9002`
+- [ ] Electron launches and loads from `http://127.0.0.1:9002`
 - [ ] Hot reload works for main.ts changes (watch mode rebuilds)
 - [ ] Port conflict is handled (or fails gracefully with clear error)
 

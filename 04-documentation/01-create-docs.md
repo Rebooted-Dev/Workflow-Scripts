@@ -21,7 +21,7 @@ Perform a detailed review of a project's codebase and produce a cohesive documen
 - Generate documentation from scratch
 - Create a complete documentation structure
 - Cover all major aspects of the project
-- Use parallel agents for efficiency
+- Follow [workflow sizing](../00-Meta-Workflow/00-meta/workflow-applicability.md). These are responsibilities, not separate agents. Work directly on small tasks. Only the primary executor may delegate independent work, within the host limit (default six). Assign disjoint files, reconcile dependencies sequentially and verify findings before edits.
 
 ## Inputs
 - Repository root.
@@ -104,7 +104,7 @@ Phase 3: Technical (P2-P3)           │
 ```
 
 ### Phase 1: Discovery and Analysis
-1. **Scan the codebase using parallel agents.** Suggested agent roles (spawn additional agents as needed). Each agent should read code files in parallel batches (read multiple files concurrently) and produce a short, source-backed outline (include file paths for key claims):
+1. **Scan the codebase.** Cover only topics relevant to the project:
    - Scan project structure and identify entry points (read package.json, main files, config files in parallel batches)
    - Understand application architecture and system design (read architecture files, service files in parallel batches)
    - Analyze code organization and module structure (read source directories in parallel batches)
@@ -113,13 +113,7 @@ Phase 3: Technical (P2-P3)           │
    - Review UI/UX components and design patterns (read component files, styles, design files in parallel batches)
    - Analyze testing structure and patterns (read test files in parallel batches)
    - Review deployment configuration and infrastructure (read deployment configs, Dockerfiles, CI/CD files in parallel batches)
-   - [Spawn additional agents if you discover other documentation needs, such as:
-     - Security documentation
-     - Performance documentation
-     - Troubleshooting guides
-     - Migration guides
-     - API documentation]
-   Agents should batch read files concurrently to maximize scanning speed.
+   - Check whether security, performance, troubleshooting or migration guides are needed.
 
    Output from each agent (recommended format):
    - "What exists" (bullet list)
@@ -151,24 +145,24 @@ Phase 3: Technical (P2-P3)           │
 ### Parallel Writing Map (role buckets; cap per `AGENTS.md`)
 Group documentation areas into roles bounded by [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and [`../00-Meta-Workflow/00-meta/agent-spawning-policy.md`](../00-Meta-Workflow/00-meta/agent-spawning-policy.md): never exceed the host cap declared in the host `AGENTS.md` (default 6 agents per session). Merge adjacent buckets A–M into ≤ host-cap parallel agents:
 
-- Agent A (P0): Root `README.md` + linkouts.
-- Agent B (P0): `docs/user-manual.md` (or `docs/user-manual/` if it exceeds a reasonable length or has multiple distinct personas/workflows).
-- Agent C (P1): `docs/architecture/README.md` + `docs/architecture/systems-architecture.md` + `docs/architecture/code-architecture.md`.
-- Agent D (P1): `docs/architecture/file-map.md` (navigation-focused; do not restate architecture).
-- Agent E (P1): `docs/api/README.md` + API/interface pages.
-- Agent F (P1): `docs/data/README.md` + `docs/data/data-models.md`.
-- Agent G (P1): `docs/deployment/README.md` + deployment guides.
-- Agent H (P2): `docs/testing/README.md` + testing docs.
-- Agent I (P2): `docs/code/README.md` + `docs/code/modules.md` + `docs/code/classes.md`.
-- Agent J (P3): `docs/design/README.md` + `docs/design/ui-ux-specifications.md`.
-- Agent K (P3): `docs/src-examples/`.
-- Agent L (P3): `docs/tutorials/`.
-- Agent M (Integration): cross-linking, dedupe pass, terminology consistency, `docs/README.md` navigation.
+- Role A (P0): Root `README.md` + linkouts.
+- Role B (P0): `docs/user-manual.md` (or `docs/user-manual/` if it exceeds a reasonable length or has multiple distinct personas/workflows).
+- Role C (P1): `docs/architecture/README.md` + `docs/architecture/systems-architecture.md` + `docs/architecture/code-architecture.md`.
+- Role D (P1): `docs/architecture/file-map.md` (navigation-focused; do not restate architecture).
+- Role E (P1): `docs/api/README.md` + API/interface pages.
+- Role F (P1): `docs/data/README.md` + `docs/data/data-models.md`.
+- Role G (P1): `docs/deployment/README.md` + deployment guides.
+- Role H (P2): `docs/testing/README.md` + testing docs.
+- Role I (P2): `docs/code/README.md` + `docs/code/modules.md` + `docs/code/classes.md`.
+- Role J (P3): `docs/design/README.md` + `docs/design/ui-ux-specifications.md`.
+- Role K (P3): `docs/src-examples/`.
+- Role L (P3): `docs/tutorials/`.
+- Role M (Integration): cross-linking, dedupe pass, terminology consistency, `docs/README.md` navigation.
 
-If you have fewer agents available, merge adjacent responsibilities (e.g., Agent C + D, or Agent K + L).
+Combine the roles below into the fewest independent assignments. The primary executor owns integration after all writers finish.
 
 ### Phase 2: Generate Core Documentation (P0) (parallel writing)
-5. **Generate root `README.md` (Agent A):**
+5. **Generate root `README.md` (Role A):**
     - Project overview and purpose.
     - Quick start guide.
     - Installation and setup instructions.
@@ -177,7 +171,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
     - Project structure overview.
    - Follow the Root README template in `./00-doc-templates.md`.
 
-6. **Generate user manual (Agent B):**
+6. **Generate user manual (Role B):**
     - Create `docs/user-manual.md` or `docs/user-manual/`.
     - Decision rule: use a directory when the manual contains multiple distinct workflows/personas OR would exceed a reasonable length as a single page.
     - Concise guide for end users.
@@ -186,7 +180,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
     - Troubleshooting common issues.
 
 ### Phase 3: Generate Technical Documentation (P1) (parallel writing)
-7. **Generate systems architecture documentation (Agent C):**
+7. **Generate systems architecture documentation (Role C):**
     - Create `docs/architecture/systems-architecture.md`.
     - High-level system design.
     - Component interactions.
@@ -195,7 +189,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
     - System boundaries and external dependencies.
    - Follow the Systems Architecture template in `./00-doc-templates.md`.
 
-8. **Generate code architecture documentation (Agent C):**
+8. **Generate code architecture documentation (Role C):**
     - Create `docs/architecture/code-architecture.md`.
     - Code organization principles.
     - Directory structure and conventions.
@@ -203,7 +197,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
     - Module organization strategy.
    - Follow the Code Architecture template in `./00-doc-templates.md`.
 
-9. **Generate file map of codebase (Agent D):**
+9. **Generate file map of codebase (Role D):**
     - Create `docs/architecture/file-map.md`.
     - Directory tree structure.
     - File purpose descriptions.
@@ -211,7 +205,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
     - Key files and their roles.
    Guardrail: keep it navigational; do not restate architecture rationale already covered in `docs/architecture/code-architecture.md`.
 
-10. **Generate API/interface usage documentation (Agent E):**
+10. **Generate API/interface usage documentation (Role E):**
     - Create `docs/api/README.md` (overview) and individual API docs as needed.
     - API endpoints and methods (if applicable).
     - Request/response formats.
@@ -221,7 +215,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
     - Rate limits and constraints (only if present).
    - Follow the API / Interfaces templates in `./00-doc-templates.md`.
 
-11. **Generate data structures and data models documentation (Agent F):**
+11. **Generate data structures and data models documentation (Role F):**
      - Create `docs/data/data-models.md` or split into multiple files if needed.
      - Database schemas (if applicable).
      - Data structures and types.
@@ -230,7 +224,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
      - Validation rules and constraints.
     - Follow the Data templates in `./00-doc-templates.md`.
 
-12. **Generate deployment information (Agent G):**
+12. **Generate deployment information (Role G):**
      - Create `docs/deployment/README.md` and related deployment guides.
      - Deployment prerequisites.
      - Step-by-step deployment instructions.
@@ -242,7 +236,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
    - Follow the Deployment template in `./00-doc-templates.md`.
 
 ### Phase 4: Generate Detailed Technical Documentation (P2)
-13. **Generate code modules and inter-relationship documentation (Agent I):**
+13. **Generate code modules and inter-relationship documentation (Role I):**
      - Create `docs/code/modules.md` or split by module category.
      - Module descriptions and responsibilities.
      - Module dependencies and relationships.
@@ -251,7 +245,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
      - Module boundaries and interfaces.
    Guardrail: avoid repeating file-by-file descriptions already covered in `docs/architecture/file-map.md`.
 
-14. **Generate class design and architecture documentation (Agent I):**
+14. **Generate class design and architecture documentation (Role I):**
      - Create `docs/code/classes.md` or split by class category.
      - Class hierarchy and inheritance.
      - Class responsibilities and methods.
@@ -260,7 +254,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
      - Interface definitions.
    Note: if the project is not class-based, replace this with "key abstractions" documentation (functions, hooks, services, modules).
 
-15. **Generate testing system documentation (Agent H):**
+15. **Generate testing system documentation (Role H):**
      - Create `docs/testing/README.md` and related testing docs.
      - Testing strategy and approach.
      - Test structure and organization.
@@ -270,7 +264,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
      - Testing best practices.
 
 ### Phase 5: Generate Enhanced Documentation (P3)
-16. **Generate UI/UX specifications and design language (Agent J):**
+16. **Generate UI/UX specifications and design language (Role J):**
      - Create `docs/design/ui-ux-specifications.md` or split into multiple files.
      - Design principles and philosophy.
      - Component library documentation.
@@ -281,7 +275,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
      - User flow diagrams.
    Note: if no UI exists, document "current state" and "intended location/patterns" rather than fabricating a design system.
 
-17. **Generate code examples (Agent K):**
+17. **Generate code examples (Role K):**
      - Create `docs/src-examples/` directory.
      - Generate practical code examples for common use cases.
      - Examples for API usage.
@@ -290,7 +284,7 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
      - Examples for common patterns.
      - Each example should be self-contained, include minimal necessary comments, and state prerequisites (commands/env vars).
 
-18. **Generate tutorials (Agent L):**
+18. **Generate tutorials (Role L):**
      - Create `docs/tutorials/` directory.
      - Step-by-step tutorials for common tasks.
      - Getting started tutorials.
@@ -316,23 +310,23 @@ If you have fewer agents available, merge adjacent responsibilities (e.g., Agent
    Also create sub-indexes (brief READMEs) where useful:
    - `docs/architecture/README.md`, `docs/api/README.md`, `docs/data/README.md`, `docs/code/README.md`, `docs/deployment/README.md`, `docs/testing/README.md`, `docs/design/README.md`
 
-20. **Create documentation index (Agent M):**
+20. **Create documentation index (Role M):**
      - Create or update `docs/README.md` as the main navigation hub.
      - Provide clear navigation to all documentation.
      - Organize by audience (users, developers, contributors).
      - Include quick links to most common docs.
 
-21. **Cross-reference related documentation (Agent M):**
+21. **Cross-reference related documentation (Role M):**
      - Add links between related documents.
      - Ensure navigation flows logically.
      - Remove redundancy where appropriate.
      - Add "See also" sections where relevant.
 
-22. **Add diagrams and visual aids (Agents C/D/E/F/I as applicable; Agent M validates):**
+22. **Add diagrams and visual aids (Role C/D/E/F/I as applicable; Role M validates):**
       - Create text-based diagrams where they clarify complex systems.
       - **ASCII art diagrams**: See `./ascii-art-prompts.md` for prompts, character reference, and the quality checklist.
 
-23. **Verification pass (required; Agent M):**
+23. **Verification pass (required; Role M):**
     - Spot-check every doc for non-speculative claims.
     - Ensure key claims cite the implementation via file paths (and optionally symbol names).
     - Run link checks manually by navigating `docs/README.md` and following links.
@@ -433,8 +427,7 @@ When workflows generate reports or analysis documents, follow the naming convent
 - **[`../02-code-build/01-execution.md`](../02-code-build/01-execution.md)** - Update documentation after code changes
 
 ## Notes
-- Use parallel agents throughout to maximize efficiency.
-- When reading files, agents should read multiple files concurrently (parallel batch reading) rather than sequentially.
+- Batch independent reads when useful. Work serially for shared files or dependent tasks.
 - Verify all documentation against the actual codebase before finalizing.
 - Keep documentation focused and avoid speculative content.
 - Split large documents into multiple files when they exceed reasonable length or cover multiple distinct topics.

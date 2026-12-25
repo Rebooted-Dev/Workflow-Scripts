@@ -107,9 +107,17 @@ make_case() {
       rm -f "$root/CLAUDE.md"
       printf '@AGENTS.md\n\n## Claude-Specific Instructions\nkeep this content\n' > "$root/CLAUDE.md"
       ;;
-    no-project-import)
+    no-project-import|ambiguous-project-read)
       awk '$0 != "@PROJECT.md" && $0 !~ /Read `PROJECT\.md` before starting work/' "$root/AGENTS.md" > "$root/AGENTS.md.new"
-      printf 'See PROJECT.md for project facts.\n' >> "$root/AGENTS.md.new"
+      if [ "$name" = ambiguous-project-read ]; then
+        printf 'See PROJECT.md for project facts.\n' >> "$root/AGENTS.md.new"
+      else
+        printf 'Project facts: PROJECT.md\n' >> "$root/AGENTS.md.new"
+      fi
+      mv "$root/AGENTS.md.new" "$root/AGENTS.md"
+      ;;
+    existing-project-import)
+      awk '!/Read `PROJECT\.md` before starting work/' "$root/AGENTS.md" > "$root/AGENTS.md.new"
       mv "$root/AGENTS.md.new" "$root/AGENTS.md"
       ;;
     explicit-project-read)
@@ -349,31 +357,30 @@ if tr -d '\r' < "$tmp_dir/external-missing-repair.out" | grep -Fq 'repair H03:';
 fi
 diff -qr "$before" "$root" >/dev/null || fail 'missing external repository repair changed the project'
 
-stub_bin="$tmp_dir/bin"
+stub_bin="$(cd "$tmp_dir" && pwd -P)/bin"
 mkdir -p "$stub_bin"
-cat > "$stub_bin/claude" <<'STUB'
+cat > "$stub_bin/runner" <<'STUB'
 #!/bin/sh
-printf 'called\n' >> "$CALL_LOG"
-if [ "${STUB_FAIL:-0}" = 1 ]; then
-  printf 'simulated model service failure\n' >&2
-  exit 2
-fi
-token="$(sed -n 's/.*\(CANARY-[0-9][0-9]*-[0-9][0-9]*\).*/\1/p' ../../AGENTS.md | head -1)"
-printf '%s\n' "$token"
+[ "$1" = rules-v1 ] || exit 2
+printf 'called\n' >> "${0%/*}/../canary-calls"
+[ "${0##*/}" != failing ] || exit 2
+sed -n 's/^The canary for this check is \(CANARY-[a-f0-9]*\)\.$/\1/p' ../../AGENTS.md
 STUB
-chmod +x "$stub_bin/claude"
+cp "$stub_bin/runner" "$stub_bin/failing"
+printf '%s\n' '#!/bin/sh' 'shift 3; exec "$@"' > "$stub_bin/timeout"
+chmod +x "$stub_bin/runner" "$stub_bin/failing" "$stub_bin/timeout"
 
 healthy="$(make_case healthy)"
 calls="$tmp_dir/canary-calls"
 set +e
-default_out="$(PATH="$stub_bin:$PATH" CALL_LOG="$calls" bash "$CHECK" "$healthy" 2>&1)"
+default_out="$(PATH="$stub_bin:$PATH" WS_ISOLATION_RUNNER="$stub_bin/runner" bash "$CHECK" "$healthy" 2>&1)"
 default_code=$?
 set -e
 [ "$default_code" -eq 0 ] || fail "default canary-boundary run failed: $default_out"
-[ ! -s "$calls" ] || fail 'default path called the claude stub'
+[ ! -s "$calls" ] || fail 'default path called the runner stub'
 
 set +e
-canary_out="$(PATH="$stub_bin:$PATH" CALL_LOG="$calls" bash "$CHECK" "$healthy" --canary 2>&1)"
+canary_out="$(PATH="$stub_bin:$PATH" WS_ISOLATION_RUNNER="$stub_bin/runner" bash "$CHECK" "$healthy" --canary 2>&1)"
 canary_code=$?
 set -e
 [ "$canary_code" -eq 0 ] || fail "stub canary should pass: $canary_out"
@@ -382,7 +389,7 @@ printf '%s\n' "$canary_out" | grep -Fq 'PASS  H12' || fail "stub canary did not 
 
 : > "$calls"
 set +e
-env STUB_FAIL=1 PATH="$stub_bin:$PATH" CALL_LOG="$calls" bash "$CHECK" "$healthy" --canary > "$tmp_dir/canary-warn.out" 2>&1
+env PATH="$stub_bin:$PATH" WS_ISOLATION_RUNNER="$stub_bin/failing" bash "$CHECK" "$healthy" --canary > "$tmp_dir/canary-warn.out" 2>&1
 canary_env_code=$?
 set -e
 [ "$canary_env_code" -eq 0 ] || fail 'unavailable canary environment should be WARN, not exit 1'
@@ -391,7 +398,7 @@ grep -Fq 'WARN  H12' "$tmp_dir/canary-warn.out" || fail 'unavailable canary did 
 custom="$(make_case custom-claude)"
 : > "$calls"
 set +e
-env PATH="$stub_bin:$PATH" CALL_LOG="$calls" bash "$CHECK" "$custom" --canary > "$tmp_dir/canary-precondition.out" 2>&1
+env PATH="$stub_bin:$PATH" WS_ISOLATION_RUNNER="$stub_bin/runner" bash "$CHECK" "$custom" --canary > "$tmp_dir/canary-precondition.out" 2>&1
 precondition_code=$?
 set -e
 [ "$precondition_code" -eq 1 ] || fail 'failed canary precondition should keep exit 1'
@@ -414,7 +421,15 @@ code="$(pty_run "$root" "$(repeat_answer n 40)" "$tmp_dir/h03-decline.out")"
 [ "$code" -eq 1 ] || fail 'H03 decline should keep the original FAIL'
 grep -Fq 'declined: H03 .gitignore' "$tmp_dir/h03-decline.out" || fail 'H03 decline was not reported'
 cmp -s "$before_gitignore" "$root/.gitignore" || fail 'H03 decline changed .gitignore'
-root="$(repair_case bad-gitignore y 0 "$tmp_dir/h03-accept.out")"
+assert_mode_640() {
+  [ -n "$(find "$1" -perm 0640 -print)" ] || fail "repair changed mode: $1"
+}
+chmod 0640 "$root/.gitignore"
+printf '\n# Workflow-Scripts (separate repo, managed independently)\nWorkflow-Scripts\n' >> "$before_gitignore"
+code="$(pty_run "$root" "$(repeat_answer y 1)" "$tmp_dir/h03-accept.out")"
+[ "$code" -eq 0 ] || fail 'H03 accepted repair failed'
+assert_mode_640 "$root/.gitignore"
+cmp -s "$before_gitignore" "$root/.gitignore" || fail 'H03 did not append exactly one ignore block'
 grep -Fq 'PASS  H03' "$tmp_dir/h03-accept.out" || fail 'H03 accepted repair did not recheck to PASS'
 grep -Fq 'Workflow-Scripts' "$root/.gitignore" || fail 'H03 accepted repair did not add the ignore entry'
 grep -Fq 'backup: project/build/health-check/' "$tmp_dir/h03-accept.out" || fail 'H03 preview omitted its backup path'
@@ -496,18 +511,30 @@ set -e
 [ "$directory_code" -eq 1 ] || fail 'H05 directory target should remain a FAIL'
 [ -d "$root/CLAUDE.md" ] || fail 'H05 replaced an unsupported directory target'
 
-# H06: explicit Read PROJECT.md passes without @PROJECT.md, and missing both warns without mutating AGENTS.md.
-root="$(make_case explicit-project-read)"
-if grep -Fxq '@PROJECT.md' "$root/AGENTS.md"; then fail 'explicit-project-read fixture still had @PROJECT.md'; fi
-before="$tmp_dir/h06-no-anchor-before"
-cp -RP "$root" "$before"
-set +e
-bash "$CHECK" "$root" --repair < /dev/null > "$tmp_dir/h06-explicit.out" 2>&1
-explicit_code=$?
-set -e
-[ "$explicit_code" -eq 0 ] || fail 'H06 explicit read line should pass'
-grep -Fq 'PASS  H06' "$tmp_dir/h06-explicit.out" || fail 'H06 explicit read line did not report PASS'
-diff -qr "$before" "$root" >/dev/null || fail 'H06 explicit read changed AGENTS.md'
+# H06 never offers a write, even with an affirmative terminal answer.
+for fixture in explicit-project-read existing-project-import no-project-import ambiguous-project-read; do
+  root="$(make_case "$fixture")"
+  case "$fixture" in
+    explicit-project-read|existing-project-import) expected=PASS ;;
+    *) expected=WARN ;;
+  esac
+  before="$tmp_dir/h06-$fixture-before"
+  output="$tmp_dir/h06-$fixture.out"
+  chmod 0640 "$root/AGENTS.md"
+  cp -RP "$root" "$before"
+  code="$(pty_run "$root" "$(repeat_answer y 1)" "$output")"
+  [ "$code" -eq 0 ] || fail "H06 $fixture exit $code"
+  grep -Fq "$expected  H06" "$output" || fail "H06 $fixture expected $expected"
+  if grep -Fq 'repair H06:' "$output"; then fail "H06 $fixture offered repair"; fi
+  assert_mode_640 "$root/AGENTS.md"
+  diff -qr "$before" "$root" >/dev/null || fail "H06 $fixture changed project bytes"
+done
+
+assert_header_repair() {
+  assert_mode_640 "$1"
+  # Each canonical header is seven lines; the entire original must follow once.
+  tail -n +8 "$1" | cmp -s "$2" - || fail "header repair changed or duplicated contents: $1"
+}
 
 # H09 prepends a missing canonical header while preserving existing rows.
 root="$(make_case healthy)"
@@ -516,7 +543,9 @@ before_index="$tmp_dir/h09-index-original"
 awk '!/^\| Date[[:space:]]+\| Category/' "$index" > "$index.new"
 mv "$index.new" "$index"
 cp "$index" "$before_index"
+chmod 0640 "$index"
 code="$(pty_run "$root" "$(repeat_answer y 1)" "$tmp_dir/h09-header-accept.out")"
+assert_header_repair "$index" "$before_index"
 [ "$code" -eq 0 ] || fail 'H09 header repair should pass after preserving existing rows'
 grep -Fq 'command-equivalent: prepend canonical learnings index header' "$tmp_dir/h09-header-accept.out" || fail 'H09 header preview omitted its command-equivalent'
 grep -Fq '| Date       | Category | Title | File | Status |' "$index" || fail 'H09 canonical header was not added'
@@ -547,7 +576,10 @@ before_change="$tmp_dir/h10-changelog-original"
 before_trouble="$tmp_dir/h10-troubleshooting-original"
 cp "$change_index" "$before_change"
 cp "$trouble_index" "$before_trouble"
+chmod 0640 "$change_index" "$trouble_index"
 code="$(pty_run "$root" "$(repeat_answer y 2)" "$tmp_dir/h10-header-accept.out")"
+assert_header_repair "$change_index" "$before_change"
+assert_header_repair "$trouble_index" "$before_trouble"
 [ "$code" -eq 0 ] || fail 'H10 header repairs should pass after preserving existing rows'
 grep -Fq 'command-equivalent: prepend canonical changelog index header' "$tmp_dir/h10-header-accept.out" || fail 'H10 changelog-header preview omitted its command-equivalent'
 grep -Fq 'command-equivalent: prepend canonical troubleshooting index header' "$tmp_dir/h10-header-accept.out" || fail 'H10 troubleshooting-header preview omitted its command-equivalent'

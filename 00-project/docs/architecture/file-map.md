@@ -17,6 +17,7 @@ Workflow-Scripts/
 ├── media/                             # Assets (hero banner)
 │
 ├── scripts/
+│   ├── wf                             # Python CLI (wflib/, wf_tests/)
 │   ├── pull-workflows.sh
 │   ├── update-workflows.sh            # Staged-only commit + push
 │   ├── sync-workflow-scripts.sh       # Multi-project batch sync
@@ -25,7 +26,7 @@ Workflow-Scripts/
 │       ├── check-orchestrator-review.sh
 │       ├── check-sync-workflow-scripts.sh
 │       ├── check-update-workflows.sh
-│       └── check-review-workflow-policy.sh
+│       └── wf-selftest.sh
 │
 ├── 00-Meta-Workflow/
 │   ├── 00-orchestrator/               # Delegated review (shell + workflow)
@@ -57,7 +58,7 @@ Workflow-Scripts/
 ├── 07-deployment/                     # Electron, ports, pre-deploy, SEO plans
 ├── 08-API-Integration/                # Genkit, AI SDK, MCP, misc deploy guides
 ├── 10-technical-docs/Gemini/          # Offline Gemini API reference (14 topic files)
-├── 11-Skills/                         # 14 Codex skill bundles
+├── 11-Skills/                         # Removal notice only
 └── 12-SEO-GEO-checklist/              # SEO automation tasks + dashboard plans
 ```
 
@@ -96,9 +97,9 @@ Workflow-Scripts/
 |------|-------|
 | Pull latest workflows | `scripts/pull-workflows.sh` |
 | Publish workflow edits | `scripts/update-workflows.sh` (stage first) |
-| Sync all host projects | `scripts/sync-workflow-scripts.sh` |
+| Preview selected projects | `python3 scripts/wf sync --dry-run --branch "$branch" --target "$project"` |
 | Log a change | `00-project/changelog/` + `index.md` |
 | File a bug fix | `00-project/troubleshooting/` + changelog |
 | File a review report | `00-project/research/` (or host `project/research/`) |
 | Generate docs | `04-documentation/01-create-docs.md` |
-| Pre-publish validation | All five scripts under `scripts/validation/` |
+| Pre-publish validation | [Testing guide](../testing/README.md) and `.github/workflows/validation.yml` |

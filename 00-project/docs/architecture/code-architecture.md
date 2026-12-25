@@ -1,6 +1,6 @@
 # Code Architecture
 
-Workflow-Scripts is primarily a **Markdown instruction library**. Executable code is limited to shell sync/validation scripts and one embedded TypeScript package.
+Workflow-Scripts is primarily a **Markdown instruction library**, supported by the Python CLI and shell helpers.
 
 ## Entry Points
 
@@ -12,18 +12,18 @@ Workflow-Scripts is primarily a **Markdown instruction library**. Executable cod
 | Maintainer push | `scripts/update-workflows.sh` | Commit + push staged changes |
 | Multi-project sync | `scripts/sync-workflow-scripts.sh` | Batch pull across host projects |
 | Orchestrator | `00-Meta-Workflow/00-orchestrator/orchestrator-review.sh` | Delegated plan review |
-| Image generation lib | `08-API-Integration/02-AI-SDK/src-core/@ai-sdk-image-generation/` | Multi-provider image API |
+| Workflow CLI | `scripts/wf` and `scripts/wflib/` | Validation, setup, planning, logging and sync |
 
 ## High-Level Layout
 
 ```
 Workflow-Scripts/
-├── *.md workflows (by category)     ← primary "source code"
-├── scripts/                         ← bash maintenance + validation
+├── *.md workflows (by category)     ← primary instructions
+├── scripts/                         ← Python CLI, shell helpers and tests
 ├── 00-Meta-Workflow/                ← orchestrator, meta templates, reports
 ├── 00-project/                      ← meta changelog, plans, docs, troubleshooting
-├── 11-Skills/*/SKILL.md             ← skill trigger documents
-└── 08-API-Integration/.../src/      ← TypeScript (only substantive code package)
+├── 11-Skills/README.md              ← removal notice
+└── 08-API-Integration/              ← reference material
 ```
 
 ## Layers and Boundaries
@@ -35,7 +35,7 @@ Markdown files define agent-executable processes. They are **not compiled** — 
 Conventions:
 - Numbered prefixes (`01-`, `02-`) indicate sequence within a category
 - **Plans** → `<metadata-root>/plans/`; **review/audit/research reports** → `<metadata-root>/research/` per [naming-conventions.md](../../../00-Meta-Workflow/00-meta/naming-conventions.md)
-- Parallel agents follow [agent-spawning-policy.md](../../../00-Meta-Workflow/00-meta/agent-spawning-policy.md) (3–6 total per session, cap 6)
+- Parallel agents follow [agent-spawning-policy.md](../../../00-Meta-Workflow/00-meta/agent-spawning-policy.md): honor the host limit, default six when absent, no nested trees.
 
 ### Layer 2: Shell automation
 
@@ -57,34 +57,11 @@ Environment variables: `WORKFLOW_SYNC_BASE_DIR`, `WORKFLOWS_BRANCH`, `NON_INTERA
 | `check-orchestrator-review.sh` | Orchestrator review workflow consistency |
 | `check-sync-workflow-scripts.sh` | Sync script portability (bash 3.2, `git -C`, env-var handling) |
 | `check-update-workflows.sh` | Staged-only commit contract for maintainer publish |
-| `check-review-workflow-policy.sh` | Agent policy refs, research output routing, no stale agent caps |
+| `python3 scripts/wf validate --policy-only` | Workflow structure, routing and gate ownership |
 
-### Layer 4: Skills
+### Retired components
 
-Each skill bundle:
-
-```
-11-Skills/<skill-name>/
-├── SKILL.md          ← trigger + workflow pointer
-└── agents/openai.yaml ← agent config stub
-```
-
-Skills are **thin** — they route to full workflows, not duplicate them.
-
-### Layer 5: `@ai-sdk/image-generation`
-
-TypeScript package with provider abstraction:
-
-```
-src/
-├── index.ts           ← public exports
-├── core/              ← generator, registry
-├── providers/         ← openai, google, xai, fal
-├── config/            ← configuration
-└── utils/             ← helpers
-```
-
-Tested with vitest under `tests/unit/`.
+The former skill bundles and embedded SDK snapshot are not distributed here. See the [removal inventory](../../../MOVED.md).
 
 ## Conventions
 
@@ -107,6 +84,4 @@ Tested with vitest under `tests/unit/`.
 ## Extension Points
 
 - Add workflow: new `.md` in appropriate category + update category README
-- Add skill: new directory under `11-Skills/` with `SKILL.md`
 - Add validation: new script under `scripts/validation/`
-- Add provider: extend `providers/` in image-generation package

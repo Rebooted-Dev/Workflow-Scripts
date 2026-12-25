@@ -21,14 +21,26 @@ test -f CLAUDE.md && echo "CLAUDE.md: yes" || echo "CLAUDE.md: MISSING"
 test -f PRODUCT.md && echo "PRODUCT.md: yes" || echo "PRODUCT.md: MISSING"
 
 # Directories
-test -d docs/agents && echo "docs/agents: yes" || echo "docs/agents: MISSING"
+# H13 accepts a complete set in either location, never a split set.
+guides=
+for d in docs/agents project/docs/agents; do
+  if test -f "$d/issue-tracker.md" && test -f "$d/triage-labels.md" && test -f "$d/domain.md"; then
+    guides=$d
+    break
+  fi
+done
+if test -z "$guides"; then
+  echo "Agent guide set: MISSING or split; review both locations before editing"
+else
+  echo "Agent guide set: $guides"
+fi
 test -d project/changelog && echo "project/changelog: yes" || echo "project/changelog: MISSING"
 test -d project/troubleshooting && echo "project/troubleshooting: yes" || echo "project/troubleshooting: MISSING"
 test -d project/plans && echo "project/plans: yes" || echo "project/plans: MISSING"
 test -d project/plans-completed && echo "project/plans-completed: yes" || echo "project/plans-completed: MISSING"
 
 # Docs agents expect
-for f in changelog-and-troubleshooting issue-tracker triage-labels domain; do
+for f in changelog-and-troubleshooting; do
   test -f "docs/agents/${f}.md" && echo "docs/agents/${f}.md: yes" || echo "docs/agents/${f}.md: MISSING"
 done
 
@@ -39,7 +51,7 @@ if [ -f CLAUDE.md ]; then
 fi
 
 # Remote (helps Matt setup choose GitHub vs other)
-git remote -v 2>/dev/null || echo "git remote: unavailable"
+git remote 2>/dev/null || echo "git remote: unavailable"
 
 # Global skills (only if Phase 1 may be incomplete)
 # npx skills list -g
@@ -54,10 +66,10 @@ Also note (human/agent observation, not a file probe):
 
 | Finding | Action (Phase 3) |
 |---------|------------------|
-| Missing `PROJECT.md`, or `AGENTS.md` still holds project facts / fat rules, or harness files lack the import or symlink (`CLAUDE.md` → `AGENTS.md`) | Follow [../01-setup-project.md](../01-setup-project.md) **Updating an existing project…** (or full setup if brand-new). **Do not** wipe changelog/troubleshooting indexes. |
+| Missing `PROJECT.md`, or `AGENTS.md` still holds project facts / fat rules, or harness files lack the import or symlink (`CLAUDE.md` → `AGENTS.md`) | Follow [../01-setup-project.md](../01-setup-project.md) §2.3 (or full setup if brand-new). **Do not** wipe changelog/troubleshooting indexes. |
 | Missing `docs/agents/changelog-and-troubleshooting.md` or `project/{changelog,troubleshooting,plans}` layout | Same: [../01-setup-project.md](../01-setup-project.md) existing-project path; create only missing folders/files. |
-| Missing `docs/agents/issue-tracker.md` or `triage-labels.md` or `domain.md`, or `.claude/rules/claude-code.md` has no `## Agent skills` | Run `/setup-matt-pocock-skills` (see [03-project-scaffold.md](./03-project-scaffold.md)). |
-| UI/product repo and no `PRODUCT.md` | Run `/impeccable init` (interview; do not invent). Approve hooks if prompted. |
+| Neither supported directory has all three agent guides, or `.claude/rules/claude-code.md` has no `## Agent skills` | With approval, run `/setup-matt-pocock-skills` (see [03-project-scaffold.md](./03-project-scaffold.md)). |
+| UI/product repo and no `PRODUCT.md` | With approval, run `/impeccable init` (interview; do not invent). Review each hook and obtain explicit approval before trusting it. |
 | CLI-only / no UI planned and no `PRODUCT.md` | Skip Impeccable until a visual surface is planned. |
 | Phase 1 packs missing globally | Return to [01-global-install.md](./01-global-install.md) before scaffolding. |
 | All relevant probes present | Report **skill context OK**; stop. |

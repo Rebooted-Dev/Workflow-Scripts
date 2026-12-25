@@ -5,10 +5,9 @@
 Workflow-Scripts has **no external HTTP API**. Public interfaces are:
 
 1. **Shell script CLIs** — sync and validation
-2. **Orchestrator CLI** — delegated OpenCode reviews
+2. **Orchestrator CLI** — optional isolated offline reviews
 3. **Markdown workflows** — agent-executable instruction interfaces
-4. **Codex skills** — thin triggers in `11-Skills/`
-5. **`@ai-sdk/image-generation`** — TypeScript library for multi-provider image generation
+4. **`python3 scripts/wf`** — setup, validation, planning, logging and sync. Use `--help` for supported commands.
 
 ## Shell Scripts
 
@@ -57,7 +56,7 @@ Configure via `PROJECTS[]` in the script, `--auto`, or the env vars above.
 ./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh <plan.md> [-m <model>] [options]
 ```
 
-Launches non-interactive OpenCode for plan review. Requires OpenCode CLI installed. Default output: `<plan-dir>/<plan-name>.reviews/<timestamp>-<focus>-review.md`. See [00-Meta-Workflow/00-orchestrator/README.md](../../../00-Meta-Workflow/00-orchestrator/README.md).
+Requires a verified external [isolation runner](../../../00-Meta-Workflow/00-orchestrator/README.md) and a trusted timeout. The plan and any prompt must be beneath the working directory. Only new files directly in `<plan-name>.reviews/` are accepted.
 
 ## Workflow Interfaces
 
@@ -73,19 +72,7 @@ Each workflow Markdown file defines:
 
 Output reports follow `{type}-YYMMDD-HHMM-{model}.md` per [naming-conventions.md](../../../00-Meta-Workflow/00-meta/naming-conventions.md). **Plans** → `<metadata-root>/plans/`; **review/audit/research reports** → `<metadata-root>/research/`.
 
-## `@ai-sdk/image-generation`
-
-Embedded package at `08-API-Integration/02-AI-SDK/src-core/@ai-sdk-image-generation/`.
-
-| Module | Responsibility |
-|--------|----------------|
-| `src/index.ts` | Public exports |
-| `src/core/generator.ts` | Image generation orchestration |
-| `src/core/registry.ts` | Provider registry |
-| `src/providers/*` | OpenAI, Google, xAI, Fal adapters |
-| `src/config/` | Provider configuration |
-
-Run tests: `npm test` from package directory (vitest).
+The former embedded package and skill bundles are [no longer distributed](../../../MOVED.md). The provider guides below are references, not installed modules.
 
 ## Reference Index
 
@@ -103,4 +90,4 @@ Not applicable at the Workflow-Scripts repo level. Consumer API keys are documen
 
 ## Errors
 
-Shell scripts exit non-zero on failure with stderr messages. Orchestrator writes status JSON on failure. Image-generation package throws typed errors per provider — see package `tests/unit/`.
+Inspect exit status and diagnostics. Invalid orchestrator options can fail before a status file exists; inspect the JSON file only for a review that actually started.

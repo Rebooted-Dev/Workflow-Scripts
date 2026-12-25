@@ -718,7 +718,7 @@ write_header_content() {
 apply_repair() {
   local kind="${repair_kinds[$1]}" target="${repair_targets[$1]}"
   local target_abs="$project_root/${repair_targets[$1]}" backup_rel="${repair_backup_paths[$1]}"
-  local parent anchor="Read \`PROJECT.md\` before starting work"
+  local parent
   case "$kind" in
     directory)
       backup_target "$target" "$backup_rel" || return 1
@@ -746,14 +746,10 @@ apply_repair() {
       mv -f "$tmp_link" "$target_abs"
       tmp_link=''
       ;;
-    ignore|project-import|learnings-header|changelog-header|troubleshooting-header)
+    ignore|learnings-header|changelog-header|troubleshooting-header)
       backup_target "$target" "$backup_rel" || return 1
       if [ -L "$target_abs" ] || { [ -e "$target_abs" ] && [ ! -f "$target_abs" ]; }; then
         printf 'health-check: refusing unsupported target type: %s\n' "$target" >&2
-        return 1
-      fi
-      if [ "$kind" = project-import ] && grep -Fxq '@PROJECT.md' "$target_abs"; then
-        printf 'health-check: @PROJECT.md appeared after preview; no change made\n' >&2
         return 1
       fi
       if [ "$kind" = ignore ] && workflow_path_ignored_by_project; then
@@ -766,32 +762,12 @@ apply_repair() {
         return 1
       fi
       tmp_file="$(mktemp "$parent/.health-check.XXXXXX")"
-      if [ -f "$target_abs" ]; then
-        cat "$target_abs" > "$tmp_file"
-        set_temp_mode "$target" "$tmp_file"
-      fi
       case "$kind" in
         ignore)
-          printf '\n# Workflow-Scripts (separate repo, managed independently)\n%s\n' "$workflow_rel" >> "$tmp_file"
-          ;;
-        project-import)
-          local line
-          local insert_count=0
-          while IFS= read -r line || [ -n "$line" ]; do
-            printf '%s\n' "$line" >> "$tmp_file"
-            case "$line" in
-              *"$anchor"*)
-                insert_count=$((insert_count + 1))
-                printf '@PROJECT.md\n' >> "$tmp_file"
-                ;;
-            esac
-          done < "$target_abs"
-          if [ "$insert_count" -ne 1 ]; then
-            rm -f "$tmp_file"
-            tmp_file=''
-            printf 'health-check: unique PROJECT.md anchor changed after preview\n' >&2
-            return 1
+          if [ -f "$target_abs" ]; then
+            cat "$target_abs" > "$tmp_file"
           fi
+          printf '\n# Workflow-Scripts (separate repo, managed independently)\n%s\n' "$workflow_rel" >> "$tmp_file"
           ;;
         *)
           local format="$kind"
@@ -803,10 +779,10 @@ apply_repair() {
           write_header_content "$format" > "$tmp_file"
           if [ -f "$target_abs" ]; then
             cat "$target_abs" >> "$tmp_file"
-            set_temp_mode "$target" "$tmp_file"
           fi
           ;;
       esac
+      set_temp_mode "$target" "$tmp_file"
       mv -f "$tmp_file" "$target_abs"
       tmp_file=''
       ;;
@@ -888,7 +864,7 @@ if [ "$canary_requested" -eq 1 ]; then
     elif printf '%s\n' "$canary_output" | grep -qF 'canary not seen from a subfolder session'; then
       emit FAIL H12 "rules did not load from a subfolder: $canary_output"
     else
-      emit WARN H12 "canary was inconclusive because the Claude environment was unavailable: $canary_output"
+      emit WARN H12 "isolated rules canary was inconclusive; check the runner and timeout: $canary_output"
     fi
   fi
 else

@@ -8,13 +8,14 @@ A reusable, project-agnostic workflow to run before deploying an application. Ad
 
 **Goal:** Confirm existing dependency findings are reviewed and no unresolved policy violation is released. Run the canonical [dependency review](../05-review/00-dependencies.md) before this gate; use its optional [dependency security scan brief](../05-review/briefs/dependency-security-scan.md) when applicable.
 
-- Read the current dependency report/findings and record their disposition.
+- Require a completed audit report for every deployable package, including build dependencies. Verify its timestamp and advisory data against the project's maximum age (if undefined, require a fresh audit for this release), revision and lockfile digests against the candidate. Missing, stale, incomplete or mismatched evidence blocks release: return to dependency review for refresh.
+- Record findings and their disposition.
 - Block release for unresolved findings that violate the project's security policy.
 - Do not initiate a broad audit, dependency upgrade, lockfile change, or automatic remediation here.
 
 **Notes:**
 
-- Dev-only vulnerable dependencies do not affect production runtime but should still be fixed or documented for security hygiene.
+- Assess dev-only findings for build and artifact compromise as well as runtime reachability.
 - Lockfiles (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`) should be committed after dependency changes.
 
 ---
@@ -44,7 +45,7 @@ A reusable, project-agnostic workflow to run before deploying an application. Ad
 
 **Notes:**
 
-- One-time manual check plus a recurring “secrets audit” (e.g. grep for common patterns, or a scanner) is recommended.
+- Every release, scan tracked source and build configuration with redacted output. Treat `NEXT_PUBLIC_*`, `VITE_*` and equivalent client substitutions as public; allow only documented non-secret values. Check tracked files too, since ignore rules do not untrack files. Never collect real credentials or paste values into evidence.
 
 ---
 
@@ -63,30 +64,30 @@ A reusable, project-agnostic workflow to run before deploying an application. Ad
 
 ---
 
-## 5. Optional: static and runtime security
+## 5. Mandatory static and runtime security
 
 **Goal:** Catch common security issues before they reach production.
 
-- **Static:** If the project uses ESLint security plugins (e.g. `eslint-plugin-security`) or SAST tools, run them and address or document findings.
-- **Runtime:** If you run security-related tests (e.g. dependency checks in CI, OWASP-related checks), ensure they are green or explicitly waived with a ticket/comment.
-- **Supply chain:** For high-sensitivity deployments, consider lockfile integrity (e.g. `npm ci` in CI) and whether to use audit or allowlist for dependencies.
+- **Static:** Run security lint/SAST and review release configuration, route guards, origin allowlists and deployed database/storage rules for default denial. Scan the exact production client bundle (including lazy chunks, HTML, serialized state and assets) for embedded secrets and unintended public substitutions with a redacting scanner. Confirm public artifacts exclude source maps, inline maps, debug endpoints and development tooling.
+- **Runtime:** Exercise that artifact with production-equivalent routing and policy in an isolated private harness with synthetic data and test identities. No public deployment or live credentials. Verify success and error responses enforce the intended CSP (not report-only for HTML), framing restrictions, `nosniff` and referrer policy; verify HTTPS and HSTS where required. Check both CORS preflight and actual responses: untrusted origins receive no access grant, allowed origins work as specified, and credentials never use wildcard origins. Confirm map/debug paths return no sensitive content, including through SPA fallbacks, and errors reveal no stack traces.
+- **Authorization:** Test protected routes and direct database/storage reads and writes against local rules emulators or equivalent fixtures. Require anonymous, wrong-role and cross-tenant denials without side effects and expected authorized success. CORS and UI hiding are not access controls.
 
 **Notes:**
 
-- This section is optional and can be expanded per project (e.g. container image scanning, CSP checks).
+- Follow [Security Review](../06-security/01-security-review.md) for assessment and [Security Fix](../06-security/02-security-fix.md) for remediation. Block on leaked secrets (escalate for revocation/rotation), failed controls or unresolved policy violations. Rebuild after changes and repeat the gate on the final candidate.
 
 ---
 
 ## Checklist summary
 
-Before each deployment, complete at least:
+Before each deployment, complete all five steps:
 
-| Step | Action | Pass/Fail / Deferred |
+| Step | Action | Pass/Fail + evidence |
 |------|--------|----------------------|
-| 1 | Review existing dependency findings and block unresolved policy violations | |
+| 1 | Verify current audit coverage, age, revision, lockfiles and disposition | |
 | 2 | Run the bounded release-freshness check; document release-blocking issues | |
 | 3 | Confirm no hardcoded production secrets; .env in .gitignore; prod env source known | |
 | 4 | Production build and lint (and typecheck if applicable) succeed | |
-| 5 | (Optional) Static/runtime security checks run and findings addressed or waived | |
+| 5 | Static and runtime checks pass: bundle, maps/debug, headers/CORS, authorization and data rules | |
 
-**Sign-off:** Only deploy when steps 1–4 pass (and 5 if adopted). Record deferred items in the dependency review or release runbook. This gate does not perform automatic remediation.
+**Sign-off:** Only deploy when steps 1–5 pass. Record revision, artifact digest, check dates, commands or CI references and redacted results in the release runbook. Document evidence for individual absent features (e.g. no database); neither static nor runtime coverage may be skipped. Missing tools, unavailable evidence or unverified controls block release. This gate does not perform automatic remediation.

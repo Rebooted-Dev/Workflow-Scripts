@@ -27,6 +27,9 @@ From **this repo** (maintainer):
 
 ## Validation
 
+For new branches, the historical metadata audit starts at the merge base with `origin/v1.82` (or `origin/main` if unavailable). `WS_LOG_BASE_BRANCH` changes that first choice for a reviewed history migration, not a routine version bump. Changed-plan enforcement starts no earlier than the reviewed v1.83 foundation `e735726` on that line. For an explicit event base, scan plans from its merge base with HEAD so base-only edits do not enter the submission. Missing history is an error.
+The [CI workflow](../.github/workflows/validation.yml) is the authoritative inventory. The table below is a selection. CI checks actual learning records and exercises model integrations with stubs only. A missing event commit or independent first-push base fails validation; no single-commit fallback.
+
 | Script | Purpose |
 |--------|---------|
 | [`wf`](./wf) | Unified bookkeeping, plan lint/archive, symlink-safe `wf sync`, and policy/link validator (`python3 scripts/wf validate`) |
@@ -40,11 +43,11 @@ From **this repo** (maintainer):
 
 ### Pre-commit hook
 
-Enable the meta-log check once per clone: `git config core.hooksPath scripts/hooks`. The hook runs `check-meta-logs.sh --staged` and blocks commits whose logs are missing.
+Enable once per clone: `git config --local core.hooksPath scripts/hooks`. The hook checks version, staged logs and workflow policies, and conditionally validates learning records and tiered plans.
 
 ### Prerequisites
 
-The validation suite requires `bash`, `git`, and `node`. `jq`, `opencode`, and GNU `timeout`/macOS `gtimeout` are optional: relevant scripts use their documented fallbacks when those tools are unavailable.
+Local checks require Bash, Git, Python 3 and Node.js 22. Live delegated workflows require a separately verified [offline runner](../00-Meta-Workflow/00-orchestrator/README.md) and trusted `timeout` or `gtimeout`; without them, use manual review.
 
 Run the validation gates automatically on pushes and pull requests through [`.github/workflows/validation.yml`](../.github/workflows/validation.yml).
 

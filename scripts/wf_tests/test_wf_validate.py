@@ -108,6 +108,23 @@ class WfValidateTests(unittest.TestCase):
         res = self._run_validate("--root", REPO_ROOT, "validate")
         self.assertEqual(res.returncode, 0, res.stderr)
 
+    def test_draft_routes_stay_out_of_distribution(self):
+        root = self._copy_pb_case("held-skills")
+        for rel in ("00-project-setup/14-pasta-skills-setup.md",
+                    "00-project-setup/skills/pasta-test/SKILL.md",
+                    "11-Skills/pasta-test/SKILL.md",
+                    ".agents/skills/pasta-test/SKILL.md"):
+            with self.subTest(path=rel):
+                path = os.path.join(root, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w") as handle:
+                    handle.write("# Not admitted\n")
+                result = self._run_validate("--root", root, "validate", "--policy-only")
+                os.unlink(path)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("held skill", result.stderr)
+        self.assertEqual(self._run_validate("--root", root, "validate", "--policy-only").returncode, 0)
+
     def test_planning_build_policy_fixture_parity(self):
         pass_root = self._copy_pb_case("pb-pass", overlay="pass")
         self.assertEqual(self._run_validate("--root", pass_root, "validate", "--policy-only").returncode, 0)

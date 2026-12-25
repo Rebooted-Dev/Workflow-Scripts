@@ -1,6 +1,6 @@
 # Skills stack precedence
 
-Living inventory of the curated engineering + design agent skills: what we keep, what we install, what we disable, and how packs compose without fighting.
+These preferences do not authorize changes. Inventory first. Review exact versions and permissions, then obtain explicit approval before changing any installation, activation or hook. Use verified local tools only.
 
 Install commands and fresh-machine steps live in [01-global-install.md](./01-global-install.md). Per-repo context: [02-project-scan.md](./02-project-scan.md) → [03-project-scaffold.md](./03-project-scaffold.md).
 
@@ -67,12 +67,12 @@ Handoff: **grill/spec/tickets with Pocock → execute under pstack without re-li
 - Repo: [github.com/pbakaus/impeccable](https://github.com/pbakaus/impeccable)
 - Role: Product-specific, anti-generic design system / redesign craft.
 - Prefer the Impeccable installer over bare `npx skills add pbakaus/impeccable`.
-- Per project with UI/design work: `/impeccable init` → `PRODUCT.md` (interview; do not invent). Approve hooks if prompted.
+- Per project with UI/design work: `/impeccable init` → `PRODUCT.md` (interview; do not invent). Review proposed hooks separately.
 
 ### Anthropic frontend-design
 
 - Role: Light direction / anti-generic prompt. **Impeccable wins** on conflict.
-- Often present as Claude plugin `frontend-design@claude-code-plugins`. Elsewhere: `npx skills add anthropics/skills --skill frontend-design -g`
+- Often present as Claude plugin `frontend-design@claude-code-plugins`. Elsewhere, review `frontend-design` in `anthropics/skills`.
 
 ### Vercel web-design-guidelines + react-best-practices
 
@@ -107,8 +107,8 @@ If any of these appear later, remove them so Impeccable stays the sole deep desi
 
 - Source: [millionco/react-doctor](https://github.com/millionco/react-doctor)
 - Role: Tool-backed React health / design scan after edits.
-- Prefer `npx react-doctor@latest install` (global). Fallback: skills.sh `millionco/react-doctor`.
-- Use after React changes: `npx react-doctor@latest --verbose --scope changed` (or `/doctor` triage). Complements Vercel React skills; does not replace them.
+- Prefer a reviewed, pinned React Doctor release. Alternative: `millionco/react-doctor`.
+- After React changes use the verified `react-doctor --verbose --scope changed` (or `/doctor` triage). Complements Vercel React skills; does not replace them.
 - Avoid accepting project-local CI/hook writes into non-React repos unless intentionally wanted.
 
 ### find-skills
@@ -134,8 +134,10 @@ If any of these appear later, remove them so Impeccable stays the sole deep desi
 | Cursor | `~/.cursor/skills/` |
 | Pi | `~/.pi/agent/skills/` |
 | Grok Build | `~/.grok/skills/` |
+| OpenCode | Check the effective configuration directory (`~/.config/opencode/skills/` by default) and compatible shared roots before adding a copy. |
+| Antigravity | Check the installed client’s global skills setting; do not assume a different harness’s discovery path. |
 
-After global installs: reload each CLI. Run `/impeccable init` (and approve hooks) per harness as needed for design work. Grok may need `/hooks-trust`.
+After global installs: reload each CLI. Run `/impeccable init` only with approval per harness as needed for design work. Review hooks before granting trust separately, including Grok `/hooks-trust`.
 
 ## Clash cheat sheet
 

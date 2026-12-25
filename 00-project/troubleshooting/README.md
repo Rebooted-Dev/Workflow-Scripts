@@ -65,9 +65,9 @@ When adding a new entry:
 ## For AI Agents / Coding Assistants
 
 When instructed to **"update the logs"** or **"update the log files"**, this refers to:
-1. **Update the changelog** - Create a new entry in `changelog/<type>/<yyyy-mm-dd>-<type>-<short-title>.md` and add a row at the top of `changelog/index.md`. See `changelog/README.md`. For **completed plans**, follow **`docs/agents/changelog-and-troubleshooting.md`** § **Plans completed** (`plans-completed/<category>/`) unless the user specifies `changelog/plans/`.
-2. **Create a troubleshooting entry (only when applicable)** - Add an entry to `troubleshooting/` **only when** the work involved a bug, an issue that required debugging or a workaround, or a non-trivial problem. **Do not** add troubleshooting entries for simple doc or workflow updates — changelog only for those.
+1. **Record changes** in the [changelog](../changelog/README.md). Routine additions and edits that fix no defect need only a changelog entry.
+2. **Record fixes** — Pair every `fixed/` entry with a new troubleshooting entry and index row in the same commit. Include workflow and documentation defects. See the [logging rules](../docs/agents/changelog-and-troubleshooting.md) for the narrow typo and formatting exception.
 3. **Update the relevant index** - When adding a changelog entry, update `changelog/index.md`; when adding a troubleshooting entry, update `troubleshooting/index.md`.
-4. **File a completed plan** - When the user says **"file … as completed"**, move the plan to **`plans-completed/<category>/`**, update **`plans-completed/index.md`**, and add a Type=`plan` row to **`changelog/index.md`** (File `../plans-completed/<category>/...`). See `plans-completed/README.md`.
+4. **File completed plans** only through the [terminal gate](../../04-documentation/03-mark-completed.md) after the plan and associated artifacts have been verified.
 
 See `00-project/AGENTS.md` Change Management for full guidelines.

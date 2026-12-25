@@ -4,6 +4,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 from wf_tests import fixtures
 
@@ -81,6 +82,28 @@ class WfSyncTests(unittest.TestCase):
         self.assertIn("ProjA, ProjB", res2.stdout)
         with open(os.path.join(self.master, "README.md"), encoding="utf-8") as f:
             self.assertEqual(f.read(), "v2\n")
+
+    def test_nested_copy_cannot_fetch_or_update_parent(self):
+        parent = Path(self.master)
+        (parent / "Workflow-Scripts").mkdir()
+
+        def snapshot():
+            return (_git(self.master, "show-ref", "--head").stdout,
+                    _git(self.master, "ls-files", "--stage").stdout,
+                    (parent / "README.md").read_bytes(),
+                    (parent / ".git/FETCH_HEAD").exists())
+
+        before = snapshot()
+        res = fixtures.run_wf(self.root, "sync", "--projects", self.master, "--branch", "main")
+        self.assertEqual(snapshot(), before)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("not its own git repository root", res.stderr)
+
+    def test_broken_alias_fails(self):
+        os.symlink(self.root + "/missing", self.root + "/Workflow-Scripts")
+        res = fixtures.run_wf(self.root, "sync", "--target", self.root, "--branch", "main")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("broken Workflow-Scripts symlink", res.stderr)
 
     def test_dry_run_does_not_mutate_behind_checkout(self):
         before = _git(self.master, "rev-parse", "HEAD").stdout.strip()

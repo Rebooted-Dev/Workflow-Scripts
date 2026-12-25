@@ -41,7 +41,7 @@ Paths below are relative to `00-project/` unless noted.
 When instructed to "update the logs" or "update the log files", this refers to:
 
 1. **Changelog** – Create a new entry in `changelog/<type>/<yyyy-mm-dd>-<type>-<short-title>.md` and add a row at the top of `changelog/index.md`. Use the appropriate type folder. For a **completed plan**, follow § **Plans completed** below unless the user specifies **`changelog/plans/`**.
-2. **Troubleshooting entries** – Add entries to `troubleshooting/` **only when** the work involved fixing a bug, resolving an issue that required debugging/workarounds, or solving a non-trivial problem. **Do not** add troubleshooting entries for simple doc or workflow updates — use the changelog only for those.
+2. **Troubleshooting:** Pair every `fixed/` entry with a troubleshooting record and index row, including documentation and workflow defects. Only a typo or formatting correction without investigation may use the explicit `**Troubleshooting:** not needed — <reason>` waiver. Routine non-fix edits need only a changelog entry.
 3. **Both** – When a bug/issue/non-trivial fix requires both a troubleshooting entry **and** a changelog entry.
 
 **Note**: "Logs" refer to `changelog/` and `troubleshooting/`, not application `.log` files.

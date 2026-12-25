@@ -16,6 +16,8 @@ git -C "$repo" config user.name "Test User"
 for d in changelog/fixed changelog/docs troubleshooting/workflow; do : > "$repo/00-project/$d/.gitkeep"; done
 printf 'x\n' > "$repo/workflow.md"
 printf '# Changelog Index\n' > "$repo/00-project/changelog/index.md"
+printf '| date | docs | Old | docs/old.md | note |\n' >> "$repo/00-project/changelog/index.md"
+printf '# Old\n' > "$repo/00-project/changelog/docs/old.md"
 printf '# Troubleshooting Index\n' > "$repo/00-project/troubleshooting/index.md"
 git -C "$repo" add -A && git -C "$repo" commit -q -m init
 
@@ -29,14 +31,18 @@ expect() { # expect <pass|fail> <description> [grep-pattern]
   reset
 }
 stage() { git -C "$repo" add -A; }
-row() { printf '| row |\n' >> "$repo/00-project/$1/index.md"; }
+row() {
+  local rel="${2:-fixed/f.md}"
+  if [ "$1" = troubleshooting ]; then rel=workflow/t.md; fi
+  printf '| 2026-12-23 | %s | Title | %s | note |\n' "${rel%%/*}" "$rel" >> "$repo/00-project/$1/index.md"
+}
 
 # 1. Workflow change with no changelog entry fails.
 printf 'y\n' >> "$repo/workflow.md"; stage
 expect fail "unlogged workflow change" "no 00-project/changelog"
 
 # 2. Workflow change + docs entry + index row passes.
-printf 'y\n' >> "$repo/workflow.md"; printf '# d\n' > "$repo/00-project/changelog/docs/d.md"; row changelog; stage
+printf 'y\n' >> "$repo/workflow.md"; printf '# d\n' > "$repo/00-project/changelog/docs/d.md"; row changelog docs/d.md; stage
 expect pass "logged workflow change"
 
 # 3. Changelog entry added without index row fails.
@@ -66,9 +72,74 @@ expect fail "troubleshooting without index row" "troubleshooting/index.md not up
 mkdir -p "$repo/00-project/plans"; printf 'p\n' > "$repo/00-project/plans/p.md"; stage
 expect pass "meta-only change"
 
+cl="$repo/00-project/changelog"
+echo y >> "$repo/workflow.md"; rm "$cl/docs/old.md"; stage
+expect fail "deleted changelog" "no 00-project/changelog"
+echo d > "$cl/docs/d.md"; rm "$cl/index.md"; stage
+expect fail "deleted index" "index.md not updated"
+echo d > "$cl/docs/d.md"; echo >> "$cl/index.md"; stage
+expect fail "blank index change" "index.md not updated"
+echo d > "$cl/docs/café.md"; row changelog docs/café.md; stage
+expect pass "Unicode path"
+for line in 'not needed' 'not needed —   ' 'not needed — <reason>' 'not needed — bogus' $'not needed — typo only\n```'; do
+  [[ "$line" != *'```'* ]] || echo '````' > "$cl/fixed/f.md"
+  printf '**Troubleshooting:** %s\n' "$line" >> "$cl/fixed/f.md"
+  row changelog; stage
+  expect fail "invalid waiver $line" "has no troubleshooting"
+done
+echo f > "$cl/fixed/f.md"; row changelog
+echo g > "$cl/fixed/g.md"; row changelog fixed/g.md
+echo t > "$repo/00-project/troubleshooting/workflow/t.md"; row troubleshooting; stage
+expect fail "two fixes with one troubleshooting entry" "has no troubleshooting"
+for fix in f g; do
+  echo '**Troubleshooting:** [incident](../../troubleshooting/workflow/t.md)' > "$cl/fixed/$fix.md"
+  row changelog "fixed/$fix.md"
+done
+echo t > "$repo/00-project/troubleshooting/workflow/t.md"; row troubleshooting; stage
+expect pass "two write-ups explicitly link one new incident"
+if bash "$CHECK" --range --all; then echo 'FAIL: flag as range' >&2; exit 1; fi
+
 # 9. Range mode flags an unlogged commit and skips merges.
 printf 'y\n' >> "$repo/workflow.md"; stage; git -C "$repo" commit -q -m "unlogged"
 set +e; out="$(bash "$CHECK" --range HEAD~1..HEAD 2>&1)"; code=$?; set -e
 [ "$code" -ne 0 ] && printf '%s' "$out" | grep -q "commit " || { echo "FAIL: range mode missed unlogged commit: $out" >&2; exit 1; }
+
+# 10. A failed revision lookup is not an empty, successful range.
+if bash "$CHECK" --range missing-base..HEAD >"$temp_dir/invalid.log" 2>&1; then
+  echo 'FAIL: invalid base reported success' >&2
+  exit 1
+fi
+if grep -q 'meta log checks OK' "$temp_dir/invalid.log"; then
+  echo 'FAIL: contradictory success message for an invalid range' >&2
+  exit 1
+fi
+bash "$CHECK" --range HEAD..HEAD >/dev/null
+
+# A producer that prints plausible output and then fails must still fail the check.
+mkdir "$temp_dir/bin"
+export REAL_GIT="$(command -v git)"
+cat > "$temp_dir/bin/git" <<'SH'
+#!/bin/bash
+for arg; do
+  if [ "$arg" = "$FAIL_GIT" ]; then
+    "$REAL_GIT" "$@"
+    exit 75
+  fi
+done
+exec "$REAL_GIT" "$@"
+SH
+chmod +x "$temp_dir/bin/git"
+printf '**Troubleshooting:** not needed — formatting only\n' > "$cl/fixed/f.md"
+row changelog; stage
+git -C "$repo" commit -q -m "logged"
+printf '**Troubleshooting:** not needed — typo only\n' > "$cl/fixed/g.md"
+row changelog fixed/g.md; stage
+for producer in rev-parse diff show rev-list diff-tree; do
+  args=(--staged)
+  case "$producer" in rev-list|diff-tree) args=(--range HEAD~1..HEAD) ;; esac
+  if PATH="$temp_dir/bin:$PATH" FAIL_GIT="$producer" bash "$CHECK" "${args[@]}"; then
+    echo "FAIL: git $producer failure ignored" >&2; exit 1
+  fi
+done
 
 echo "check-meta-logs self-test OK"

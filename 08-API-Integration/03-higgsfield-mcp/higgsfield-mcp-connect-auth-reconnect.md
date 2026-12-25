@@ -12,7 +12,7 @@ Full distilled lessons, issue catalog, and source index:
 - **Operator runbook:** `docs/configuration/README.md` — section “Higgsfield MCP Auth Preflight and Stale Cache Recovery”
 - **App frontend root:** `Podcast Creative Studio AI 1.1.3b/frontend`
 
-Read the technical note when you need historical context, code touchpoints, or the complete source document list.
+Use the technical note for historical context only. Follow §4 for cache handling, not legacy temporary-directory instructions.
 
 ## When to use
 
@@ -60,11 +60,9 @@ Before changing auth state, determine **which endpoint and upstream host** faile
 
 ### 2. Verify discovery vs execution (no-spend)
 
-From host frontend directory:
+From the host frontend directory, verify the host probe and provider still support estimate-only mode before use. Stop if cost behavior is uncertain.
 
 ```bash
-cd "<host>/Podcast Creative Studio AI 1.1.3b/frontend"
-
 # Discovery only — NOT sufficient for generation
 npm run probe:higgsfield-mcp
 
@@ -98,7 +96,7 @@ Settings UI: selecting `higgsfield-mcp` should surface Connect/Reconnect when no
 
 ### 4. Recover stale OAuth cache
 
-**Preferred (in-app):**
+**Preferred (in-app):** First verify that backups stay in an owner-only directory (mode `0700`) under the user's private home, without symlink redirects or overwrites. Stop if these guarantees are missing. Never copy OAuth data to shared temporary storage, logs or support tickets.
 
 1. `POST /api/higgsfield-mcp/reconnect` — moves stale cache to `~/.mcp-auth-backups/`, starts OAuth bridge.
 2. Complete **browser OAuth** when prompted.
@@ -107,13 +105,9 @@ Settings UI: selecting `higgsfield-mcp` should surface Connect/Reconnect when no
 
 **Manual fallback (CLI / no app API):**
 
-```bash
-mv ~/.mcp-auth/mcp-remote-0.1.37 /private/tmp/mcp-remote-0.1.37-stale-$(date +%Y%m%d-%H%M%S)
-cd "<host>/Podcast Creative Studio AI 1.1.3b/frontend"
-npm run probe:higgsfield-mcp -- --auth-check
-```
-
-Complete browser authorization; confirm preflight passes before image smoke tests.
+1. Stop the affected bridge. Confirm the exact provider cache from the installed client's configuration. A version directory may contain other providers; do not move it wholesale.
+2. Prefer the client's provider-specific sign-out. If unavailable, have the owner quarantine only the verified stale entry in a fresh private subdirectory of `~/.mcp-auth-backups/` with the same safeguards as above. If ownership or scope is unclear, stop and ask the operator.
+3. Restart the bridge, complete browser authorization and repeat §2's auth-check. Retire stale backups under the host's credential retention policy.
 
 **Common stale-cache causes:** token rotation/revocation, long idle time, sleep/resume, provider auth policy changes.
 
@@ -127,8 +121,7 @@ Complete browser authorization; confirm preflight passes before image smoke test
 **Regression tests (host project):**
 
 ```bash
-cd "<host>/Podcast Creative Studio AI 1.1.3b/frontend"
-npx vitest run lib/server/image-providers/__tests__/higgsfieldMcpProvider.test.ts \
+./node_modules/.bin/vitest run lib/server/image-providers/__tests__/higgsfieldMcpProvider.test.ts \
   lib/server/higgsfield-mcp/__tests__/authRecovery.test.ts \
   app/api/higgsfield-mcp/status/__tests__/route.test.ts \
   app/api/higgsfield-mcp/reconnect/__tests__/route.test.ts
@@ -141,7 +134,7 @@ If discovery fails or bridge exits with code 1:
 | Check | Action |
 |-------|--------|
 | MCP URL | Must be `https://mcp.higgsfield.ai/mcp` (not root `/`) |
-| stderr | Capture bridge child stderr — exit code alone is useless |
+| stderr | Inspect locally; retain only redacted error categories, never OAuth URLs or tokens |
 | macOS standalone | Verify `mcp-remote` shipped with full hoisted dependency closure |
 | Env | `HIGGSFIELD_MCP_URL`, `HIGGSFIELD_MCP_COMMAND`, `HIGGSFIELD_MCP_ARGS` |
 

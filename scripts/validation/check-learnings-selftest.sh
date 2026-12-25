@@ -51,7 +51,7 @@ make_base() {
 | 2026-10-12 | workflow | Older lesson | workflow/2026-10-12-workflow-older-lesson.md | NOTED; one-off |
 IDX
   entry "$base/workflow/2026-10-13-workflow-newer-lesson.md" ACTIVE workflow
-  entry "$base/workflow/2026-10-12-workflow-older-lesson.md" NOTED workflow
+  entry "$base/workflow/2026-10-12-workflow-older-lesson.md" NOTED workflow 2026-10-12
 }
 
 run() { # run <expect pass|fail> <description> [output pattern]
@@ -138,4 +138,23 @@ run pass "markdown link in File column is unwrapped"
 make_base; sed -i.bak '/^\*\*Approved:\*\*/d' "$base/workflow/2026-10-13-workflow-newer-lesson.md"; rm -f "$base/workflow/2026-10-13-workflow-newer-lesson.md.bak"
 run fail "ACTIVE entry without Approved" "needs an"
 
+newer="$base/workflow/2026-10-13-workflow-newer-lesson.md"
+make_base; sed -i.bak 's/ACTIVE; keep the rule short/ACTIVE/' "$base/index.md"
+run fail "ACTIVE needs a semicolon" "no rule text"
+for bad in bogus 2026-02-29 2026-10-13x; do
+  make_base; sed -i.bak "s/Approved:\\*\\* .*/Approved:** $bad/" "$newer"
+  run fail "invalid approval $bad" "needs an"
+  make_base; sed -i.bak "s/| 2026-10-13 /| $bad /" "$base/index.md"
+  run fail "invalid date $bad" "bad date"
+done
+make_base; sed -i.bak 's/Date:\*\* .*/Date:** 2026-10-11/' "$newer"
+run fail "entry date mismatch" "entry date"
+make_base; sed -i.bak 's|workflow/2026-10-13|workflow/../workflow/2026-10-13|' "$base/index.md"
+run fail "traversal" "name must be"
+make_base; mkdir "$base/code/nested"; cp "$newer" "$base/code/nested/lesson.md"
+run fail "nested orphan" "orphan entry"
+make_base; mv "$newer" "$temp_dir/outside.md"; ln -s "$temp_dir/outside.md" "$newer"
+run fail "symlink entry" "symlink"
+make_base; mv "$base/workflow" "$temp_dir/outside"; ln -s "$temp_dir/outside" "$base/workflow"
+run fail "symlink category" "symlink"
 echo "check-learnings-selftest: OK"

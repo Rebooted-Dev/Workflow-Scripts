@@ -14,7 +14,7 @@ Nginx is a lightweight, high-performance web server ideal for local demos and sm
 ## When to Use This Guide
 
 Use this guide when you need to:
-- Demo a website to someone on your local network
+- Demo a website privately on your Mac
 - Serve a static site built with npm (React, Vue, vanilla JS)
 - Proxy requests to a Node.js/Express app
 - Set up temporary remote access for demos
@@ -22,11 +22,7 @@ Use this guide when you need to:
 ## Prerequisites
 
 - **npm project**: Site builds and runs locally without errors
-- **Homebrew**: macOS package manager. Install with:
-  ```bash
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  ```
-- **Admin access**: `sudo` required for some commands
+- **Homebrew**: use an approved installation; run nginx unprivileged.
 - **Port availability**: Default port 8080 (configurable)
 
 ### Supported Project Types
@@ -47,11 +43,7 @@ brew install nginx
 npm run build
 
 # Configure nginx (see Step 3 below)
-# Start nginx
-nginx
-
-# Test locally
-open http://localhost:8080
+# Complete Steps 3–4 before sharing; never start the stock configuration.
 ```
 
 ---
@@ -70,12 +62,7 @@ open http://localhost:8080
    # Output: nginx/1.25.x
    ```
 
-3. Test default installation:
-   ```bash
-   nginx
-   open http://localhost:8080  # Should show nginx welcome page
-   nginx -s stop
-   ```
+3. Leave nginx stopped until the private listener is configured.
 
 **Installation paths:**
 - Apple Silicon: `/opt/homebrew/opt/nginx`
@@ -98,13 +85,13 @@ This creates a `dist`, `build`, or similar folder with optimized files.
 
 ### Dynamic Node.js Apps
 
-Start your app server:
+Configure your production app to bind only to `127.0.0.1:3000` before starting:
 
 ```bash
-npm start  # Or: node server.js, npm run dev
+npm start
 ```
 
-Keep it running on its port (e.g., localhost:3000).
+Verify the actual listener; stop if it binds any other interface.
 
 ---
 
@@ -128,15 +115,29 @@ nano /opt/homebrew/etc/nginx/nginx.conf
 
 ### 3.3 Choose Your Configuration
 
-**Option A: Static Site Configuration**
-
-Replace the `server` block with:
+Replace the stock servers in `http {}` with this block. Review all includes;
+remove any other listeners in this dedicated configuration. Keep the common
+controls for both options. The example CSP assumes same-origin assets only;
+review required origins and use hashes or nonces for inline scripts.
 
 ```nginx
-server {
-    listen       8080;
-    server_name  localhost;
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
 
+server {
+    listen       127.0.0.1:8080 default_server;
+    server_name  localhost;
+    if ($host !~ ^(localhost|127\.0\.0\.1)$) { return 403; }
+    server_tokens off;
+    add_header Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    location ~ /\. { deny all; }
+
+    # Option A: static site
     location / {
         root   /path/to/your/project/dist;  # Change to your build folder
         index  index.html index.htm;
@@ -152,33 +153,31 @@ server {
 
 **Option B: Dynamic App (Reverse Proxy)**
 
-Replace the `server` block with:
+Replace only `location /` above. This single edge overwrites untrusted
+forwarding headers; configure the app to trust only this proxy and these
+fields. Require app authentication and Origin validation for WebSockets.
 
 ```nginx
-server {
-    listen       8080;
-    server_name  localhost;
-
     location / {
-        proxy_pass http://localhost:3000;  # Your Node.js port
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
+        proxy_set_header Connection $connection_upgrade;
         proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Forwarded "";
         proxy_cache_bypass $http_upgrade;
     }
-}
 ```
 
 ### 3.4 Test and Reload
 
 ```bash
-# Test configuration
-nginx -t
-
-# Reload nginx (or start if not running)
-nginx -s reload
-# Or: nginx (if not running)
+# First start only; for changes use nginx -t && nginx -s reload instead
+nginx -t && nginx
 ```
 
 ---
@@ -188,105 +187,54 @@ nginx -s reload
 ### Access on Your Mac
 
 ```bash
-open http://localhost:8080
+lsof -nP -iTCP -sTCP:LISTEN
+curl --noproxy '*' -i http://127.0.0.1:8080/
+curl --noproxy '*' -i http://127.0.0.1:8080/.demo-deny-test
 ```
 
-### Access on Local Network
+**Required before use:** confirm only loopback listeners for nginx and the
+app, expected root response, dotfile 403 and all four headers on both
+responses without nginx version disclosure. For proxy mode verify with a
+local test fixture that supplied forwarding values are replaced, ordinary
+requests do not upgrade and authorized WebSocket handshakes work if used.
+Stop on failure or missing evidence. Use verified HTTPS URLs instead for TLS.
 
-1. Find your Mac's IP address:
-   ```bash
-   ifconfig | grep "inet " | grep -v 127.0.0.1
-   ```
-   (Look for en0/Wi-Fi interface, e.g., 192.168.1.100)
+## Step 5: Private remote demos
 
-2. On another device on the same network:
-   ```
-   http://192.168.1.100:8080
-   ```
-
-3. **Enable firewall access:**
-   - System Settings → Network → Firewall → Options
-   - Add nginx or allow port 8080
-
----
-
-## Step 5: Remote Access (Internet)
-
-For remote demos, use a tunneling service (recommended) rather than direct exposure.
-
-### Option A: ngrok (Recommended)
-
-**Setup:**
-```bash
-brew install ngrok/ngrok/ngrok
-ngrok authtoken <your-token>  # Sign up at ngrok.com
-```
-
-**Start tunnel:**
-```bash
-ngrok http 8080
-```
-
-**Share the URL:**
-- ngrok provides a public URL (e.g., `https://abc123.ngrok.io`)
-- URL is temporary and secure
-- Free tier has session limits; paid removes restrictions
-
-### Option B: Localtunnel
-
-```bash
-npm install -g localtunnel
-lt --port 8080
-```
-
-### Option C: Cloudflare Tunnel
-
-See [Cloudflare Tunnel docs](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/) for persistent tunnels.
-
-### Option D: Router Port Forwarding (Not Recommended)
-
-**Warning:** Exposes your Mac directly to the internet. Use only if necessary.
-
-1. Log into your router (usually `192.168.1.1`)
-2. Forward external port 8080 to your Mac's IP:8080
-3. Find public IP: Search "what is my IP"
-4. Share: `http://public-ip:8080`
-
-**Security precautions:**
-- Use strong firewall rules
-- Change default ports
-- Disable when demo is complete
-- Consider dynamic DNS (No-IP, DynDNS) for changing IPs
+No LAN firewall exceptions, public tunnels or router forwarding. Use only
+an approved private encrypted tunnel with per-viewer authentication,
+explicit allowlist and expiry to the loopback listener. Agent login alone
+does not authenticate viewers. Verify anonymous and non-member access fails
+and a permitted test user succeeds before sharing; otherwise stay local.
+Close the tunnel and revoke access immediately after the demo.
 
 ---
 
 ## Advanced Configuration
 
-### HTTPS with Self-Signed Certificate
+### HTTPS with a trusted local certificate
 
-For secure demos (browsers will warn about self-signed certs):
+Provision a trusted development certificate covering localhost and 127.0.0.1
+in a private directory outside the web root. Create the key with umask 077
+as the nginx owner. From that directory:
 
 ```bash
-# Generate certificate
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout /opt/homebrew/etc/nginx/server.key \
-  -out /opt/homebrew/etc/nginx/server.crt
-
-# Add to nginx config:
-# listen 8443 ssl;
-# ssl_certificate /opt/homebrew/etc/nginx/server.crt;
-# ssl_certificate_key /opt/homebrew/etc/nginx/server.key;
+chmod 600 server.key
+ls -le server.key
 ```
 
-### Custom Domain (Local)
+Confirm owner-only access including ACLs. Replace the listen directive
+in Step 3 with these lines, substituting the private paths:
 
-Edit `/etc/hosts`:
-
+```nginx
+listen 127.0.0.1:8443 ssl default_server;
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_certificate /private/path/server.crt;
+ssl_certificate_key /private/path/server.key;
 ```
-127.0.0.1  mydemo.local
-```
 
-Then set `server_name mydemo.local;` in nginx config.
+Repeat Steps 3.4–4 on HTTPS port 8443; require successful certificate and
+hostname verification and confirm older TLS versions are rejected.
 
 ### Enable Gzip Compression
 
@@ -319,16 +267,16 @@ client_max_body_size 10M;  # Or larger as needed
 # Check what's using port 8080
 lsof -i :8080
 
-# Kill process if needed
-kill -9 <PID>
 ```
 
 ### Permission Errors
 
-Ensure nginx can read your project files:
+Prefer owner-only read/traversal for the nginx user. Only for a verified
+non-sensitive, symlink-free static build intended for all local users,
+with no keys, secrets or source maps, grant read and directory traversal:
 
 ```bash
-chmod -R 755 /path/to/your/dist
+chmod -R a+rX /path/to/your/dist
 ```
 
 ### App Not Loading
@@ -350,11 +298,7 @@ source ~/.zshrc
 
 ### Bind Permission Denied
 
-If port 80 binding fails, use port 8080 (default) or run with sudo (not recommended):
-
-```bash
-sudo nginx  # Only if necessary
-```
+Use an unprivileged loopback port (8080 or 8443); never elevate nginx.
 
 ---
 
@@ -364,7 +308,7 @@ sudo nginx  # Only if necessary
 - **Never expose sensitive data** in demos
 - **Use HTTPS** for demos involving logins
 - **Stop nginx after demos:** `nginx -s stop`
-- **Prefer tunnels** (ngrok) over port forwarding
+- **Keep listeners private** and follow the [pre-deployment gate](../07-deployment/08a-pre-deployment-security-check.md).
 
 ### Performance
 - Always build for production (`npm run build`)
@@ -411,4 +355,4 @@ brew uninstall nginx
 
 ---
 
-*Last updated: 2026-02-01*
+*Last updated: 2026-12-23*

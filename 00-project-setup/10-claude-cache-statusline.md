@@ -2,7 +2,7 @@
 
 A second status line for Claude Code. Line 2 shows when the prompt cache expires, how much of the cache has been used, and how many tokens the next message will re-cache if the cache has gone cold.
 
-This is a **per-computer** setup. [01-setup-project.md](./01-setup-project.md) calls it in **Step 2.13**. You can also run it on its own.
+This **per-computer** setup is optional. See [01-setup-project.md](./01-setup-project.md) §2.3, or run it on its own.
 
 Contents:
 
@@ -90,9 +90,9 @@ cp ~/.claude/settings.json ~/.claude/settings.json.bak-$(date +%Y-%m-%d-%H%M%S)
 
 input=$(cat)
 
-# Original segment, unchanged.
-dir=$(echo "$input" | jq -r '.workspace.current_dir')
-printf "$(whoami)@$(hostname -s):$(basename "$dir")"
+# Original segment: strip terminal controls and treat paths as data.
+dir=$(printf '%s' "$input" | jq -r '.workspace.current_dir | gsub("[\u0000-\u001f\u007f-\u009f]"; "?")')
+printf '%s@%s:%s' "$(whoami)" "$(hostname -s)" "$(basename -- "$dir")"
 
 # Cache segment: shown only once prompt_cache appears in the input.
 cache=$(echo "$input" | jq -c '.prompt_cache // empty' 2>/dev/null)
@@ -352,7 +352,7 @@ This is the logic that replaced the "Original segment" lines on the first comput
 # with the same output. It reads $input, not stdin.
 model=$(echo "$input" | jq -r '.model.display_name' | sed 's/Claude //')
 style=$(echo "$input" | jq -r '.output_style.name')
-cwd=$(echo "$input" | jq -r '.workspace.current_dir' | sed "s|^$HOME|~|")
+cwd=$(printf '%s' "$input" | jq -r '.workspace.current_dir | gsub("[\u0000-\u001f\u007f-\u009f]"; "?")' | sed "s|^$HOME|~|")
 
 usage=$(echo "$input" | jq '.context_window.current_usage')
 if [ "$usage" != "null" ]; then

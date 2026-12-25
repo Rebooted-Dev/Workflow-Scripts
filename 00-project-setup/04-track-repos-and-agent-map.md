@@ -5,7 +5,7 @@
 This workflow helps you:
 
 1. **Discover and track** all Git repositories in the current project (root repo + any nested repos, e.g. Workflow-Scripts, submodules, or other nested checkouts).
-2. **Write the repository map to `PROJECT.md`** — under the agent-file scheme in [01-setup-project.md §1](./01-setup-project.md#step-1-set-up-the-agent-files-agentsmd-projectmd-harness-files), the repo map lives **only** in `PROJECT.md`'s `## Repositories` section, not duplicated into `AGENTS.md` or `CLAUDE.md`.
+2. **Write the repository map to `PROJECT.md`** — under [01-setup-project.md §1](./01-setup-project.md#1-agent-file-architecture-single-source-of-truth), the map lives only in `PROJECT.md`'s `## Repositories` section, not in `AGENTS.md` or `CLAUDE.md`.
 3. **Verify** `AGENTS.md` still points to `PROJECT.md` and `CLAUDE.md` is still a symlink to `AGENTS.md`.
 4. **Document sync, pull, and push** procedures for each repo and when to run them.
 
@@ -19,7 +19,7 @@ This workflow helps you:
 
 **Placeholders** (replace with your values):
 
-- `<PROJECT_PATH>` – Full path to project root (e.g. `/Users/name/projects/my-app`).
+- `<PROJECT_PATH>` – Full path to project root (e.g. `/path/to/projects/my-app`).
 - `<WORKFLOWS_DIR>` – Directory name for workflows if present (e.g. `Workflow-Scripts` or `workflows/`).
 
 ---
@@ -85,28 +85,28 @@ Use the discovery output to fill this table. You will use it to populate `PROJEC
 
 **Discovery is the only permitted source for repo maps.** Run Step 1 before editing `PROJECT.md`. Do not copy stale paths from another project.
 
-The repo map lives **only** in `PROJECT.md`'s `## Repositories` section — a table (Path | Repository | Remote | Purpose) plus the three standing bullets about multi-repo behavior. Format and full template: [01-setup-project.md §1.4](./01-setup-project.md#14-create-projectmd-project-facts-and-repositories).
+Follow the [`PROJECT.md` template](./01-setup-project.md#projectmd-template): introduce independent checkouts with a short ownership note, then list Path, Repository, Remote and Purpose. Run Git commands in the owning checkout. Log Workflow-Scripts changes in its `00-project/`, never in the consumer's `project/`.
 
 ### 2.1 Update PROJECT.md
 
-Open `PROJECT.md` at the project root and update the `## Repositories` section (template in [01-setup-project.md §1.4](./01-setup-project.md#14-create-projectmd-project-facts-and-repositories)) with the discovered repos. Add one row per repo found in Step 1. Do not invent rows for repos discovery didn't find.
+Open `PROJECT.md` at the project root and update `## Repositories` using the [setup template](./01-setup-project.md#projectmd-template). Add one row per repo found in Step 1. Adapt the ownership note to the actual checkouts; do not invent rows.
 
 **Optional — long per-repo detail:** if a repo needs more than the table can hold (extended notes, a project-specific sync script, per-repo branch policy), put that detail in `docs/agents/repository-map.md` and link it from this section in `PROJECT.md`. The table stays the source of truth for path → remote → purpose either way.
 
 ### 2.2 Verify AGENTS.md and CLAUDE.md Are Still Correct
 
-This workflow does not write a repo map into any of these files. It only verifies the pointers set up by [01-setup-project.md §1](./01-setup-project.md#step-1-set-up-the-agent-files-agentsmd-projectmd-harness-files) are intact:
+Verify the arrangement in [01-setup-project.md §1](./01-setup-project.md#1-agent-file-architecture-single-source-of-truth) without changing harness files:
 
-- **AGENTS.md** — confirm it contains the "Read `PROJECT.md` before starting work" pointer. It should **not** contain a repo map, a "Tracked Repositories" section, or a "Repository Management" section. If it does (e.g. from an older version of this workflow), delete that block — don't leave a competing copy alongside the one in `PROJECT.md`.
-- **CLAUDE.md** — confirm it is still a symlink to `AGENTS.md`. It should not restate the repo map or repository management instructions; delete any that snuck in.
+- **AGENTS.md** — confirm it directs agents to read `PROJECT.md` before starting work, without duplicating the map.
+- **CLAUDE.md** — confirm it links to `AGENTS.md` by symlink. It inherits the pointer; do not edit through the link. Claude-only overrides belong in `.claude/rules/claude-code.md`.
 
-Whenever the repo map changes, you only ever edit `PROJECT.md`. There is nothing else to keep "in sync."
+Report missing pointers, unexpected files or duplicate maps for separate review. In container workspaces, read each affected checkout's `AGENTS.md` explicitly; a workspace pointer does not replace it.
 
 ---
 
 ## Step 3: Syncing, Pulling, and Pushing
 
-Document and follow clear rules so the project stays in sync and agents know when to sync.
+Discovery is read-only. Redact credentials from remotes before recording or sharing them. Treat the following as checkpoints, not authorization to sync, stage, commit or publish.
 
 ### 3.1 When to Sync / Pull
 
@@ -116,40 +116,23 @@ Document and follow clear rules so the project stays in sync and agents know whe
 
 ### 3.2 Per-Repository Commands
 
-For **each** tracked repo, run Git commands from that repo's directory.
-
-**Primary repo (project root):**
+Enter the requested repo (project root or nested checkout) separately. Verify the root, branch and upstream; stop on unexpected changes, detached HEAD or missing upstream.
 
 ```bash
-cd <PROJECT_PATH>
-
-# Check status
-git status
-
-# Pull latest (recommended before making changes)
-git pull
-
-# After making changes: commit and push
-git add .
-git commit -m "feat: description of changes"
-git push
+git rev-parse --show-toplevel
+git status --short --branch --untracked-files=all
+git branch -vv
 ```
 
-**Nested repo (e.g. Workflow-Scripts):**
+For an authorized update on a clean branch use `git pull --ff-only`; stop on divergence. For an authorized commit, inspect each intended file (including new files) for secrets, generated content and unrelated edits. Stop if the index already contains unrelated changes. Example for one reviewed file:
 
 ```bash
-cd <PROJECT_PATH>/<WORKFLOWS_DIR>
-
-git status
-git pull
-
-# After making changes
-git add .
-git commit -m "docs: update workflow description"
-git push
+git add -- PROJECT.md
+git diff --cached --check
+git diff --cached
 ```
 
-Repeat for every repo you listed in `PROJECT.md`'s Repositories table (each has its own directory).
+Review the entire staged diff before committing. Push only on explicit user request after confirming the repo, remote, destination branch and outgoing commits.
 
 ### 3.3 If the Project Has a Sync Script
 
@@ -158,12 +141,7 @@ Some projects provide a **single-repo** sync helper (e.g. `scripts/utilities/syn
 - Fetches from remote and compares local vs remote (e.g. by commit SHA).
 - Optionally pulls if behind (`--auto-pull`).
 
-**Use it for the primary repo** when documented, for example:
-
-```bash
-cd <PROJECT_PATH>
-./scripts/utilities/sync-repo.sh --auto-pull
-```
+Inspect it first. Only use auto-pull for an authorized clean, fast-forward-only update.
 
 **Note the script in `PROJECT.md`'s Repositories section** (or in `docs/agents/repository-map.md` if you use that optional doc) so agents and users know to run it before install/update steps.
 
@@ -176,7 +154,7 @@ If you use the same Workflow-Scripts repo in **multiple projects**, use the mult
 ### 3.5 Push and Pull Best Practices
 
 - **Pull before work** – Reduces merge conflicts and keeps you on latest.
-- **Push after meaningful changes** – So other machines and collaborators see updates.
+- **Push only on explicit user request** for that repository and branch.
 - **One repo per directory** – Always `cd` to the repo directory before `git pull` or `git push`; don't assume one command updates all repos.
 - **Main vs nested** – Pushing from project root does **not** push nested repos; push each repo from its own directory.
 
@@ -187,7 +165,7 @@ If you use the same Workflow-Scripts repo in **multiple projects**, use the mult
 After completing this workflow, you should have:
 
 1. **Discovery** – A list of all Git repos under the project (path, remote, branch).
-2. **PROJECT.md** – The `## Repositories` table updated with every discovered repo: Path, Repository, Remote, Purpose, plus the three standing bullets. This is the single canonical copy.
+2. **PROJECT.md** – The ownership note and `## Repositories` table reflect every discovered repo: Path, Repository, Remote, Purpose. This is the single canonical copy.
 3. **Verified pointers** – `AGENTS.md` still has the "Read `PROJECT.md`" line; `CLAUDE.md` is still a symlink to `AGENTS.md`; neither restates the repo map.
 4. **Sync/push/pull** – Documented when to sync, and per-repo commands (and any project-specific sync script for the primary repo).
 
@@ -206,7 +184,7 @@ After completing this workflow, you should have:
 
 ### PROJECT.md is out of date with the actual repos
 
-- Re-run discovery (Step 1), then update `PROJECT.md`'s Repositories table to match. There's no second copy to reconcile — if `AGENTS.md` still contains its own repo list, that's leftover from before this workflow moved to the single-source scheme; delete it (see 2.2).
+- Re-run discovery (Step 1), then update `PROJECT.md`'s Repositories table to match. Report any competing copies as described in §2.2.
 
 ### Push/pull from wrong directory
 
@@ -221,7 +199,7 @@ After completing this workflow, you should have:
 ## For AI Agents Executing This Workflow
 
 1. **Discover first** – Run the `find` + `git remote get-url` / `git branch --show-current` commands from the project root and collect the list of directories and their remotes/branches.
-2. **Update PROJECT.md only** – Write the discovered repos into `PROJECT.md`'s `## Repositories` table (path, repository, remote, purpose) plus the three standing bullets. Use the project's actual paths and remote URLs; do not leave placeholders like `<PROJECT_PATH>` unless the user has not provided them.
-3. **Verify, don't duplicate** – Check that `AGENTS.md` has the "Read `PROJECT.md`" pointer and that `CLAUDE.md` is a symlink to `AGENTS.md`. Delete any repo map or "Tracked Repositories"/"Repository Management" section you find inline in those files instead of updating it in place.
+2. **Update PROJECT.md only** – Write the ownership note and `## Repositories` table (path, repository, remote, purpose) using discovered paths and credential-free remote URLs.
+3. **Verify, don't duplicate** – Check that `AGENTS.md` points to `PROJECT.md` and `CLAUDE.md` is a symlink to `AGENTS.md`. Report discrepancies rather than editing harness files.
 4. **Document sync/push/pull** – Include the when-to-sync rules and the per-repo commands (and any project-specific sync script) in Step 3, referenced from `PROJECT.md` if useful.
 5. **Do not invent repos** – Only list repositories that the discovery step actually found; do not add placeholder "Repo 2" entries without corresponding directories.

@@ -15,7 +15,7 @@ Workflow-Scripts has **no database or persistent datastore**. All state is file-
 | Review/audit/research reports | `<metadata-root>/research/` (`project/research/` or `00-project/research/`) | Markdown (dated filenames) |
 | Implementation plans | `<metadata-root>/plans/` | Markdown |
 | Generated workflow reports (legacy) | `00-Meta-Workflow/00-docs/` | Markdown |
-| Skills | `11-Skills/<name>/SKILL.md` | Markdown + YAML stub |
+| Skill removal notice | `11-Skills/README.md` | Markdown only; no bundles |
 
 ## Changelog Entry Schema
 
@@ -38,7 +38,7 @@ Filename: `<yyyy-mm-dd>-<type>-<short-title>.md`
 ```markdown
 # <Short Title>
 **Date:** YYYY-MM-DD
-**Category:** build|runtime|data|environment|security
+**Category:** build|runtime|data|environment|security|git|workflow
 **Status:** RESOLVED|OPEN|WORKAROUND
 
 ## Symptom / Root Cause / Fix / Verification / Notes

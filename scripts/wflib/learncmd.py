@@ -25,7 +25,19 @@ def _unwrap_file_cell(cell):
     return match.group(1).strip() if match else cell
 
 
+def _safe_entry(conf, rel):
+    match = re.fullmatch(r"([a-z0-9_-]+)/(\d{4}-\d{2}-\d{2})-\1-[a-z0-9-]+\.md", rel)
+    if not match or match[1] not in conf.learn_categories or not valid_date(match[2]):
+        raise common.WfError(f"invalid learnings entry path: {rel}", 2)
+    path = conf.learnings_entry(rel)
+    if any(os.path.islink(p) for p in (conf.learnings_dir, os.path.dirname(path), path)):
+        raise common.WfError(f"symlink in learnings path: {rel}", 2)
+    return path
+
+
 def dispatch(conf, args):
+    if os.path.islink(conf.learnings_dir) or os.path.islink(conf.learnings_index):
+        raise common.WfError("symlink in learnings directory or index", 2)
     if args.learn_cmd == "add":
         return cmd_add(conf, args)
     if args.learn_cmd == "adopt":
@@ -64,7 +76,7 @@ def cmd_add(conf, args):
     date = _resolve_date(args)
     slug = slugify(title)
     rel = f"{args.category}/{date}-{args.category}-{slug}.md"
-    path = conf.learnings_entry(rel)
+    path = _safe_entry(conf, rel)
     row_key = f"| {args.category} | {title} |"
     source = raw_source or \
         "unverified - replace with the actual source: a developer message, a command and its result, or a file path"
@@ -123,10 +135,10 @@ def cmd_add(conf, args):
 
 def cmd_adopt(conf, args):
     """Add the index row for an existing entry file that has none (reconciliation)."""
-    rel = args.rel.strip().strip("/")
+    rel = args.rel.strip()
     if "/" not in rel or not rel.endswith(".md"):
         raise common.WfError("give the entry path as <category>/<file>.md", 2)
-    path = conf.learnings_entry(rel)
+    path = _safe_entry(conf, rel)
     if not os.path.isfile(path):
         raise common.WfError(f"no such entry: {rel}", 2)
     index_text = common.read_text(conf.learnings_index)
@@ -220,13 +232,18 @@ def cmd_check(conf, args):
             problems.append(f"{where}: status '{status_raw}' is not one of {', '.join(STATUSES)}")
         if status == "ACTIVE" and (";" not in status_raw or not status_raw.split(";", 1)[1].strip()):
             problems.append(f"{where}: ACTIVE row has no rule text after 'ACTIVE;'")
-        path = conf.learnings_entry(rel)
+        try:
+            path = _safe_entry(conf, rel)
+        except common.WfError as exc:
+            problems.append(f"{where}: {exc}")
+            continue
+        if not rel.startswith(f"{category}/{date}-{category}-"):
+            problems.append(f"{where}: file '{rel}' does not match date and category")
+            continue
         if not os.path.isfile(path):
             problems.append(f"{where}: file '{rel}' does not exist")
             continue
         seen_files.append(rel)
-        if rel.split("/")[0] != category:
-            problems.append(f"{where}: category '{category}' but file is in '{rel.split('/')[0]}/'")
         text = common.read_text(path)
         entry_status = _entry_field(text, "Status")
         if entry_status != status:
@@ -240,10 +257,14 @@ def cmd_check(conf, args):
         if status == "ACTIVE":
             if source.lower().startswith("unverified"):
                 problems.append(f"{rel}: ACTIVE needs a verified Source, not 'unverified'")
-            if not re.search(r"^\*\*Approved:\*\* [0-9]{4}-[0-9]{2}-[0-9]{2}", text, re.MULTILINE):
+            approvals = re.findall(r"^\*\*Approved:\*\* (.*)$", text.partition("\n---\n")[0], re.MULTILINE)
+            if len(approvals) != 1 or not valid_date(approvals[0]):
                 problems.append(f"{rel}: ACTIVE needs an **Approved:** <yyyy-mm-dd> line")
         missing = [s for s in SECTIONS if not _has_section(text, s)]
         entry_date = _entry_field(text, "Date") or ""
+        if entry_date != date:
+            problems.append(f"{rel}: entry date '{entry_date}' differs from '{date}'")
+            continue
         legacy = bool(valid_date(entry_date) and entry_date < conf.legacy_notes_cutoff)
         required = [s for s in missing if s != "Notes" or not legacy]
         to_fix = missing if (args.fix and (not legacy or args.include_legacy)) else []
@@ -253,17 +274,15 @@ def cmd_check(conf, args):
         for section in required:
             if section not in to_fix:
                 problems.append(f"{rel}: missing section '## {section}'")
-        base = os.path.basename(rel)
-        if not re.fullmatch(rf"[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}-{re.escape(category)}-[a-z0-9-]+\.md", base):
-            problems.append(f"{base}: name must be <yyyy-mm-dd>-{category}-<short-title>.md")
     entries = []
-    for category in conf.learn_categories:
-        cdir = os.path.join(conf.learnings_dir, category)
-        if not os.path.isdir(cdir):
-            continue
-        for name in os.listdir(cdir):
-            if name.endswith(".md"):
-                entries.append(f"{category}/{name}")
+    for folder, dirs, files in os.walk(conf.learnings_dir, onerror=lambda e: problems.append(str(e))):
+        for name in dirs + files:
+            path = os.path.join(folder, name)
+            rel = os.path.relpath(path, conf.learnings_dir)
+            if os.path.islink(path):
+                problems.append(f"symlink: {rel}")
+            elif name.endswith(".md") and rel not in ("README.md", "index.md"):
+                entries.append(rel)
     for rel in sorted(set(entries) - set(seen_files)):
         problems.append(f"orphan entry: {rel} has no index row")
     if len(seen_files) != len(set(seen_files)):
@@ -320,7 +339,7 @@ def cmd_approve(conf, args):
     rule = check_title(args.rule, label="rule")
     pending = []
     for rel in args.files:
-        path = conf.learnings_entry(rel)
+        path = _safe_entry(conf, rel)
         if not os.path.isfile(path):
             raise common.WfError(f"no such entry: {rel}", 2)
         text = common.read_text(path)

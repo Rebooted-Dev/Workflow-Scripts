@@ -1,3 +1,3 @@
-# Redirect Stub — SEO Tool Integration Strategy (Clinic Plan)
+# Project plan removed
 
-This project-specific clinic plan was moved to branch `archive/v1.82-residue` in `v1.83` (D-6). See [`../../MOVED.md`](../../MOVED.md) for details; retained as a one-release redirect stub.
+This path is retained for existing bookmarks. Use the [current checklists](../README.md) for general guidance. No project implementation is distributed here.

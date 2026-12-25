@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Perform a structured analysis to identify data organization issues, design a cleaner data architecture, and create a migration plan for website content/data files. This workflow transforms scattered, untyped, or poorly organized website data into a maintainable, type-safe, single-source-of-truth structure.
+Follow the [shared review contract](../00-Meta-Workflow/00-meta/review-workflow-core.md). Analyze website data and propose a migration roadmap in the report only. Do not implement changes or run migration steps.
 
 ## When to Use
 
@@ -26,7 +26,6 @@ Perform a structured analysis to identify data organization issues, design a cle
 
 - Score each finding with severity (S0–S3) and priority (P0–P3)
 - Present findings ordered by priority (P0 to P3), then severity within each priority
-- Data refactoring typically maps to S2/S3 severity and P2/P3 priority
 - Use the shared rubric: `../00-Meta-Workflow/00-meta/severity-priority-rubric.md`
 
 ---
@@ -35,29 +34,29 @@ Perform a structured analysis to identify data organization issues, design a cle
 
 ### Step 1.1: Inventory Current State
 
-Scan the codebase using parallel agents to identify:
+Apply [workflow sizing](../00-Meta-Workflow/00-meta/workflow-applicability.md) and shared review ownership. Combine these lenses within the host cap (default 6 including primary); no nested agents.
 
-**Agent 1: Data File Scanner**
+**Data File Scanner**
 - Find all data/content files (JSON, TS/JS exports, markdown, YAML)
 - Map file locations and their purposes
 - Identify orphaned or duplicate data files
 
-**Agent 2: Hardcoded Content Scanner**
+**Hardcoded Content Scanner**
 - Search for hardcoded strings in components
 - Identify inline content that should be externalized
 - Find magic numbers, URLs, and configuration values
 
-**Agent 3: Data Flow Analyzer**
+**Data Flow Analyzer**
 - Trace where data is imported and consumed
 - Map component dependencies on data files
 - Identify tight coupling between components and data
 
-**Agent 4: Type Coverage Analyzer**
+**Type Coverage Analyzer**
 - Check TypeScript interface/type definitions
 - Identify untyped or `any`-typed data structures
 - Find missing or incomplete type definitions
 
-**Agent 5: Pattern Detection (optional - spawn if codebase >20 components)**
+**Pattern Detection (optional for larger component sets)**
 - Identify common data access patterns
 - Find data transformation logic in components
 - Detect data normalization/denormalization issues
@@ -253,15 +252,7 @@ export default SITE_DATA;
 
 ### Step 3.1: Create Migration Roadmap
 
-Order migration by priority:
-
-| Phase | Scope | Priority | Risk |
-|-------|-------|----------|------|
-| **Phase 1** | Create types & structure | P0 | Low |
-| **Phase 2** | Migrate core data (identity, contact) | P1 | Low |
-| **Phase 3** | Migrate content data | P2 | Medium |
-| **Phase 4** | Update component imports | P2 | Medium |
-| **Phase 5** | Remove legacy patterns | P3 | Low |
+Order phases by dependency, then risk. Label and order tasks P0–P3 within each phase using the rubric. Adapt the example sequence below to observed dependencies.
 
 ### Step 3.2: Define Migration Steps Per Phase
 
@@ -327,7 +318,9 @@ export const OLD_CONTACT = {
 
 ---
 
-## Phase 4: Implementation Checklist
+## Phase 4: Draft the Implementation Checklist
+
+Phases 4–5 are templates for future implementers. Include applicable items in the report unchecked; do not execute commands, edit source or claim verification.
 
 ### Pre-Implementation
 
@@ -378,7 +371,7 @@ export const OLD_CONTACT = {
 
 ---
 
-## Phase 5: Verification & Validation
+## Phase 5: Draft Verification & Validation Steps
 
 ### Step 5.1: Type Safety Verification
 

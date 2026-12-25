@@ -29,7 +29,7 @@ The host `.gitignore` excludes `Workflow-Scripts/` so `git add .` from the host 
 | Workflow categories | `00-*` … `12-*` | Instruction documents for planning, build, debug, docs, review, security, deployment, API integration |
 | Meta workflow | `00-Meta-Workflow/` | Orchestrator, rubrics, naming conventions, generated reports |
 | Project setup | `00-project-setup/` | Bootstrap consumer projects, sync, MCP, skills |
-| Skills | `11-Skills/` | Thin Codex skill triggers over deep workflows |
+| CLI | `scripts/wf` and `scripts/wflib/` | Workflow validation, host setup, sync, planning and bookkeeping |
 | Shell scripts | `scripts/` | Pull, push, multi-project sync, validation |
 | Meta workspace | `00-project/` | Changelog, troubleshooting, plans, docs for Workflow-Scripts itself |
 | Reference libraries | `07-deployment/`, `08-API-Integration/`, `10-technical-docs/`, `12-SEO-GEO-checklist/` | Consumer-oriented guides (not Workflow-Scripts runtime) |
@@ -50,7 +50,7 @@ Each phase references the shared [severity-priority rubric](../../../00-Meta-Wor
 Orchestrator agent
     │
     ▼
-orchestrator-review.sh  ──▶  OpenCode (non-interactive, alternate model)
+orchestrator-review.sh  ──▶  isolated offline runner (snapshot only)
     │
     ▼
 Captured review output  ──▶  <plan-dir>/<plan-name>.reviews/  (orchestrator)
@@ -73,8 +73,9 @@ Bug fix          ──▶  00-project/troubleshooting/<category>/...
 | Dependency | Used by | Notes |
 |------------|---------|-------|
 | Git | All sync scripts | ff-only pull, dirty-tree guards |
-| OpenCode CLI | `orchestrator-review.sh` | Optional; for delegated reviews |
-| Node.js | `check-active-markdown-links.sh`, `@ai-sdk/image-generation` | Validation and embedded package |
+| External isolation runner and GNU timeout | `orchestrator-review.sh` | Optional; required for unattended review |
+| Node.js | `check-active-markdown-links.sh` | Markdown link validation |
+| Python 3 | `scripts/wf` | CLI and policy checks |
 | Consumer build tools | Execution workflows | npm/build assumed in host projects, not this repo |
 
 ## Deployment Topology (High-Level)

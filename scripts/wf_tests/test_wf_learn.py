@@ -79,6 +79,26 @@ class TestLearnAdd(unittest.TestCase):
 
 
 class TestLearnCheck(unittest.TestCase):
+    def test_fix_does_not_follow_traversal_or_symlink(self):
+        root, meta = fixtures.build_repo()
+        self.addCleanup(fixtures.cleanup, root)
+        fixtures.run_wf(root, "learn", "add", "code", "Safe", "--date", "2026-11-30")
+        rel = "code/2026-11-30-code-safe.md"
+        path = os.path.join(meta, "learnings", rel)
+        index = os.path.join(meta, "learnings", "index.md")
+        original = _read(index)
+        outside = os.path.join(meta, os.path.basename(path))
+        os.rename(path, outside)
+        _write(outside, _read(outside).split("## Notes")[0])
+        before = _read(outside)
+        _write(index, original.replace(rel, "code/../../" + os.path.basename(path)))
+        self.assertEqual(fixtures.run_wf(root, "learn", "check", "--fix").returncode, 1)
+        self.assertEqual(_read(outside), before)
+        _write(index, original)
+        os.symlink(outside, path)
+        self.assertEqual(fixtures.run_wf(root, "learn", "check", "--fix").returncode, 1)
+        self.assertEqual(_read(outside), before)
+
     def test_check_passes_on_clean_fixture(self):
         root, _meta = fixtures.build_repo()
         self.addCleanup(fixtures.cleanup, root)
@@ -100,6 +120,9 @@ class TestLearnCheck(unittest.TestCase):
         joined = result.stderr
         self.assertIn("ACTIVE needs an **Approved:**", joined)
         self.assertIn("no rule text after 'ACTIVE;'", joined)
+        _write(index, _read(index).replace("ACTIVE;", "ACTIVE; valid rule"))
+        _write(path, _read(path).replace("**Status:** ACTIVE", "**Status:** ACTIVE\n**Approved:** 2026-02-30"))
+        self.assertIn("ACTIVE needs an **Approved:**", fixtures.run_wf(root, "learn", "check").stderr)
 
     def test_check_allows_missing_notes_before_cutoff_and_prints_legacy_summary(self):
         root, meta = fixtures.build_repo()

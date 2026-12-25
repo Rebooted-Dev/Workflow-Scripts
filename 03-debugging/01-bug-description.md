@@ -40,45 +40,43 @@ Create a comprehensive, structured bug report when a bug persists after initial 
 ## Steps
 
 ### 1. Information Gathering
-Use multiple parallel agents to gather comprehensive information about the bug. Resolve `<metadata-root>` using [`../00-Meta-Workflow/00-meta/naming-conventions.md`](../00-Meta-Workflow/00-meta/naming-conventions.md), then have each agent read relevant files in parallel batches (read multiple files concurrently, not sequentially):
+Resolve `<metadata-root>` using [naming conventions](../00-Meta-Workflow/00-meta/naming-conventions.md). Use [workflow sizing](../00-Meta-Workflow/00-meta/workflow-applicability.md): handle localized work directly; delegate independent read-only checks within the host session cap (default 6), no nested subagents. The primary verifies findings and alone writes the report. Topics, not a roster:
 
-- **Agent 1: Review Troubleshooting History**
+- **Review Troubleshooting History**
   - Read `<metadata-root>/troubleshooting/index.md` and relevant `<metadata-root>/troubleshooting/<category>/` entries first
   - Identify related or similar issues that were previously encountered
   - Extract patterns, attempted fixes, and lessons learned
   - Note any recurring issues or unresolved problems
 
-- **Agent 2: Analyze Changelog and Recent Changes**
+- **Analyze Changelog and Recent Changes**
   - Read `<metadata-root>/changelog/index.md` and recent `<metadata-root>/changelog/<type>/` entries first
   - Check the host-policy completed-plan location for similar past issues and resolution patterns
   - Identify recent changes that might have introduced or affected the bug
   - Map timeline of changes to bug occurrence
   - Extract context about related features or fixes
 
-- **Agent 3: Examine Codebase Context**
+- **Examine Codebase Context**
   - Read affected files and related code (read multiple files in parallel batches)
   - Trace the bug through execution paths
   - Identify related components, services, or modules
   - Map dependencies and interactions
 
-- **Agent 4: Review Error Logs and Evidence**
+- **Review Error Logs and Evidence**
   - Analyze provided error logs, stack traces, and screenshots
   - Extract error messages, line numbers, and stack frames
   - Identify patterns in error occurrences
   - Document reproduction conditions
 
-- **Agent 5: Investigate Similar Patterns**
+- **Investigate Similar Patterns**
   - Search codebase for similar code patterns or implementations (read similar files in parallel)
   - Check for related bugs or edge cases
   - Identify potential systemic issues
   - Review error handling and validation logic
 
-Agent selection and total-session limits follow the [shared agent-spawning policy](../00-Meta-Workflow/00-meta/agent-spawning-policy.md); use evidence-triggered roles without restating a local numeric cap.
-
-Agents should batch read files concurrently to maximize investigation speed.
+Follow the [shared agent-spawning policy](../00-Meta-Workflow/00-meta/agent-spawning-policy.md) for evidence-triggered roles.
 
 ### 2. Problem Analysis
-Synthesize information from all agents to create a comprehensive understanding:
+Synthesize verified evidence:
 
 - **Observed Behavior**
   - Document what actually happens (symptoms, errors, unexpected behavior)

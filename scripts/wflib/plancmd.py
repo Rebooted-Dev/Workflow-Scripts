@@ -8,14 +8,13 @@ from . import common
 
 CANONICAL_STATUSES = ("DRAFT", "APPROVED", "IN_PROGRESS", "COMPLETED", "SUPERSEDED", "RETIRED")
 VALID_OPEN_REASONS = ("pending", "blocked", "deferred", "retired")
-NONCANONICAL_TICKS = ("x", "X", "✓", "✔", "☑")
-VALID_TICKS = NONCANONICAL_TICKS + (" ", "✅")
+VALID_TICKS = (" ", "✅")
 
 _TIER_VALUE_RE = re.compile(r"^\s*\*\*Tier:\*\*\s+(T[123])\s*$")
 _TIER_PREFIX_RE = re.compile(r"^\s*\*\*Tier\b")
 _STATUS_LINE_RE = re.compile(r"^\s*\*\*Status:\*\*\s*(.*)$")
 _CHOSEN_LINE_RE = re.compile(r"^\s*(?:[-*+]\s+)?(?:\*\*)?Chosen:(?:\*\*)?(?:\s|$)", re.IGNORECASE)
-_FENCE_RE = re.compile(r"^\s*(```|~~~)")
+_FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 _H1_RE = re.compile(r"^#\s+")
 _H2_RE = re.compile(r"^##\s+(.+?)\s*$")
 _H3_PLUS_RE = re.compile(r"^###[#]*\s+")
@@ -78,12 +77,22 @@ def _open_reason_kind(text):
     return m.group(1) if m else None
 
 
+def _fenced_lines(lines):
+    """Yield original lines with fence delimiters and contents marked as code."""
+    fence = ""
+    for line in lines:
+        match = _FENCE_RE.match(line)
+        yield line, bool(fence or match)
+        if match:
+            run, suffix = match.groups()
+            if not fence:
+                fence = run
+            elif run.startswith(fence) and not suffix.strip():
+                fence = ""
+
+
 def _has_field(line, name):
-    text = line.lstrip()
-    m = re.match(r"^[-*+]\s+", text)
-    if m:
-        text = text[m.end():]
-    return bool(re.search(rf"(?:^|\s){re.escape(name)}:\s*\S", text))
+    return bool(_extract_field_value(line, name))
 
 
 def _extract_field_value(line, name):
@@ -91,7 +100,7 @@ def _extract_field_value(line, name):
     m = re.match(r"^[-*+]\s+", text)
     if m:
         text = text[m.end():]
-    m = re.search(rf"(?:^|\s){re.escape(name)}:\s*(.+?)\s*$", text)
+    m = re.match(rf"{re.escape(name)}:\s*(.+?)\s*$", text)
     return m.group(1).strip() if m else None
 
 
@@ -114,10 +123,8 @@ def _parse_checkbox(line):
     if close_idx == -1:
         return None
     marker = rest[:close_idx]
-    if marker not in VALID_TICKS:
-        return None
     tail = rest[close_idx + 1:]
-    if not re.match(r"^\s+\S", tail):
+    if tail.startswith(("(", "[")):  # Markdown links, not checkbox labels
         return None
     return {
         "indent": indent,
@@ -152,18 +159,7 @@ def analyze_plan_text(text, plan_path="<plan>", require_tier=False, state=False,
     tier_matches = []
     malformed_tier = False
     raw_status = None
-    in_fence = False
-    fence_char = ""
-    for line in lines:
-        fm = _FENCE_RE.match(line)
-        if fm:
-            marker = fm.group(1)[0]
-            if not in_fence:
-                in_fence = True
-                fence_char = marker
-            elif marker == fence_char:
-                in_fence = False
-            continue
+    for line, in_fence in _fenced_lines(lines):
         if in_fence:
             continue
         if _TIER_PREFIX_RE.match(line):
@@ -225,8 +221,6 @@ def analyze_plan_text(text, plan_path="<plan>", require_tier=False, state=False,
         }
 
     # Detailed parse for T1 / T2 / T3
-    in_fence = False
-    fence_char = ""
     in_tasks = False
     in_decision = False
     in_criteria = False
@@ -343,7 +337,7 @@ def analyze_plan_text(text, plan_path="<plan>", require_tier=False, state=False,
             )
         if marker == "✅":
             return
-        if _has_field(cb["tail"], "Open"):
+        if _extract_last_open_value(cb["tail"]) is not None:
             reason = _open_reason_kind(cb["tail"])
             if reason is None:
                 if state:
@@ -397,16 +391,7 @@ def analyze_plan_text(text, plan_path="<plan>", require_tier=False, state=False,
             if current_task is not None and val is not None:
                 current_task["verify"] = val
 
-    for idx, line in enumerate(lines, start=1):
-        fm = _FENCE_RE.match(line)
-        if fm:
-            marker = fm.group(1)[0]
-            if not in_fence:
-                in_fence = True
-                fence_char = marker
-            elif marker == fence_char:
-                in_fence = False
-            continue
+    for idx, (line, in_fence) in enumerate(_fenced_lines(lines), start=1):
         if in_fence:
             continue
 
@@ -464,7 +449,7 @@ def analyze_plan_text(text, plan_path="<plan>", require_tier=False, state=False,
                 outside_boxes.append(idx)
             continue
 
-        if cb is not None and cb["marker"] in NONCANONICAL_TICKS:
+        if cb is not None and cb["marker"] not in VALID_TICKS:
             errors.append(
                 f"line {idx}: non-canonical tick [{cb['marker']}]; use [✅] once verified, or [ ] with an Open: reason"
             )
@@ -645,36 +630,27 @@ def fix_plan_ticks(plan_path, prog="wf plan lint"):
     lines = text.splitlines()
     had_trailing_nl = text.endswith("\n") or not text
     out = []
-    in_fence = False
-    fence_char = ""
     in_scope = False
     fixes = 0
 
-    for line in lines:
-        fm = _FENCE_RE.match(line)
-        if fm:
-            marker = fm.group(1)[0]
-            if not in_fence:
-                in_fence = True
-                fence_char = marker
-            elif marker == fence_char:
-                in_fence = False
+    for line, in_fence in _fenced_lines(lines):
+        if in_fence:
             out.append(line)
             continue
-        if not in_fence and _H1_RE.match(line):
+        if _H1_RE.match(line):
             in_scope = False
             out.append(line)
             continue
-        if not in_fence and _H2_RE.match(line):
+        if _H2_RE.match(line):
             heading = _heading_text(line).lower()
             in_scope = heading in ("tasks", "success criteria")
             out.append(line)
             continue
-        if not in_fence and in_scope:
+        if in_scope:
             cb = _parse_checkbox(line)
-            if cb is not None and cb["marker"] in NONCANONICAL_TICKS:
-                new_line = re.sub(r"\[(x|X|✓|✔|☑)\]", "[ ]", line, count=1)
-                if not _has_field(new_line, "Open") or _open_reason_kind(new_line) is None:
+            if cb is not None and cb["marker"] not in VALID_TICKS:
+                new_line = line.replace(f"[{cb['marker']}]", "[ ]", 1)
+                if _open_reason_kind(new_line) is None:
                     new_line += " — Open: pending — normalized from a non-canonical tick; re-verify"
                 fixes += 1
                 out.append(new_line)
@@ -716,6 +692,29 @@ def lint_plan(plan_path, require_tier=False, state=False, fix=False, prog="wf pl
         else:
             print(f"{prog}: {plan_path}: OK ({analysis['tier']})")
     return 0, analysis
+
+
+def lint_changed_plan(path):
+    """Changed-file gate only; ordinary lint and archival reads allow legacy plans."""
+    name = os.path.basename(path).lower()
+    if not name.endswith(".md") or name in ("readme.md", "todo.md"):
+        return 0
+    archived = path.startswith("00-project/plans-completed/")
+    if not archived and not path.startswith("00-project/plans/"):
+        return 0
+    if os.path.islink(path):
+        print(f"check-plan: refusing symlink: {path}", file=sys.stderr)
+        return 1
+    # Both trees also hold indexes, reports and notes. Ignore fenced examples.
+    if name != "plan.md" and not name.endswith("-plan.md"):
+        for line, fenced in _fenced_lines(common.read_text(path).splitlines()):
+            if not fenced and (_TIER_PREFIX_RE.match(line) or
+                               _heading_text(line) in ("Tasks", "Change Surface") or
+                               re.match(r"^#\s+.*\bimplementation plan\b", line, re.I)):
+                break
+        else:
+            return 0
+    return lint_plan(path, require_tier=True, state=archived, prog="check-plan")[0]
 
 
 def cmd_lint(args):
@@ -905,21 +904,9 @@ def cmd_set_status(args):
     text = common.read_text(plan_path)
     lines = text.splitlines()
     had_trailing_nl = text.endswith("\n") or not text
-    in_fence = False
-    fence_char = ""
     replaced = False
     out = []
-    for line in lines:
-        fm = _FENCE_RE.match(line)
-        if fm:
-            marker = fm.group(1)[0]
-            if not in_fence:
-                in_fence = True
-                fence_char = marker
-            elif marker == fence_char:
-                in_fence = False
-            out.append(line)
-            continue
+    for line, in_fence in _fenced_lines(lines):
         if not in_fence and not replaced and _STATUS_LINE_RE.match(line):
             out.append(new_status_line)
             replaced = True
@@ -943,8 +930,6 @@ def cmd_set_status(args):
 def _collect_top_task_blocks(text):
     """Return list of dicts `{index, id_token, start_line, end_line}` (0-based line indices) for top-level tasks."""
     lines = text.splitlines()
-    in_fence = False
-    fence_char = ""
     in_tasks = False
     in_task = False
     task_indent = 0
@@ -953,16 +938,7 @@ def _collect_top_task_blocks(text):
     blocks = []
     current = None
 
-    for idx, line in enumerate(lines):
-        fm = _FENCE_RE.match(line)
-        if fm:
-            marker = fm.group(1)[0]
-            if not in_fence:
-                in_fence = True
-                fence_char = marker
-            elif marker == fence_char:
-                in_fence = False
-            continue
+    for idx, (line, in_fence) in enumerate(_fenced_lines(lines)):
         if in_fence:
             continue
         if _H1_RE.match(line):

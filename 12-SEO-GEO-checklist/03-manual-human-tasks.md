@@ -16,7 +16,7 @@ These tasks require human judgment, decision-making, or manual execution that ca
 | Security headers configured (X-Content-Type, X-Frame, Referrer-Policy, Permissions-Policy) | P0 | [ ] |
 | Asset caching headers set | P1 | [ ] |
 | Rewrite rules for `/api/` if needed | P1 | [ ] |
-| Region set to `sin1` for Singapore | P1 | [ ] |
+| Deployment region set close to target users | P1 | [ ] |
 
 ### GitHub Actions CI/CD
 
@@ -44,8 +44,6 @@ These tasks require human judgment, decision-making, or manual execution that ca
 | Configure custom fields (Category, Task Type, Priority, Status, Impact Score) | P0 | [ ] |
 | Set up views (Board, Table, Roadmap) | P1 | [ ] |
 | Configure auto-add workflow for `seo` labels | P1 | [ ] |
-
-**Reference:** Project configuration in `Workflow-Scripts/12-SEO-GEO-checklist/2026-03-18-SEO-Dashboard/2026-03-18-stack-a-seo-dashboard-implementation-plan.md` Section P0.3
 
 ---
 
@@ -182,7 +180,7 @@ These tasks require human judgment, decision-making, or manual execution that ca
 | Audit trail exists for sensitive data access | P1 | [ ] |
 | DSAR / consent / regulatory workflows defined where required | P1 | [ ] |
 
-### Healthcare / Singapore PDPA Compliance (If Applicable)
+### Regulated Industry / Privacy Compliance (If Applicable)
 
 | Check | Priority | Status |
 |-------|----------|--------|
@@ -191,7 +189,7 @@ These tasks require human judgment, decision-making, or manual execution that ca
 | Data retention policy documented | P0 | [ ] |
 | Contact form consent language reviewed/approved | P1 | [ ] |
 | DSAR (Data Subject Access Request) process defined | P1 | [ ] |
-| PII in submission logs considered for encryption | P1 | [ ] | |
+| Avoid personal data in submission logs; restrict access and encrypt any required records | P1 | [ ] |
 
 ---
 
@@ -230,24 +228,20 @@ These tasks require human judgment, decision-making, or manual execution that ca
 | Schedule weekly automated reports | P1 | [ ] |
 | Schedule monthly full report | P1 | [ ] |
 
-**Reference:** Detailed setup in `Workflow-Scripts/12-SEO-GEO-checklist/2026-03-18-SEO-Dashboard/2026-03-18-stack-a-seo-dashboard-implementation-plan.md` Section P0.2
-
 ### SEO Panel Deployment (Optional - Self-Hosted)
 
 | Check | Priority | Status |
 |-------|----------|--------|
-| Select and purchase hosting (PHP 7.4+, MySQL 5.7+) | P2 | [ ] |
+| Select and purchase supported hosting (currently maintained PHP/MySQL versions) | P2 | [ ] |
 | Create MySQL database | P2 | [ ] |
 | Download and upload SEO Panel | P2 | [ ] |
 | Run web installer | P2 | [ ] |
 | Post-installation security (remove install dir) | P2 | [ ] |
 | Add website and configure | P2 | [ ] |
-| Configure search engines (Google SG, MY, COM) | P2 | [ ] |
+| Configure target search engines | P2 | [ ] |
 | Add target keywords (7+) | P2 | [ ] |
 | Set up automated reports | P2 | [ ] |
 | Configure weekly site audit | P2 | [ ] |
-
-**Reference:** Detailed deployment in `Workflow-Scripts/12-SEO-GEO-checklist/2026-03-18-SEO-Dashboard/2026-03-18-stack-a-seo-dashboard-implementation-plan.md` Section P2.1
 
 ### CookieYes Consent Management
 
@@ -256,9 +250,7 @@ These tasks require human judgment, decision-making, or manual execution that ca
 | Sign up for CookieYes Free | P1 | [ ] |
 | Add CookieYes script to website `<head>` | P1 | [ ] |
 | Test consent flow | P1 | [ ] |
-| Verify PDPA-compliant consent banner | P1 | [ ] |
-
-**Reference:** Setup in `Workflow-Scripts/12-SEO-GEO-checklist/2026-03-18-SEO-Dashboard/2026-03-18-stack-a-seo-dashboard-implementation-plan.md` Section P1.4 |
+| Verify privacy-compliant consent banner (GDPR/CCPA/local law) | P1 | [ ] |
 
 ### SEO/GEO Policy Decisions
 
@@ -297,26 +289,23 @@ These tasks require human judgment, decision-making, or manual execution that ca
 | Contact/location page includes address, hours, phone, and directions | P0 | [ ] |
 | Service area / multiple locations are clearly separated | P1 | [ ] |
 
-### Singapore Healthcare Directory Submissions
+### Regional & Industry Directory Submissions (If Applicable)
 
 | Directory | Priority | Status |
 |-----------|----------|--------|
 | Google Business Profile | CRITICAL | [ ] |
-| HealthHub.sg | HIGH | [ ] |
-| SingHealth Directory | MEDIUM | [ ] |
-| Yellow Pages Singapore | MEDIUM | [ ] |
-| DoctorXDentist | MEDIUM | [ ] |
-| Practo Singapore | LOW | [ ] |
+| Primary national or regional industry directory | HIGH | [ ] |
+| Major local/regional business directories | MEDIUM | [ ] |
+| Relevant specialist/vertical directories | LOW | [ ] |
 
 ### Google Business Profile Attributes
 
 | Attribute | Status |
 |-----------|--------|
-| Wheelchair accessible | [ ] |
-| Accepts new patients | [ ] |
-| CHAS accredited | [ ] |
-| Medisave accredited | [ ] |
-| Languages spoken | [ ] | |
+| Accessibility features (e.g., wheelchair accessible) | [ ] |
+| Service availability (e.g., accepting new clients) | [ ] |
+| Relevant accreditations / insurance / payment options | [ ] |
+| Languages spoken | [ ] |
 
 ### AI Search / Citation Readiness (Human Decisions)
 

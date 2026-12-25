@@ -14,8 +14,10 @@ REPO_ROOT="$(cd -P "$SCRIPT_DIR/.." && pwd -P)"
 
 echo "Pulling latest workflows..."
 
-if ! git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    echo "Error: '$REPO_ROOT' is not a git repository."
+if ! GIT_TOP="$(git -C "$REPO_ROOT" rev-parse --show-toplevel 2>/dev/null)" ||
+   ! GIT_PREFIX="$(git -C "$REPO_ROOT" rev-parse --show-prefix 2>/dev/null)" ||
+   [ "$GIT_TOP" != "$REPO_ROOT" ] || [ -n "$GIT_PREFIX" ]; then
+    echo "Error: '$REPO_ROOT' is not its own git repository root." >&2
     echo "Expected Workflow-Scripts to be cloned into ./Workflow-Scripts."
     exit 1
 fi
@@ -28,8 +30,7 @@ fi
 
 CURRENT_BRANCH="$(git -C "$REPO_ROOT" symbolic-ref --quiet --short HEAD || true)"
 if [ -z "$CURRENT_BRANCH" ]; then
-    echo "Note: Workflow-Scripts repo is in detached HEAD; fetching without switching branches."
-    git -C "$REPO_ROOT" fetch --all --prune
+    echo "Error: Workflow-Scripts repo is in detached HEAD; refusing to fetch or pull." >&2
     echo "To get updates, switch to a branch first (e.g., 'git switch main')."
     exit 1
 fi

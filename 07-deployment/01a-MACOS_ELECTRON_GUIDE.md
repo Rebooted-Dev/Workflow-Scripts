@@ -400,12 +400,16 @@ function getFreePort(): Promise<number> {
   });
 }
 
-async function waitForHealth(url: string, timeoutMs = 15000): Promise<void> {
+async function waitForHealth(url: string, child: ChildProcess, timeoutMs = 15000): Promise<void> {
+  let failure: Error | undefined;
+  child.once('error', error => { failure = error; });
+  child.once('exit', () => { failure = Error('Server exited'); });
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (failure) throw failure;
     try {
-      const res = await fetch(url);
-      if (res.ok) return;
+      const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(1000) });
+      if (!failure && res.ok) return;
     } catch {
       // Server still booting
     }
@@ -431,6 +435,7 @@ export async function startPackagedServer(logServer: (msg: string, data?: unknow
       ELECTRON_RUN_AS_NODE: '1',
       NODE_ENV: 'production',
       HOST: '127.0.0.1',
+      HOSTNAME: '127.0.0.1',
       PORT: String(port),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -440,7 +445,6 @@ export async function startPackagedServer(logServer: (msg: string, data?: unknow
   child.stderr?.on('data', (d) => logServer(d.toString().trimEnd()));
 
   const baseUrl = `http://127.0.0.1:${port}`;
-  await waitForHealth(`${baseUrl}/api/health`);
 
   const stop = () => {
     if (child.killed || child.exitCode !== null) return;
@@ -450,11 +454,17 @@ export async function startPackagedServer(logServer: (msg: string, data?: unknow
     }, 3000).unref();
   };
 
-  return { url: baseUrl, stop };
+  try {
+    await waitForHealth(`${baseUrl}/api/health`, child);
+    return { url: baseUrl, stop };
+  } catch (error) {
+    stop();
+    throw error;
+  }
 }
 ```
 
-Wire `stop()` into `app.on('before-quit', stop)` so the child server never leaks as an orphan process.
+Wire `stop()` into `app.on('before-quit', stop)`. Use a server that actually binds the supplied address (`HOSTNAME` for Next.js, `HOST` for some custom servers). Verify the child's listening socket by PID: only `127.0.0.1:<port>`, never a wildcard. Port selection is not a reservation; fail startup on child error, early exit or health failure and stop the child on failure. A health response alone does not identify the listener.
 
 ### Runtime dependencies and environment variables
 
@@ -574,12 +584,91 @@ npx @electron/asar list "$APP_PATH/Contents/Resources/app.asar" | grep -c "^/nod
 
 **This is the #1 cause of "blank window" bugs.**
 
+### Shared renderer policy
+
+Create `desktop/renderer-policy.ts` for all three options. Choose **one** mode per window before loading it. Use only trusted main-process configuration for the origin or paths. For `app:` serve only regular files under the immutable packaged renderer directory. Check the real path as well as the decoded request so a symlink cannot escape the root.
+
+```ts
+import type { BrowserWindow } from 'electron';
+import { realpathSync, statSync } from 'node:fs';
+import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+type Renderer =
+  | { mode: 'http'; origin: string }
+  | { mode: 'file'; entry: string }
+  | { mode: 'app'; root: string };
+
+function parseTarget(raw: string): URL {
+  if (typeof raw !== 'string' || /[\s\\\x00-\x1f\x7f]/.test(raw)) throw Error('Invalid URL');
+  const url = new URL(raw);
+  const authority = raw.match(/^[a-z]+:\/\/([^/?#]*)/i)?.[1];
+  if (authority !== url.host || url.username || url.password) throw Error('Invalid authority');
+  decodeURIComponent(raw); // reject broken escapes, including in query and fragment
+  return url;
+}
+
+export function appAsset(raw: string, root: string): string {
+  const url = parseTarget(raw);
+  if (url.protocol !== 'app:' || url.hostname !== 'localhost' || url.port !== '') {
+    throw Error('Wrong app authority');
+  }
+  const name = decodeURIComponent(url.pathname || '/');
+  if (name.includes('\\') || name.includes('\0') || name.split('/').includes('..')) {
+    throw Error('Invalid asset path');
+  }
+  const base = realpathSync(root);
+  function contained(file: string) {
+    const rel = path.relative(base, file);
+    if (!rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
+      throw Error('Outside renderer');
+    }
+    return file;
+  }
+  const candidate = contained(path.resolve(base, name === '/' ? 'index.html' : name.slice(1)));
+  const file = contained(realpathSync(candidate));
+  if (!statSync(file).isFile()) throw Error('Not a file');
+  return file;
+}
+
+export function allowsRenderer(raw: string, renderer: Renderer): boolean {
+  try {
+    const url = parseTarget(raw);
+    switch (renderer.mode) {
+      case 'http':
+        return url.protocol === 'http:' && url.hostname === '127.0.0.1'
+          && url.origin === renderer.origin;
+      case 'file':
+        url.hash = ''; // allow hash routing only
+        return url.protocol === 'file:' && url.href === pathToFileURL(renderer.entry).href;
+      case 'app':
+        appAsset(raw, renderer.root);
+        return true;
+    }
+  } catch { return false; }
+}
+
+export function guardRenderer(win: BrowserWindow, renderer: Renderer) {
+  const contents = win.webContents;
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.on('will-navigate', event => {
+    if (!allowsRenderer(event.url, renderer)) event.preventDefault();
+  });
+  contents.on('will-redirect', event => {
+    if (!allowsRenderer(event.url, renderer)) event.preventDefault();
+  });
+}
+```
+
+Use current Electron navigation events (`event.url`). Explicit main-process loads must use the same trusted target; they need not trigger `will-navigate`. Never compare opaque `file:` or `app:` origins (`null`). Bind the development server to `127.0.0.1` too.
+
 ### Option 1: Static apps with `loadFile()` (Simplest for trusted local UI)
 
 ```ts
 // desktop/main.ts
 import { app, BrowserWindow } from 'electron';
 import path from 'path';
+import { guardRenderer } from './renderer-policy';
 
 function createWindow() {
   const mainWindow = new BrowserWindow({
@@ -588,9 +677,13 @@ function createWindow() {
 
   if (app.isPackaged) {
     // __dirname is desktop/, so go up one level to find renderer/
-    mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+    const entry = path.join(__dirname, '..', 'renderer', 'index.html');
+    guardRenderer(mainWindow, { mode: 'file', entry });
+    mainWindow.loadFile(entry);
   } else {
-    mainWindow.loadURL('http://localhost:5173');
+    const origin = 'http://127.0.0.1:5173';
+    guardRenderer(mainWindow, { mode: 'http', origin });
+    mainWindow.loadURL(origin);
   }
 }
 ```
@@ -603,6 +696,11 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => ({
   base: './', // CRITICAL: relative paths for file:// loading
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: true, // Fail rather than switch away from the guarded origin.
+  },
   build: {
     outDir: 'renderer',
   },
@@ -618,6 +716,7 @@ Electron's Security Checklist (item 18) recommends avoiding `file://` when a ren
 ```ts
 // desktop/main.ts
 import { app, net, protocol } from 'electron';
+import { appAsset, guardRenderer } from './renderer-policy';
 import path from 'path';
 import { pathToFileURL } from 'url';
 
@@ -640,32 +739,23 @@ app.whenReady().then(() => {
   const rendererDir = path.resolve(__dirname, '..', 'renderer');
 
   protocol.handle('app', (request) => {
-    let decodedPath: string;
     try {
-      const url = new URL(request.url);
-      decodedPath = decodeURIComponent(url.pathname);
-    } catch {
-      return new Response('Bad Request', { status: 400 });
+      return net.fetch(pathToFileURL(appAsset(request.url, rendererDir)).href);
+    } catch (error) {
+      if (error instanceof URIError || error instanceof TypeError) {
+        return new Response('Bad Request', { status: 400 });
+      }
+      return new Response('Not Found', { status: 404 });
     }
-
-    const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
-    const resolved = path.resolve(rendererDir, relativePath);
-
-    // Prevent path traversal (e.g., app://localhost/..%2f..%2fetc/passwd)
-    if (resolved !== rendererDir && !resolved.startsWith(rendererDir + path.sep)) {
-      return new Response('Forbidden', { status: 403 });
-    }
-
-    return net.fetch(pathToFileURL(resolved).href);
   });
 });
 ```
 
-Then load `await mainWindow.loadURL('app://localhost/index.html')` in packaged builds.
+In the same ready callback, after registration and window creation, call `guardRenderer(mainWindow, { mode: 'app', root: rendererDir })` before `await mainWindow.loadURL('app://localhost/index.html')` (make the callback async).
 
 ### Option 3: Server-backed apps with `loadURL('http://127.0.0.1:<port>')`
 
-If the packaged app requires server routes at runtime, start the unpacked local server from [Architecture (what ends up inside the .app)](#architecture-what-ends-up-inside-the-app), wait for its health check, and load the resolved `http://127.0.0.1:<port>` URL.
+If the packaged app requires server routes at runtime, start the unpacked local server from [Architecture (what ends up inside the .app)](#architecture-what-ends-up-inside-the-app). After health succeeds, call `guardRenderer(mainWindow, { mode: 'http', origin: server.url })` before `await mainWindow.loadURL(server.url)` using the same `startPackagedServer` result.
 
 ---
 
@@ -959,18 +1049,7 @@ if (process.platform === 'darwin') {
 
 - Keep `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true` on `BrowserWindow`. (With `sandbox: true`, the preload script only has access to Electron's sandboxed preload APIs, not arbitrary Node built-ins.)
 - Set a strict Content Security Policy (`Content-Security-Policy` header or `<meta>` tag; avoid `unsafe-inline` scripts).
-- Guard navigation and popups:
-  ```ts
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('http://127.0.0.1:') && !url.startsWith('app://') && !url.startsWith('file://')) {
-      event.preventDefault();
-    }
-  });
-  ```
+- Install the [shared renderer policy](#shared-renderer-policy) on every window, including recreated windows. Deny popups; if external browsing is required, expose only explicitly approved destinations via validated IPC (see `01b-electron-vite.md`), not arbitrary HTTPS URLs.
 - Prefer `ipcMain.handle` / `ipcRenderer.invoke` over `send`/`on`, and validate `event.senderFrame` before executing privileged actions.
 
 ---

@@ -52,27 +52,19 @@ Use `../00-Meta-Workflow/00-meta/review-workflow-core.md` and the shared rubric 
   - Rationale for the suggested change
 
 ## Steps
-1. **Scan the codebase using parallel agents.**
+1. **Scan the codebase under shared review ownership and sizing.**
 
    **File Scope (define based on repository structure):**
    - **Primary targets:** Source code files (e.g., `lib/`, `src/`, `*.sh`, `*.py`, `*.js`)
    - **Secondary targets:** Configuration files (`config.json`, `package.json`)
    - **Exclude:** Test files as primary review targets (inspect test files only when checking critical-path coverage under the test coverage role below), generated files, `node_modules/`, `docs/`, `plans/`
 
-   Suggested agent roles (spawn additional agents as needed):
+   Combine these review lenses as needed:
    - Scan for bugs and software faults (read implementation files in parallel batches)
    - Scan for security and safety issues (read security-critical files in parallel batches)
    - Scan for optimization, modularization, and refactoring opportunities (read code files in parallel batches)
 
-   **Agent Spawning Policy:** Follow [`../00-Meta-Workflow/00-meta/workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `../00-Meta-Workflow/00-meta/agent-spawning-policy.md`: start with 2–3 core roles, add triggered specialist roles only when evidence justifies them, stay within the host cap in `AGENTS.md` (default 6 when unset), and split into sessions if more roles are needed.
-
-   **When to spawn additional agents:**
-   - Spawn 1 performance agent if bottlenecks/slow operations detected in profiling or code analysis
-   - Spawn 1 accessibility agent if UI components found without ARIA labels or keyboard navigation
-   - Spawn 1 test coverage agent if critical paths lack test coverage (check test files vs implementation)
-   - Spawn 1 documentation agent if API endpoints or public functions lack documentation
-   - Spawn 1 domain specialist per major subsystem (database, API, UI) if complex issues detected
-   - Spawn 1 compliance agent if regulatory requirements (GDPR, HIPAA, SOC2) apply to the codebase
+   Follow [workflow sizing](../00-Meta-Workflow/00-meta/workflow-applicability.md) and `agent-spawning-policy.md`. Fold specialist checks into existing roles when evidence warrants: bottlenecks, inaccessible UI, untested critical paths, undocumented APIs, subsystem complexity or regulatory exposure. No nested or per-subsystem fan-out.
 
    Agents should batch read files (e.g., read 5-10 files concurrently per agent) to maximize throughput.
 
@@ -87,7 +79,7 @@ Use `../00-Meta-Workflow/00-meta/review-workflow-core.md` and the shared rubric 
    | **Behavior** | What the code does (1-2 sentences) | Function returns exit code 0 even when error occurs |
    | **Impact** | Who/what is affected | Callers cannot detect failures, leading to silent data loss |
    | **Severity** | S0-S3 with rationale | S1 - Major functionality broken, wide user impact |
-   | **Priority** | P0-P3 with rationale | P1 - High impact + Possible occurrence = fix before release |
+   | **Priority** | P0-P3 with rationale | P0 - High impact + Possible occurrence = fix before merge |
    | **Fix** | Concrete action | Change `return 0` to `return 1` in error handling branch |
    | **Verification** | Reproducible test steps | Run `./test.sh` and verify exit code is 1 on error |
 
@@ -108,11 +100,11 @@ Use `../00-Meta-Workflow/00-meta/review-workflow-core.md` and the shared rubric 
    **Deduplication process:**
    - Group findings by file path and line number range (±5 lines)
    - If same issue found by multiple agents:
-     - Keep the finding with HIGHEST severity
+     - Keep one primary finding
      - Merge evidence from all agents
      - Note: "Also detected by: [agent names]"
    - If conflicting severity/priority for same issue:
-     - Use the higher severity
+     - Reapply the rubric to the merged evidence
      - Document the rationale for the chosen score
 
    **Handling Cross-File Findings:**
@@ -183,7 +175,7 @@ Use `../00-Meta-Workflow/00-meta/review-workflow-core.md` and the shared rubric 
 - S0/S1 findings include required evidence (repro steps, logs, affected surface, mitigation).
 
 ## Notes
-- Use parallel agents to accelerate scanning, but verify findings directly.
+- Verify any delegated findings directly.
 - When reading files, agents should read multiple files concurrently (parallel batch reading) rather than sequentially to maximize speed.
 - Do not modify source code in this workflow.
 

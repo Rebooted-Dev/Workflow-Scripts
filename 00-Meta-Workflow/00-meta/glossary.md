@@ -38,7 +38,7 @@ Common terms and conventions used across Workflow-Scripts documentation.
 | **07-deployment/** | Deployment guides and configuration |
 | **08-API-Integration/** | API integration guides |
 | **10-technical-docs/** | Offline technical references |
-| **11-Skills/** | Reusable Codex skill bundles |
+| **11-Skills/** | Removal notice only; not a skill-discovery root |
 | **12-SEO-GEO-checklist/** | SEO/GEO checklists and dashboard artifacts |
 
 ## Task Marking Conventions
@@ -74,9 +74,9 @@ The `- [✅]` marker is intentional. Do not replace it with `- [x]`; the visual 
 | Term | Definition |
 |------|-----------|
 | **Metadata root** | `project/` in host projects; `00-project/` in Workflow-Scripts itself |
-| **Changelog** | Record of changes: `<metadata-root>/changelog/<type>/<YYYY-MM-DD>-<title>.md` |
-| **Troubleshooting** | Issue records: `<metadata-root>/troubleshooting/<category>/<YYYY-MM-DD>-<title>.md` |
-| **Plans** | Active plans in `<metadata-root>/plans/`; completed plans moved to `<metadata-root>/plans-completed/` |
+| **Changelog** | Record of changes: `<metadata-root>/changelog/<type>/<YYYY-MM-DD>-<type>-<short-title>.md` |
+| **Troubleshooting** | Issue records: `<metadata-root>/troubleshooting/<category>/<YYYY-MM-DD>-<category>-<short-title>.md` |
+| **Plans** | Active plans in `<metadata-root>/plans/`; only the [completion gate](../../04-documentation/03-mark-completed.md) files verified packages under `<metadata-root>/plans-completed/<category>/` |
 | **Research** | Reviews, audits, investigations, and findings in `<metadata-root>/research/` |
 
 ## Common Placeholders
@@ -86,7 +86,7 @@ When you see these in workflow files, replace with actual values:
 | Placeholder | Replace With |
 |-------------|--------------|
 | `<PROJECT_NAME>` | Your project name (e.g., "my-app") |
-| `<PROJECT_PATH>` | Full path to project (e.g., "/Users/name/projects/my-app") |
+| `<PROJECT_PATH>` | Full path to project (e.g., "/path/to/projects/my-app") |
 | `<WORKFLOWS_DIR>` | Workflows directory name (e.g., "Workflow-Scripts") |
 | `<GIT_REMOTE>` | Your project's git remote URL |
 | `<WORKFLOWS_REMOTE>` | Workflows repo URL |

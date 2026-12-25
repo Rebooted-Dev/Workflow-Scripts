@@ -134,6 +134,37 @@ expect fail t2-missing-chosen-fail.md "Decision must contain a Chosen line" --re
 expect pass t1-draft-unreasoned-pass.md "OK (T1, state)" --require-tier --state
 expect pass boxes-outside-tasks-warn.md "2 checkbox(es) outside ## Tasks and ## Success Criteria" --require-tier --state
 
+# Literal operands must survive both shell and argparse option processing.
+(
+  scratch="$(mktemp -d)"
+  cd "$scratch"
+  for name in 'in_fence=1.md' '--fix'; do
+    cp "$FIXTURES/noncanonical-x-tick.md" "./$name"
+    if out="$(bash "$CHECK" --require-tier -- "$name" 2>&1)" || [[ "$out" != *"non-canonical tick"* ]]; then
+      echo "FAIL: literal plan argument $name: $out" >&2
+      exit 1
+    fi
+    rm "./$name"
+  done
+  rmdir "$scratch"
+)
+
+# The changed-file gate must not inherit ordinary legacy-read semantics.
+(
+  scratch="$(mktemp -d)"
+  cd "$scratch"
+  archive=00-project/plans-completed
+  mkdir -p "$archive"
+  printf '# Plan\n\n## Tasks\n- [ ] open\n' > "$archive/open.md"
+  bash "$CHECK" --state "$archive/open.md" >/dev/null
+  if out="$(bash "$CHECK" --changed "$archive/open.md" 2>&1)" || [[ "$out" != *"no **Tier:**"* ]]; then
+    echo "FAIL: tierless changed archive: $out" >&2
+    exit 1
+  fi
+  rm "$archive/open.md"
+  rmdir "$archive" 00-project "$scratch"
+)
+
 # Usage errors exit 2.
 set +e
 bash "$CHECK" --bogus "$FIXTURES/t1-pass.md" >/dev/null 2>&1

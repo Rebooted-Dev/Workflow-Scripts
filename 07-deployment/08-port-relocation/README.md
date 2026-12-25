@@ -14,7 +14,7 @@ This directory contains guides for managing development server ports, resolving 
 
 Comprehensive guide covering:
 - Simple port conflict resolution (Vite configuration)
-- Advanced process management (automatic cleanup)
+- Identifying listeners and stopping only an owned child
 - Port detection and selection
 - Troubleshooting common issues
 
@@ -27,7 +27,7 @@ Comprehensive guide covering:
 
 Guide for automatically opening browsers when starting development servers:
 - Vite configuration
-- Other build tools (Webpack, Next.js, etc.)
+- Manual browser startup for Next.js
 - Custom browser selection
 - Cross-platform compatibility
 
@@ -45,7 +45,8 @@ Guide for automatically opening browsers when starting development servers:
 **Solution:** Add to `vite.config.ts`:
 ```typescript
 server: {
-  strictPort: false,  // Automatically finds next available port
+  host: '127.0.0.1',
+  strictPort: true,  // Keep registered origins stable; select another approved port explicitly
 }
 ```
 
@@ -55,7 +56,7 @@ See: [Port Management Guide - Simple Solution](./port-management-guide.md#simple
 
 **Problem:** Ports escalating: 5173 → 5174 → 5175 → 5176...
 
-**Solution:** Use process management script to clean up before starting.
+**Solution:** Identify the listener and stop only a server you own, using its original terminal or supervisor.
 
 See: [Port Management Guide - Advanced Solution](./port-management-guide.md#advanced-solution-process-management)
 
@@ -66,6 +67,7 @@ See: [Port Management Guide - Advanced Solution](./port-management-guide.md#adva
 **Solution:** Add to `vite.config.ts`:
 ```typescript
 server: {
+  host: '127.0.0.1',
   open: true,  // Auto-open browser
 }
 ```

@@ -4,14 +4,12 @@ on:
   push:
     branches:
       - main
-      - v1.8
-      - 'v1.8*'
+      - 'v*'
       - 'ci-validation-fixture/**'
   pull_request:
     branches:
       - main
-      - v1.8
-      - 'v1.8*'
+      - 'v*'
 
 permissions:
   contents: read
@@ -25,6 +23,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -58,6 +57,9 @@ jobs:
       - name: Check orchestrator review
         run: bash scripts/validation/check-orchestrator-review.sh
 
+      - name: Check isolated canaries with stubs only
+        run: bash scripts/validation/check-agent-rules-load-selftest.sh
+
       - name: Check Workflow-Scripts sync
         run: bash scripts/validation/check-sync-workflow-scripts.sh
 
@@ -73,6 +75,9 @@ jobs:
       - name: Check learnings validator self-test
         run: bash scripts/validation/check-learnings-selftest.sh
 
+      - name: Check actual learning records
+        run: bash scripts/validation/check-learnings.sh
+
       - name: Check wf CLI and policy parity self-test
         run: bash scripts/validation/wf-selftest.sh
 
@@ -85,20 +90,10 @@ jobs:
       - name: Check Codex deployment guidance self-test
         run: bash scripts/validation/check-codex-deployment-guidance-selftest.sh
 
-      - name: Check new commits are logged in 00-project
+      - name: Check CI base selection and multi-commit coverage
+        run: bash scripts/validation/check-ci-range-selftest.sh
+
+      - name: Check new commits and submitted plans
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            BASE_SHA=""
-            for base_ref in origin/v1.82 origin/main; do
-              if git rev-parse -q --verify "$base_ref^{commit}" >/dev/null 2>&1; then
-                BASE_SHA="$(git merge-base HEAD "$base_ref")"
-                break
-              fi
-            done
-            if [ -z "$BASE_SHA" ]; then
-              BASE_SHA="$(git rev-parse HEAD~1)"
-            fi
-          fi
-          bash scripts/validation/check-meta-logs.sh --range "$BASE_SHA..HEAD"
+        run: bash scripts/validation/check-ci-range.sh

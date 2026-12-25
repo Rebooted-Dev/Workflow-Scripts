@@ -4,7 +4,7 @@
 
 | # | Name | Directory | Remote URL | Branch |
 |---|------|-----------|------------|--------|
-| 1 | Workflow-Scripts | `.` (repository root) | `https://github.com/Rebooted-Dev/Workflow-Scripts` | **`v1.81` (active)** / frozen `v1.8` / frozen `v1.72` / `main` / `v1.5` / `v1.6` / `v1.7` / `v1.71` |
+| 1 | Workflow-Scripts | `.` (repository root) | `https://github.com/Rebooted-Dev/Workflow-Scripts` | Match the attached branch to [VERSION](../../../VERSION); confirm the owner-approved upstream separately. |
 
 ## Purpose
 
@@ -41,14 +41,7 @@ On 2026-09-10, `v1.81` was published as the active combined line merging `v1.8` 
 
 ## Sync instructions
 
-```bash
-# From Workflow-Scripts repository root
-git pull
-git status
-git add .
-git commit -m "docs: your message"
-git push
-```
+Check `git status --short --branch` and `bash scripts/validation/check-version.sh` before changes. Only on a clean, attached branch with its intended upstream and approval, use `git pull --ff-only`. Stage explicit paths, inspect `git diff --cached` and run the [checks](../testing/README.md) before committing. Publication is a separate decision.
 
 ## Meta workspace paths
 

@@ -32,18 +32,21 @@ the ecosystem's native read-only commands only when the required tool is
 already available. Examples:
 
 ```bash
+scan_dir=$(mktemp -d) || exit 1
 # Node/npm: metadata and installed tree; neither command installs anything.
 node --version
 npm --version
-npm ls --all --json > npm-dependency-tree.json
-npm audit --json > npm-audit.json
+npm ls --all --json > "$scan_dir/npm-dependency-tree.json"
+npm audit --json > "$scan_dir/npm-audit.json"
 
 # Other JavaScript managers, when detected and already available.
-yarn npm audit --json > yarn-audit.json
-pnpm audit --json > pnpm-audit.json
-pnpm list --depth Infinity --json > pnpm-dependency-tree.json
+yarn npm audit --json > "$scan_dir/yarn-audit.json"
+pnpm audit --json > "$scan_dir/pnpm-audit.json"
+pnpm list --depth Infinity --json > "$scan_dir/pnpm-dependency-tree.json"
 bun pm ls
 ```
+
+Keep raw output private outside the repository. After reporting, remove only this run's temporary files and directory unless authorized retention is required.
 
 Capture non-zero exit status as scan data when it means findings exist. Use
 the lockfile-native mode supported by the tool rather than reconstructing a

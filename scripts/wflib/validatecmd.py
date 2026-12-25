@@ -282,6 +282,19 @@ def check_workflow_policies(root_dir):
         if txt is not None and not re.search(r"\]\([^)]*engineering-standards\.md[^)]*\)", txt, re.I):
             errors.append(f"{rel}: does not reference engineering-standards.md")
 
+    # The donor review covered different bytes. Admission requires a separate
+    # change to this policy, not just copying a discoverable bundle or symlink.
+    if os.path.lexists(os.path.join(root, "00-project-setup/14-pasta-skills-setup.md")):
+        errors.append("held skill setup guide: separate admission review required")
+    for folder in ("00-project-setup/skills", "11-Skills", ".agents/skills",
+                   ".claude/skills", ".codex/skills", ".cursor/skills", ".opencode/skills"):
+        base = os.path.join(root, folder)
+        if not os.path.isdir(base):
+            continue
+        for name in os.listdir(base):
+            if name.lower().startswith("pasta-") and os.path.lexists(os.path.join(base, name, "SKILL.md")):
+                errors.append(f"held skill route: {folder}/{name} requires separate admission review")
+
     # Skills remain checked when present (until moved in S3.4 or stubbed).
     for rel in (
         "11-Skills/workflow-plan-review-finalize/SKILL.md",

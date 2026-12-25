@@ -60,8 +60,6 @@ These tasks can be executed automatically via scripts, CI/CD pipelines, or tooli
 | `.github/workflows/update-llms-txt.yml` | Monthly llms.txt regeneration | [ ] |
 | `.github/workflows/deploy-geo-dashboard.yml` | GitHub Pages GEO dashboard deployment | [ ] |
 
-**Reference:** Full workflow specs in `Workflow-Scripts/12-SEO-GEO-checklist/2026-03-18-SEO-Dashboard/2026-03-18-stack-a-seo-dashboard-implementation-plan.md`
-
 ### TypeScript SEO Scripts
 
 | Script | Purpose | Status |
@@ -70,8 +68,6 @@ These tasks can be executed automatically via scripts, CI/CD pipelines, or tooli
 | `scripts/generate-llms-txt.ts` | Generate llms.txt via Firecrawl | [ ] |
 | `scripts/geo-analyzer.ts` | GEO visibility analysis via OpenRouter API | [ ] |
 | `scripts/seo-panel-sync.ts` | Sync data from SEO Panel API | [ ] |
-
-**Reference:** Full TypeScript implementations in `Workflow-Scripts/12-SEO-GEO-checklist/2026-03-18-SEO-Dashboard/2026-03-18-stack-a-mvp-poc-implementation-plan.md`
 
 ---
 

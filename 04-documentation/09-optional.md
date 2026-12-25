@@ -38,11 +38,8 @@ Guardrails (avoid over-documenting):
 - Template: see `./00-doc-templates.md`
 
 ### Changelog
-- Create: `CHANGELOG.md` or `docs/CHANGELOG.md`
-- Use when: you release versions, deploy frequently, or need an audit trail of changes
-- Minimum contents:
-  - "Unreleased" section
-  - dated entries (keep them short and scannable)
+- Follow the project's logging policy even when release notes are optional. Use `<metadata-root>/changelog/` (normally `project/changelog/`), one dated file per change via `wf log <type> "<title>"` plus a relative link in `index.md`.
+- Derive optional release notes from those entries; do not start a competing single-file changelog.
 - Template: see `./00-doc-templates.md`
 
 ### Configuration Reference

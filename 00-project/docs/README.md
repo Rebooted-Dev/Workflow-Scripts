@@ -1,7 +1,7 @@
 # Workflow-Scripts Documentation
 
 **Status:** ✅ COMPLETED
-**Last verified:** 2026-09-10 (active branch `v1.81`; combines frozen `v1.8` and `v1.72`; prior v1.7 deep review remediation retained)
+**Checkout identity:** [VERSION](../../VERSION) and `git branch --show-current`. Historical branch notes below do not select an upstream.
 
 Central navigation for Workflow-Scripts — a reusable workflow instruction library for AI-assisted development, maintained as its own git repository and cloned into host projects.
 
@@ -24,11 +24,11 @@ Central navigation for Workflow-Scripts — a reusable workflow instruction libr
 ## For Developers
 
 - [Systems Architecture](./architecture/systems-architecture.md) — multi-repo model, workflow lifecycle, orchestrator
-- [Code Architecture](./architecture/code-architecture.md) — scripts, validation, embedded TypeScript package
+- [Code Architecture](./architecture/code-architecture.md) — CLI, scripts and validation
 - [File Map](./architecture/file-map.md) — annotated directory tree
-- [Modules](./code/modules.md) — scripts, orchestrator, skills, `@ai-sdk/image-generation`
+- [Modules](./code/modules.md) — CLI, shell helpers, orchestrator and workflow categories
 - [API / Interfaces](./api/README.md) — CLI scripts, orchestrator, library exports (no HTTP API)
-- [Testing](./testing/README.md) — six validation scripts and package unit tests
+- [Testing](./testing/README.md) — validation commands and regression tests
 
 ## For Maintainers
 
@@ -48,15 +48,15 @@ These are consumer-oriented guides bundled with Workflow-Scripts, not meta docs 
 | `08-API-Integration/` | Genkit, AI SDK, Higgsfield MCP, service provider reference |
 | `10-technical-docs/Gemini/` | Offline Gemini API reference |
 | `12-SEO-GEO-checklist/` | SEO/GEO automation and monitoring tasks |
-| `11-Skills/` | Skill bundles retained for review; see `11-Skills/README.md` (held — not active for agent skill discovery) |
+| `11-Skills/` | Removal notice only; not an active skill root |
 
-## Recent Changes (2026-07-03)
+## Historical changes (July–September 2026)
 
 - Artifact routing: review/audit reports → `<metadata-root>/research/`; plans stay in `<metadata-root>/plans/`
-- Five validation scripts under `scripts/validation/` (pre-push suite)
-- `agent-spawning-policy.md` — 3–6 parallel agents per review session
+- Validation scripts under `scripts/validation/`; see the [current workflow](../../.github/workflows/validation.yml) for the active checks.
+- Delegation limits are now governed by the [agent policy](../../00-Meta-Workflow/00-meta/agent-spawning-policy.md).
 - `05-review/05-comprehensive-audit.md` (renamed from `fable-review.md`)
-- Branch **`v1.81` active** (combined from frozen `v1.8` + `v1.72`); completion-chain terminal-gate remediation and July CI/security remediation both present
+- `v1.81` combined the earlier `v1.8` and `v1.72` lines in September 2026.
 - `migrate-changelog.py` archived to `00-project/build/archive/`
 
 ## Glossary

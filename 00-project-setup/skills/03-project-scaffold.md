@@ -6,11 +6,11 @@ Orchestrator: [README.md](./README.md). Precedence: [precedence.md](./precedence
 
 ## Ordered actions
 
-Run only what the scan requested, in this order:
+With approval, fill only the gaps the scan identified. If the three agent guides live in `project/docs/agents/`, use that directory for them instead of the example paths below. Never create a second set.
 
 1. **Base agent layout** — [../01-setup-project.md](../01-setup-project.md)  
    - New project: full setup.  
-   - Existing: section **Updating an existing project that already uses this system**.  
+   - Existing: §2.3.
    - Preserve indexes; create missing dirs only.
 
 2. **Matt Pocock per-repo config** — in Agent chat:
@@ -31,7 +31,7 @@ Run only what the scan requested, in this order:
 /impeccable init
 ```
 
-   Approve hooks if prompted. Skip for pure CLI/backend until a visual surface is planned. Reminder: [stubs/product-md-reminder.md](./stubs/product-md-reminder.md).
+   Review each hook and get explicit permission before trusting it. Skip for pure CLI/backend until a visual surface is planned. Reminder: [stubs/product-md-reminder.md](./stubs/product-md-reminder.md).
 
 4. **Verify** — [README.md](./README.md) Phase 3 checklist.
 

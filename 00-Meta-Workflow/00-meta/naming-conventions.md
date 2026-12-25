@@ -62,7 +62,7 @@ A root-level host location (for example a repository-root `plans/` directory) ma
 - Review, audit, research, and findings reports: `<metadata-root>/research/{report-type}-YYMMDD-HHMM-{model}.md`
 - Active implementation plans: `<metadata-root>/plans/YYYY-MM-DD-{plan-name}.md` (or the host's explicit filename convention when documented)
 - Optional active-plan location: `<metadata-root>/build/` — only when the host's policy or `plans/README.md` explicitly permits it; never the universal default
-- Completed/filed plans: `<metadata-root>/plans-completed/<category>/{plan-name}.md`
+- Completed/filed plans: `<metadata-root>/plans-completed/<category>/YYYY-MM-DD-{plan-name}.md`
 - Changelog entries: `<metadata-root>/changelog/<type>/<YYYY-MM-DD>-<type>-<short-title>.md`
 - Troubleshooting entries: `<metadata-root>/troubleshooting/<category>/<YYYY-MM-DD>-<category>-<short-title>.md`
 
@@ -85,7 +85,7 @@ Used when files have a clear sequence or workflow order:
 ### Descriptive Names
 
 Used when files are standalone or don't have a clear sequence:
-- Example: `sync-documentation.md`, `bug-fix-workflow.md`
+- Example: `02-sync-documentation.md`, `02-bug-fix-workflow.md`
 
 ---
 

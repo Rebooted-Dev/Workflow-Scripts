@@ -40,12 +40,7 @@ This directory contains workflows and guides for integrating various AI APIs and
 
 **File:** [`01-genkit/genkit-integration-guide.md`](./01-genkit/genkit-integration-guide.md)
 
-A comprehensive guide covering:
-- Planning and critique of integration approach
-- Step-by-step implementation instructions
-- Environment configuration
-- Feature flag setup for gradual rollout
-- Completion status and troubleshooting
+The example defines a validated server-side flow, treats model output as plain text in the browser and describes authorization, error handling and test boundaries.
 
 **When to use:** When migrating from direct SDK usage to Genkit for AI model orchestration.
 
@@ -137,7 +132,7 @@ Need to integrate an AI API?
 
 ## Maintenance
 
-Historical optimization logs and archived SDK snapshots are preserved on branch `archive/v1.82-residue` (see [`../MOVED.md`](../MOVED.md)).
+Historical optimization logs and SDK snapshots are no longer supplied (see [`../MOVED.md`](../MOVED.md)).
 
 ---
 

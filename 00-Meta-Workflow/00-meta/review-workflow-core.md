@@ -7,9 +7,12 @@ Shared contract for active review workflows. Domain workflows keep their purpose
 - Resolve `<metadata-root>` with `00-project/` for Workflow-Scripts itself and `project/` for host projects.
 - Follow `naming-conventions.md` for dated report names.
 
+## Review ownership
+Apply [workflow sizing](./workflow-applicability.md) and the [agent policy](./agent-spawning-policy.md). Work directly for localized tasks; combine roles for bounded reviews (2–3 roles). Only parallelize independent scopes when beneficial. The host `AGENTS.md` session cap includes the primary (default 6); no nested agents. Merge roles or sequence work to fit. Reviewers return read-only findings for primary verification. The primary alone writes shared artifacts; assign any separate packet files to unique owners.
+
 ## Pre-Flight Checks
 - Identify the repository root before scanning.
-- Confirm the shared severity/priority rubric exists at `../00-Meta-Workflow/00-meta/severity-priority-rubric.md`.
+- Confirm the shared [severity/priority rubric](./severity-priority-rubric.md) exists.
 - Confirm the metadata root and `<metadata-root>/research/` exist or create the research directory when appropriate.
 - Confirm there is at least one in-scope implementation, configuration, or documentation file relevant to the requested review.
 - Abort if the rubric is missing or no in-scope files exist.
@@ -53,7 +56,8 @@ Domain workflows may add fields such as vulnerability type, performance characte
   git hash-object -- path/to/relevant-file
   ```
   Record the staged/unstaged diff fingerprints and hash relevant tracked or untracked files when their contents are part of the evidence; inspect untracked contents because ordinary `git diff` omits them.
-- S0/S1 findings require reproduction steps or a test case, affected surface, and mitigation or rollback guidance.
+- Include a one-line customer impact summary for S0–S2 where applicable.
+- S0/S1 findings require reproduction steps, logs or stack trace, affected surface, and mitigation or rollback guidance.
 - S2 findings require reproduction steps or a test case and an affected module reference.
 - S3 findings require a concrete code, config, or documentation pointer and rationale.
 - Do not report assumptions as findings without labeling them `hypothesis` and listing the evidence needed to confirm them.
@@ -61,7 +65,7 @@ Domain workflows may add fields such as vulnerability type, performance characte
 ## Deduplication
 - Group duplicate findings by file path and nearby line range when possible.
 - For cross-file issues, create one primary finding and list related locations.
-- If duplicate findings disagree on severity or priority, keep the higher score and explain why.
+- If duplicate findings disagree, reconcile evidence and explain the rubric-based score; do not automatically take the highest score.
 
 ## Report Outline
 Reports must include:

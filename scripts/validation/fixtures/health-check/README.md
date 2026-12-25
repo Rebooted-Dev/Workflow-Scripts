@@ -12,7 +12,10 @@
 | `bad-gitignore` | Remove the workflow ignore rule; H03 fails |
 | `import-claude` | Keep `CLAUDE.md` as an import-only regular file; H05 is repairable |
 | `custom-claude` | Put custom Claude instructions in a regular `CLAUDE.md`; H05 is not repairable |
-| `no-project-import` | Remove `@PROJECT.md`; H06 warns and offers its anchored repair |
+| `explicit-project-read` | Keep only the explicit read instruction; H06 passes without repair |
+| `existing-project-import` | Keep only the existing `@PROJECT.md` line; H06 passes without repair |
+| `no-project-import` | Remove both instructions; H06 warns without repair |
+| `ambiguous-project-read` | Replace both instructions with a vague reference; H06 warns without repair |
 | `no-rules-dir` | Put a recognized Claude-only heading in regular `CLAUDE.md` without the rules file; H07 warns |
 | `long-agents` | Extend `AGENTS.md` past 40 lines; H08 warns |
 | `no-learnings` | Remove `project/learnings/`; H09 fails and H11 warns |

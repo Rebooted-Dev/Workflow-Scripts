@@ -73,10 +73,10 @@ and then S0 → S3.
   evidence packet, domain packets, reconciliation ledger, and validation log.
   It is staging data, not a replacement for the final report location.
 - **Active improvement plan:** If the user requests a separately filed plan,
-  use `<metadata-root>/plans/<plan-name>.md` and follow the target repository's
+  use `<metadata-root>/plans/YYYY-MM-DD-<plan-name>.md` and follow the target repository's
   plan conventions. Write it to the shared
   [`plan-template.md`](../00-Meta-Workflow/00-meta/plan-template.md) with checkbox
-  tasks, and run `check-plan.sh --require-tier` on it before reporting.
+  tasks, tier and DRAFT status. List the consolidated report first in `## Artifact lifecycle`, explain retained records and preserve the terminal filing pair. Require `OK` from `wf plan lint --require-tier <plan>` before handoff.
 
 Resolve all paths before executing commands. Do not execute commands with
 unexpanded placeholders such as `<metadata-root>` or `<repository-root>`.
@@ -148,7 +148,7 @@ run. If a triggered specialist is genuinely required, replace or combine a role,
 or run a second session and reconcile it afterward; never exceed the host cap
 declared in `AGENTS.md` (see [`workflow-applicability.md`](../00-Meta-Workflow/00-meta/workflow-applicability.md)).
 
-The roles may run in parallel **after** shared discovery. Parallelism reduces
+Only independent roles may run in parallel **after** shared discovery. Assign each domain packet a unique writer; only the primary writes shared files. Parallelism reduces
 wall-clock time; it does not mean every role scans the entire repository.
 
 ## Stage 1: Shared discovery and evidence packet
@@ -403,7 +403,7 @@ share discovery work.
 
 The audit itself is analysis-only. If the user requests an actionable plan,
 derive it from the reconciled findings and save it under
-`<metadata-root>/plans/`. Use these milestones:
+`<metadata-root>/plans/` under the active plan contract above. Order phases by dependency, then risk; label and order tasks P0–P3 within each phase. Adapt these example milestones:
 
 1. **Milestone 0 — Safety and reproducibility:** baseline commands, critical
    tests, CI gates, backups, and rollback controls;
@@ -419,10 +419,10 @@ conventions.
 
 ## Acceptance criteria
 
-- All five child workflow files were read and either executed for their domain
+- All six child workflow files were read and either executed for their domain
   or explicitly marked not applicable with evidence.
 - A single shared discovery packet was created before parallel domain review.
-- No more than six total agents were used, with no nested child-agent trees.
+- Total agents including the primary stayed within the host cap (default 6), with no nested child-agent trees.
 - Domain reviewers consumed the packet and owned file scopes instead of
   repeating repository-wide discovery.
 - When dependency full-review mode applies, the durable dependency catalog was
@@ -446,7 +446,7 @@ Before publishing:
 
 1. Inspect `git diff` and `git status` to confirm only intended documentation,
    report, plan, index, and changelog files changed.
-2. Confirm the five child workflow links resolve and the session workspace
+2. Confirm the six child workflow links resolve and the session workspace
    contains the shared packet, every domain packet, and reconciliation ledger.
 3. Recheck each final finding against its original source path and line.
 4. Confirm the final report has the standard header, dated filename, P0–P3/S0–S3

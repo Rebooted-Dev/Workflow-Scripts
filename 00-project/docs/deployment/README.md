@@ -22,7 +22,7 @@ git clone https://github.com/Rebooted-Dev/Workflow-Scripts Workflow-Scripts
 2. Add to host `.gitignore`:
 
 ```
-Workflow-Scripts/
+/Workflow-Scripts
 ```
 
 3. Document multi-repo setup in host `AGENTS.md`.
@@ -57,29 +57,14 @@ The script commits **staged changes only** and rejects unstaged tracked files or
 
 ## Multi-Project Sync
 
-For maintainers with multiple host projects, use the shipped script at `scripts/sync-workflow-scripts.sh`. Configure via any of:
-
-1. `PROJECTS[]` array in the script
-2. `--auto` flag (auto-discover under `WORKFLOW_SYNC_BASE_DIR`)
-3. `WORKFLOW_SYNC_PROJECTS` env var (colon-separated paths)
-4. `WORKFLOW_SYNC_BASE_DIR` env var
-
-```bash
-./scripts/sync-workflow-scripts.sh --status    # check state
-./scripts/sync-workflow-scripts.sh --dry-run   # preview
-./scripts/sync-workflow-scripts.sh --auto      # discover and pull all
-```
-
-Set `NON_INTERACTIVE=true` for CI/non-interactive auto-clone when Workflow-Scripts is missing.
-
-Guide: `00-project-setup/03-sync-workflow-scripts.md`
+Use the [multi-project sync guide](../../../00-project-setup/03-sync-workflow-scripts.md). Preview explicit targets and an approved branch using plain `wf sync --dry-run`; `--status` fetches. Check all shared consumers before updating.
 
 ## Branches
 
 | Branch | Role |
 |--------|------|
 | `main` | Primary integration branch |
-| **`v1.81`** | **Active combined line (use this)** |
+| [VERSION](../../../VERSION) | Local checkout identity; verify the approved deployment branch with the owner |
 | `v1.8`, `v1.72` | Frozen parent lines (July remediation and Aug–Sep active work, merged into `v1.81`) |
 | `v1.5`, `v1.6`, `v1.7`, `v1.71` | Older versioned release lines |
 
@@ -87,15 +72,15 @@ Override with `WORKFLOWS_BRANCH` env var in sync scripts.
 
 ## CI/CD
 
-GitHub Actions runs the validation suite on pushes and pull requests via [`.github/workflows/validation.yml`](../../../.github/workflows/validation.yml). Run the same checks locally before publish:
+The [CI workflow](../../../.github/workflows/validation.yml) lists the complete checks and branch filters. These are selected local checks, not the full suite:
 
 ```bash
 ./scripts/validation/check-active-markdown-links.sh
 ./scripts/validation/check-orchestrator-review.sh
 ./scripts/validation/check-sync-workflow-scripts.sh
 ./scripts/validation/check-update-workflows.sh
-./scripts/validation/check-review-workflow-policy.sh
-./scripts/validation/check-completion-chain-policy.sh
+python3 scripts/wf validate --policy-only
+bash scripts/validation/wf-selftest.sh
 ```
 
 ## Consumer Deployment Guides (Reference Library)

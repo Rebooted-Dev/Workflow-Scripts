@@ -365,15 +365,17 @@ These are common "missing" docs that materially improve maintainability and onbo
 ## Getting Help
 ```
 
-## Changelog Template (`CHANGELOG.md` or `docs/CHANGELOG.md`)
+## Changelog Template (`<metadata-root>/changelog/`)
+
+Use the project's configured metadata root (usually `project/`). Run `wf log <type> "<title>"` and fill in the generated entry. Without the CLI, create one file per change under the appropriate type and add a newest-first row in `changelog/index.md` linking relative to that index, e.g. `docs/2026-01-01-guide.md`. Do not create a parallel single-file changelog.
 
 ```markdown
-# Changelog
+# <Title>
 
-## Unreleased
+Date: <YYYY-MM-DD>
 
-## <YYYY-MM-DD>
-- <Change description>
+- Change: <what changed and why>
+- Verification: <checks and outcomes>
 ```
 
 ## Configuration Templates (`docs/configuration/`)

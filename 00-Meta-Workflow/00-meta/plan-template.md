@@ -5,7 +5,8 @@ Shared contract for creating, reviewing, finalising, and executing tiered plans 
 ## Tier Rule & Status Set
 
 - **T1 (fix / localized):** requires `## Goal`, `## Change Surface`, `## Tasks`.
-- **T2 (feature / boundary) & T3 (system / cross-cutting):** also require `## Decision`, `## Design & Interfaces`, `## Failure Modes & Recovery`, `## Test Strategy`, `## Rollout & Rollback` (T3 reviews Design before planning). Existing tier-less plans remain valid without `--require-tier`; `--require-tier` runs at execution intake.
+- **T2 (feature / boundary) & T3 (system / cross-cutting):** also require `## Decision`, `## Design & Interfaces`, `## Failure Modes & Recovery`, `## Test Strategy`, `## Rollout & Rollback` (T3 reviews Design before planning).
+- **Legacy plans:** historical tier-less records remain readable without `--require-tier`. On entry to review, execution or terminal filing, convert additively: preserve every exit criterion, declare `**Tier:**` by actual scope and add missing sections, checkbox tasks with `Files:` and `Verify:`, lifecycle inventory and filing pair. Use T1 only for localized work, never to bypass T2/T3 requirements. Run `wf plan lint --require-tier <plan>` before proceeding.
 - **`**Status:**` (via `wf plan set-status`):** `DRAFT`, `APPROVED`, `IN_PROGRESS` (`IN PROGRESS` accepted on existing plans), `COMPLETED` (written `✅ COMPLETED` only by `03-mark-completed.md` / `wf archive`), `SUPERSEDED`, `RETIRED`. Blocked/owner-waiting are `Open:` task dispositions, not plan statuses.
 
 ## Plan Skeleton

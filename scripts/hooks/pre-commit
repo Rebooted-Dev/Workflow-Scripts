@@ -4,40 +4,42 @@ set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
 validation="$root/scripts/validation"
+cd "$root"
+
+# Disable rename detection so both sides of a move participate in parity
+# checks. Materialize the NUL stream so git failures cannot look like no edits.
+staged="$(mktemp)"
+trap 'rm -f "$staged"' EXIT
+git diff --cached --no-renames --name-only -z > "$staged"
+learnings=false
+while IFS= read -r -d '' path; do
+  case "$path" in
+    00-project/learnings/*) learnings=true ;;
+    00-project/plans/*.md|00-project/plans-completed/*.md|scripts/*|VERSION) ;;
+    00-project/*) continue ;;
+    *.md) ;; # Workflow policy inputs include Markdown throughout the tree.
+    *) continue ;;
+  esac
+  if ! git --literal-pathspecs diff --quiet -- "$path" ||
+     { [[ -e "$path" || -L "$path" ]] && ! git --literal-pathspecs ls-files --error-unmatch -- "$path" >/dev/null; }; then
+    echo "pre-commit: $path is staged but has unstaged edits; stage the full file before commit" >&2
+    exit 1
+  fi
+done < "$staged"
 
 bash "$validation/check-version.sh"
 bash "$validation/check-meta-logs.sh" --staged
 python3 "$root/scripts/wf" --root "$root" validate --policy-only
 
-# A here-string, not a pipe: with pipefail, grep -q can end a pipeline early and fail it.
-staged="$(git diff --cached --name-only)"
-if grep -q '^00-project/learnings/' <<< "$staged"; then
+if "$learnings"; then
   bash "$validation/check-learnings.sh"
 fi
 
-while IFS= read -r path; do
-  [[ -n "$path" ]] || continue
-  # Active plans get the structural lint. Archived plans also get the state
-  # check: nothing is filed as completed with a silently open box.
-  state_flag=()
+git diff --cached --no-renames --name-only --diff-filter=ACMT -z > "$staged"
+while IFS= read -r -d '' path; do
   case "$path" in
-    00-project/plans/*)
-      ;;
-    00-project/plans-completed/*)
-      state_flag=(--state)
-      ;;
-    *)
-      continue
+    00-project/plans/*.md|00-project/plans-completed/*.md)
+      bash "$validation/check-plan.sh" --changed "$path"
       ;;
   esac
-  [[ "$path" == *.md ]] || continue
-
-  if ! git diff --quiet -- "$path"; then
-    echo "pre-commit: $path is staged but has unstaged edits; stage the full file before commit" >&2
-    exit 1
-  fi
-
-  if grep -qE '^[[:space:]]*\*\*Tier:\*\*' "$root/$path"; then
-    python3 "$root/scripts/wf" plan lint ${state_flag[@]+"${state_flag[@]}"} "$path"
-  fi
-done < <(git diff --cached --name-only --diff-filter=ACM)
+done < "$staged"

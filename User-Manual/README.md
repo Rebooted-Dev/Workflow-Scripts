@@ -283,7 +283,7 @@ Drag [00-project-setup/01-setup-project.md](../00-project-setup/01-setup-project
 ~~~text
 Follow the attached Project Initial Setup Workflow for this new host project.
 
-Host repository root: /Users/me/projects/my-app
+Host repository root: /path/to/projects/my-app
 Workflow directory: Workflow-Scripts
 Host repository state: new Git repository with no existing project metadata
 
@@ -496,19 +496,11 @@ The update helper commits staged changes only and checks for unexpected unstaged
 
 ### Sync several host projects
 
-From the Workflow-Scripts repository:
-
-~~~bash
-./scripts/sync-workflow-scripts.sh --status
-./scripts/sync-workflow-scripts.sh --dry-run
-./scripts/sync-workflow-scripts.sh --auto
-~~~
-
-Configure projects with the PROJECTS[] array, --auto, WORKFLOW_SYNC_PROJECTS, or WORKFLOW_SYNC_BASE_DIR. See [00-project-setup/03-sync-workflow-scripts.md](../00-project-setup/03-sync-workflow-scripts.md) before using batch sync.
+Start with the [multi-project sync guide](../00-project-setup/03-sync-workflow-scripts.md). Use explicit host directories and an approved branch. Plain `--dry-run` does not fetch; `--status` does. The shell helper does not stash changes or switch existing checkouts.
 
 ### Validate before publishing
 
-Run the relevant checks, or the full local validation set:
+These are focused checks. The linked CI workflow is the complete command inventory:
 
 ~~~bash
 python3 scripts/wf validate
@@ -523,15 +515,7 @@ These checks run automatically for pushes and pull requests through [`.github/wo
 
 ### Delegated plan review
 
-The orchestrator launches a non-interactive OpenCode process using a selected model. It is optional and requires OpenCode to be installed and configured.
-
-~~~bash
-./00-Meta-Workflow/00-orchestrator/orchestrator-review.sh \
-  project/plans/my-plan.md \
-  -m <provider/model>
-~~~
-
-Use it when a plan needs an independent model review or when reviews should run asynchronously. Review output is captured beside the plan in a .reviews/ directory.
+The [optional reviewer](../00-Meta-Workflow/00-orchestrator/README.md) requires a verified `WS_ISOLATION_RUNNER`, trusted timeout utility and an offline model. Run from the project root with relative inputs. Reports and status records are new files under `<plan-name>.reviews/`. Without this isolation, use [manual review](../01-planning-and-organizing/01-plan-review.md).
 
 ### Skills
 
@@ -552,7 +536,7 @@ Use 08-API-Integration/ for Genkit, Vercel AI SDK, provider, and Higgsfield MCP 
 | A setup command contains <PROJECT_PATH> or another placeholder | Stop and replace every placeholder with the actual project path, repo URL, and workflows directory. |
 | A report was saved in the wrong place | Plans belong in <metadata-root>/plans/; review, audit, and research reports belong in <metadata-root>/research/. |
 | A Markdown link points to an old category name | Check the current directory README and run scripts/validation/check-active-markdown-links.sh. |
-| An orchestrator review fails | Verify opencode --version, model availability, the plan path, and the output directory. |
+| An orchestrator review fails | Check the trusted runner, timeout, physical project paths and output name. Never fall back to an unrestricted CLI. |
 
 ## Reference map
 
@@ -562,4 +546,4 @@ Use 08-API-Integration/ for Genkit, Vercel AI SDK, provider, and Higgsfield MCP 
 - [00-Meta-Workflow/00-meta/glossary.md](../00-Meta-Workflow/00-meta/glossary.md) - P0-P3, S0-S3, and workflow terminology
 - [00-Meta-Workflow/00-meta/severity-priority-rubric.md](../00-Meta-Workflow/00-meta/severity-priority-rubric.md) - scoring rules for reviews and plans
 - [00-Meta-Workflow/00-meta/agent-spawning-policy.md](../00-Meta-Workflow/00-meta/agent-spawning-policy.md) - bounded parallel-agent guidance
-- [00-project/docs/testing/README.md](../00-project/docs/testing/README.md) - repository validation and package tests
+- [Testing guide](../00-project/docs/testing/README.md) — CLI and repository checks

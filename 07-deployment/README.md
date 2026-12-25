@@ -16,8 +16,8 @@ Are you migrating from AI Studio?
 
 Are you deploying to a cloud platform or server?
 ├─ Cloud deployments → ./cloud-deployment-evidence.md (also select the platform guide)
-├─ Firebase Hosting → ../09-11 Misc/10-firebase-setup.md
-├─ Nginx → ../09-11 Misc/11-nginx.md
+├─ Firebase Hosting → ../08-API-Integration/10-firebase-setup.md
+├─ Nginx → ../08-API-Integration/11-nginx.md
 └─ Other → Continue
 
 Do you need a deployment/security/SEO/GEO checklist?
@@ -28,7 +28,7 @@ Do you need to manage development server ports?
 └─ Yes → ./08-port-relocation/port-management-guide.md
 
 Do you need to apply Next.js/React updates?
-└─ Yes → ../09-11 Misc/09-nextjs-react-update.md
+└─ Yes → ../08-API-Integration/09-nextjs-react-update.md
 ```
 
 ## Deployment Guides
@@ -63,7 +63,7 @@ Use when preparing, deploying or troubleshooting cloud-hosted services; pair it 
 Use when deploying static sites or SPAs to Firebase Hosting.
 
 #### [Nginx Deployment Guide](../08-API-Integration/11-nginx.md)
-Use when deploying applications with nginx on macOS, Linux, or a server.
+Use for a private loopback nginx configuration and preflight checks on macOS.
 
 ### Pre-Deployment Checklists
 

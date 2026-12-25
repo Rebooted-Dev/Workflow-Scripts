@@ -14,7 +14,8 @@ This directory contains templates, rubrics, and analysis documents about the wor
 | [`sync-summary-template.md`](./sync-summary-template.md) | Template | **Active** | Template for documentation sync summary reports |
 | [`workflow-applicability.md`](./workflow-applicability.md) | Reference | **Active** | Task sizing, delegation, applicability, and stop conditions |
 | [`agent-spawning-policy.md`](./agent-spawning-policy.md) | Reference | **Active** | Session caps and review agent roles |
-| [`agent-flexibility-review.md`](./agent-flexibility-review.md) | Analysis | **Active** | Guidelines for flexible agent spawning patterns |
+| [`review-workflow-core.md`](./review-workflow-core.md) | Reference | **Active** | Shared review evidence, scoring and reporting contract |
+| [`agent-flexibility-review.md`](./agent-flexibility-review.md) | Analysis | Historical | Archived delegation analysis |
 | [`filename-review.md`](./filename-review.md) | Analysis | Historical | Review of filename conventions (completed 2026-01) |
 | [`parallel-agents-review.md`](./parallel-agents-review.md) | Analysis | Historical | Analysis of parallel agent usage across workflows |
 
@@ -47,10 +48,7 @@ This directory contains templates, rubrics, and analysis documents about the wor
 
 - **`sync-summary-template.md`** - Use when creating documentation sync reports
 
-- **`agent-flexibility-review.md`** - Reference when designing workflows with parallel agents. Provides:
-  - Guidelines for flexible agent spawning (not fixed numbers)
-  - Decision criteria for when to spawn additional agents
-  - Patterns for agent role assignment
+- **[Workflow applicability](./workflow-applicability.md)** — current sizing and delegation rules.
 
 ### Historical Files (For Reference Only)
 
