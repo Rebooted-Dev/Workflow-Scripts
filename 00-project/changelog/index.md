@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-12-25 | fixed | Repair archived plan links and setup anchor | fixed/2026-12-25-fixed-plan-and-setup-references.md | Two archive destinations and one section link |
 | 2026-12-25 | fixed | Enforce repository, validation and execution boundaries | fixed/2026-12-25-fixed-workflow-boundaries.md | Includes setup, sync, review, deployment examples and regression tests |
 | 2026-12-11 | improved | Strengthen AGENTS.md logging completion gate and container-workspace guidance in 01-setup-project.md | improved/2026-12-11-improved-setup-project-logging-compliance.md | Added container-workspace nested-AGENTS.md rule, pre-completion log-citation gate, and diff-time log check guidance |
 | 2026-12-07 | fixed | Fix macOS Electron guide v4.5 runnable, security, and distribution defects | fixed/2026-12-07-fixed-macos-electron-guide-v4-5-defects.md | v5.1: output dir/scripts, protocol traversal, signing/notarization, sizing, title bar, @electron/asar, wf logs |

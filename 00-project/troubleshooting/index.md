@@ -5,6 +5,7 @@ Chronological index of troubleshooting entries.
 
 | Date | Category | Title | File | Status |
 |------|----------|-------|------|--------|
+| 2026-12-25 | workflow | Old plan location and setup section number | workflow/2026-12-25-workflow-plan-and-setup-references.md | fixed |
 | 2026-12-25 | workflow | Unsafe target selection and incomplete validation | workflow/2026-12-25-workflow-boundaries.md | fixed |
 | 2026-12-07 | workflow | macOS Electron guide v4.5 had runnable, security, and distribution defects | workflow/2026-12-07-workflow-macos-electron-guide-v4-5-defects.md | resolved |
 | 2026-11-30 | workflow | health-check selftest fails on ubuntu when comparing dangling symlinks | workflow/2026-11-30-workflow-health-check-selftest-dangling-symlink-diff.md | resolved |
