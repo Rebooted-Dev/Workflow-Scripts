@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-12-26 | docs | Reconcile autonomous engineering and bounded learning | docs/2026-12-26-docs-unified-autonomy-plan.md | Unified T3 draft and source comparison |
 | 2026-12-26 | changed | Drop retained v1.81 stash | changed/2026-12-26-changed-drop-retained-v1-81-stash.md | Backup patch SHA matched; stash dropped; no content change |
 | 2026-12-25 | fixed | Repair archived plan links and setup anchor | fixed/2026-12-25-fixed-plan-and-setup-references.md | Two archive destinations and one section link |
 | 2026-12-25 | fixed | Enforce repository, validation and execution boundaries | fixed/2026-12-25-fixed-workflow-boundaries.md | Includes setup, sync, review, deployment examples and regression tests |

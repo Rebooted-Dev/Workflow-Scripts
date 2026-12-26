@@ -5,6 +5,7 @@ Chronological index of troubleshooting entries.
 
 | Date | Category | Title | File | Status |
 |------|----------|-------|------|--------|
+| 2026-12-26 | workflow | Original autonomy drafts use paths from the parent directory | workflow/2026-12-26-workflow-autonomy-source-paths.md | open — existing inputs |
 | 2026-12-25 | workflow | Old plan location and setup section number | workflow/2026-12-25-workflow-plan-and-setup-references.md | fixed |
 | 2026-12-25 | workflow | Unsafe target selection and incomplete validation | workflow/2026-12-25-workflow-boundaries.md | fixed |
 | 2026-12-07 | workflow | macOS Electron guide v4.5 had runnable, security, and distribution defects | workflow/2026-12-07-workflow-macos-electron-guide-v4-5-defects.md | resolved |
