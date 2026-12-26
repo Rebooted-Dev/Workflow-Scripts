@@ -8,6 +8,7 @@ When a plan is finished, file it **only through the canonical terminal gate** �
 
 ## Active
 
+- [ ] Review [Autonomous engineering with bounded agent learnings](autonomy-improvements/2026-12-26-unified-autonomy-and-agent-learnings-plan.md) as the proposed joint work queue for the two December drafts. — Open: pending — design review only; no pilot or implementation approved.
 - [ ] **Consumer health-check Deferred & Debt** (from completed [implementation plan](../plans-completed/implementation/2026-10-14-consumer-health-check-implementation-plan.md); triggers unchanged):
   - [ ] Windows symlink support — `scripts/validation/health-check.sh`; trigger: a Windows consumer is in scope; severity: low.
   - [ ] Machine-readable `--json` output — health-check CLI; trigger: another tool needs structured output; severity: low.

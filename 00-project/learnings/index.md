@@ -5,6 +5,7 @@ Chronological index of agent learnings.
 
 | Date       | Category | Title | File | Status |
 |-----------|----------|-------|------|--------|
+| 2026-12-26 | tooling | Check archive selection for independent plans in one folder | tooling/2026-12-26-tooling-nested-plan-archive-selection.md | NOTED |
 | 2026-11-30 | tooling | BSD vs util-linux script and dangling symlink diff exits | tooling/2026-11-30-tooling-bsd-vs-util-linux-script-and-dangling-diff.md | NOTED |
 | 2026-11-29 | tooling | Check shell conditional and heredoc boundaries | tooling/2026-11-29-tooling-shell-heredoc-if-syntax.md | NOTED |
 | 2026-11-29 | tooling | Wait before replacing a running script | tooling/2026-11-29-tooling-wait-before-replacing-running-script.md | NOTED |
