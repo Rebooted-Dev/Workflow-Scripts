@@ -5,6 +5,7 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-12-26 | changed | Drop retained v1.81 stash | changed/2026-12-26-changed-drop-retained-v1-81-stash.md | Backup patch SHA matched; stash dropped; no content change |
 | 2026-12-25 | fixed | Repair archived plan links and setup anchor | fixed/2026-12-25-fixed-plan-and-setup-references.md | Two archive destinations and one section link |
 | 2026-12-25 | fixed | Enforce repository, validation and execution boundaries | fixed/2026-12-25-fixed-workflow-boundaries.md | Includes setup, sync, review, deployment examples and regression tests |
 | 2026-12-11 | improved | Strengthen AGENTS.md logging completion gate and container-workspace guidance in 01-setup-project.md | improved/2026-12-11-improved-setup-project-logging-compliance.md | Added container-workspace nested-AGENTS.md rule, pre-completion log-citation gate, and diff-time log check guidance |
