@@ -5,6 +5,8 @@ Chronological index of agent learnings.
 
 | Date       | Category | Title | File | Status |
 |-----------|----------|-------|------|--------|
+| 2026-12-26 | workflow | Separate proposals that need independent review | workflow/2026-12-26-workflow-independent-proposal.md | NOTED |
+| 2026-12-26 | facts | Distinguish a local workflow checkout from a shared link | facts/2026-12-26-facts-workflow-checkout-identity.md | NOTED |
 | 2026-11-30 | tooling | BSD vs util-linux script and dangling symlink diff exits | tooling/2026-11-30-tooling-bsd-vs-util-linux-script-and-dangling-diff.md | NOTED |
 | 2026-11-29 | tooling | Check shell conditional and heredoc boundaries | tooling/2026-11-29-tooling-shell-heredoc-if-syntax.md | NOTED |
 | 2026-11-29 | tooling | Wait before replacing a running script | tooling/2026-11-29-tooling-wait-before-replacing-running-script.md | NOTED |

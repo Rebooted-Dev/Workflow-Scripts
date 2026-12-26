@@ -5,6 +5,8 @@ Chronological index of changelog entries and completed plans.
 
 | Date | Type | Title | File | Notes |
 |------|------|-------|------|-------|
+| 2026-12-26 | docs | Separate the December engineering proposal | [docs/2026-12-26-docs-separate-engineering-proposal.md](docs/2026-12-26-docs-separate-engineering-proposal.md) | Independent draft in plans/ |
+| 2026-12-26 | docs | Propose one approval for a bounded engineering outcome | [docs/2026-12-26-docs-bounded-engineering-autonomy.md](docs/2026-12-26-docs-bounded-engineering-autonomy.md) | Lifecycle and Shared-Links proposal only |
 | 2026-12-11 | improved | Strengthen AGENTS.md logging completion gate and container-workspace guidance in 01-setup-project.md | improved/2026-12-11-improved-setup-project-logging-compliance.md | Added container-workspace nested-AGENTS.md rule, pre-completion log-citation gate, and diff-time log check guidance |
 | 2026-12-07 | fixed | Fix macOS Electron guide v4.5 runnable, security, and distribution defects | fixed/2026-12-07-fixed-macos-electron-guide-v4-5-defects.md | v5.1: output dir/scripts, protocol traversal, signing/notarization, sizing, title bar, @electron/asar, wf logs |
 | 2026-12-07 | docs | File macOS Electron guide review report | docs/2026-12-07-docs-macos-electron-guide-review-report.md | 16 findings: 3 critical, 4 high, 7 medium, 2 low; v5.1 remediation logged separately |

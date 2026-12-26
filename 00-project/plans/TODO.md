@@ -8,6 +8,8 @@ When a plan is finished, file it **only through the canonical terminal gate** �
 
 ## Active
 
+- [ ] Review [Autonomous engineering and shared skills](2026-12-26-autonomous-engineering-and-shared-skills-proposal.md) separately from the July redesign. Open: pending owner review; no pilot authorized.
+
 - [ ] **Consumer health-check Deferred & Debt** (from completed [implementation plan](../plans-completed/implementation/2026-10-14-consumer-health-check-implementation-plan.md); triggers unchanged):
   - [ ] Windows symlink support — `scripts/validation/health-check.sh`; trigger: a Windows consumer is in scope; severity: low.
   - [ ] Machine-readable `--json` output — health-check CLI; trigger: another tool needs structured output; severity: low.
