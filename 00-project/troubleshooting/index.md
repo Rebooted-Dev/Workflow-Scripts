@@ -5,6 +5,7 @@ Chronological index of troubleshooting entries.
 
 | Date | Category | Title | File | Status |
 |------|----------|-------|------|--------|
+| 2026-12-26 | workflow | December recommendations were embedded in a July proposal | [workflow/2026-12-26-workflow-proposal-separation.md](workflow/2026-12-26-workflow-proposal-separation.md) | resolved |
 | 2026-12-26 | workflow | Lifecycle proposal pointed to the former active quality plan | [workflow/2026-12-26-workflow-lifecycle-plan-links.md](workflow/2026-12-26-workflow-lifecycle-plan-links.md) | resolved |
 | 2026-12-07 | workflow | macOS Electron guide v4.5 had runnable, security, and distribution defects | workflow/2026-12-07-workflow-macos-electron-guide-v4-5-defects.md | resolved || 2026-11-30 | workflow | health-check selftest fails on ubuntu when comparing dangling symlinks | workflow/2026-11-30-workflow-health-check-selftest-dangling-symlink-diff.md | resolved |
 | 2026-11-30 | workflow | wf validate flagged literal Markdown link examples inside inline code spans | workflow/2026-11-30-workflow-wf-validate-inline-code-links.md | fixed |

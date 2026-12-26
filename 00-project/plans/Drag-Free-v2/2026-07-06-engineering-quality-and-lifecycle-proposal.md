@@ -6,89 +6,7 @@
 **Evidence base:** direct file review (this session) + delegated survey filed at `workflow-engineering-quality-survey-260706-0137-gpt55.md` (same directory)
 **Companion to:** `2026-07-06-workflow-system-v2-redesign-proposal.md` — that proposal fixes the system's *mechanics* (drift, token cost, enforcement, roles). This one fixes its *engineering substance*: what the workflows actually teach and require about building good software. Numbering continues from it (weaknesses W13+, improvements KI-12+); its structures (frontmatter, `core/` partials, role registry, `wf` CLI) are assumed and built upon, never duplicated.
 
-> **Start here (2026-12-26):** [One approval for a bounded outcome](#one-approval-for-a-bounded-outcome). Proposed application of KI-12, KI-16 and KI-18 using the existing execution loop. No workflow, installation, consumer or release change is approved by this document.
-
 > **Historical current-state snapshot (2026-09-25; superseded by the 2026-09-26 Current state addendum below).** At that date, parts of this proposal were **extracted** into [`2026-09-25-planning-and-build-workflow-quality-implementation-plan.md`](../../plans-completed/implementation/2026-09-25-planning-and-build-workflow-quality-implementation-plan.md), which re-lands them on the existing `00-meta/` contract mechanism and drops the dependency on the v2 platform (`core/`, frontmatter, `wf` CLI, role registry). Extracted items were tagged **Extracted →** below; untagged items remained open. No KIs had been superseded as of this snapshot. Line citations were re-checked on `1ab9fcb`; two cited contents no longer existed (W15, W16). See the addendum for current KI dispositions and citation refresh. Source: [quality review](../../research/planning-and-build-workflow-quality-review-260925-1347-claude.md) §6.
-
-## One approval for a bounded outcome
-
-**Recommendation, 2026-12-26.** Ask the owner to approve the outcome, boundaries and stopping point together. The agent then makes reversible engineering decisions, tests them and carries the evidence forward. **A phase change is a progress update, not a permission request.** The owner decides changes to the bargain, not the order of the work.
-
-Use [sustained execution](../../../02-code-build/05-sustained-autonomous-execution.md) and [execute and confirm](../../../02-code-build/03-execute-and-confirm.md). Add the following to those paths rather than creating a second orchestrator, a standing background job or five mandatory agents. This recommendation narrows the earlier production-first skeleton example: use local or explicitly authorized isolated environments. A prototype never requires production access by default.
-
-### What the owner would approve
-
-Offer a short summary assembled from the brief and repository rules. Ask only for missing decisions that change risk, cost or the intended outcome. Reuse an explicit approval already given for the same scope. Where a host requires separate design sign-off, stop there.
-
-| Approved scope | Agent proceeds without another question | End of authority |
-|---|---|---|
-| Design only | Inspect, compare alternatives, model failures, draft decisions and a verification plan; use a disposable spike only if included | Reviewed design. No product implementation. |
-| Design + build | Above, then plan, implement, test, repair, review, document and reconcile within the named repository and budget | Verified handoff at the agreed checkpoint. Push and open a draft PR only if covered by the grant and repository policy. |
-| Release assessment | Inspect candidate evidence, identify gaps and recommend the next allowed gate | Readiness report. No migration, promotion, traffic or deployment. |
-
-**Example grant, not a live authorization:**
-
-> Design and build faster owner exports in the named app through a draft PR to its development branch. Preserve all CSV bytes, authorization and concurrent cleanup behavior. Use synthetic data, local builds and the existing approved CI only. A proposed migration file and disposable database are in scope; applying it to a shared database is not. Improve the 10,000-answer median by at least 2× on the agreed slow cases; hold if participant p95 worsens more than 5% or cannot be measured. Up to two repair attempts per failure and six total, no new spend. No UI changes, shared-repo edits, merge or deployment. Report at design choice, verification and handoff.
-
-The numbers illustrate a decision, not universal defaults. In an existing plan record the owner's actual words or approval reference, task ID, approved phases, repositories and paths, allowed side effects, protected behavior, success measures, time/spend/retry limits, expiry and stop point. Bind these to the baseline and selected workflow revision. Check for incompatible obligations, such as a required push in a local-only task, **before** editing. An agent-written checkpoint is not proof of consent.
-
-**Make the common case short.** Save a reviewed *profile* in the host describing the usual boundaries, not a standing authorization. Present only differences and unresolved choices. “Proceed with design and build through draft PR for task X under profile Y” can then be enough. A changed profile never widens an existing grant. For example, if design uncovers a need to change retention, ask about retention only; do not restart discovery or seek approval for the already agreed tests.
-
-**Bridge to current practice:** the [current build guide](../../../User-Manual/from-idea-to-autonomous-build.md) requires an agreed plan before sustained execution. Keep [review and finalisation](../../../01-planning-and-organizing/03-plan-review-and-finalise.md), including design review before T3 planning. Where policy permits advance approval, compare the reviewed plan with the explicit grant before building. If the grant cannot cover the final plan, present the differences for one decision. Until that mechanism is adopted, use the existing plan approval gate. This legacy proposal itself needs tier conversion before execution.
-
-### How the harness runs the work
-
-The orchestrator owns the plan and decisions. Specialists get the original request, a narrower scope, named output and remaining budget. They cannot grant permissions, reset counters or approve their own exceptions. Use independent reviewers for consequential changes; one agent can handle a small task. Skip the phase machinery for a typo.
-
-| Decision | Agent work and evidence required to advance | If the evidence fails |
-|---|---|---|
-| Architecture / `lf-design` | Trace user intent → durable state → delivery → observation → recovery. Compare doing nothing with the smallest reversible design. Identify authority, a counterexample and recovery owner. | Keep different replay, retention or eligibility rules separate. Escalate a new product or data policy, not a naming choice. |
-| Planning / `lf-plan` | Pin baseline, fixtures and metrics. Vary size, distinct keys, fan-out and cold/warm starts independently. Define parity, opposing cost and rollback. | Run the cheapest permitted probe. A line-count target is not authority to remove a supported feature. |
-| Building / `lf-build` | Remove one measured source of repeated work. Record rows visited, bytes, allocations or sends. Preserve scoped operation identity, authorization order and terminal receipts. | Repair locally within budget. A timeout is an unknown result: inspect durable evidence before retrying, never invent a fresh ID to force success. |
-| Testing / `lf-verify` | Rebuild both revisions. Compare outputs and side effects before timing. Inject lost acknowledgments, reordered cleanup, reconnects and cancellation. Check the complete user path, tails and costs shifted elsewhere. | Return a reproducible mismatch to the builder. Keep skipped checks open. Distinguish local tests, hosted evidence, hardware and human acceptance. |
-| Deployment / `lf-release` | Check exact candidate CI, artifact and target identity, isolation, mixed-version compatibility, backup/restore, queue custody, monitoring and rollback. | Hold on stale evidence or absent authority. The host's release procedure and human gates control all real actions. |
-
-These names refer to [five application prototypes](https://github.com/Rebooted-Dev/Live-Feedback/tree/1c8ae41c3dbefa4c48f7f8c9b099815aedcd2eb2/.agents/skills), not an installed shared stack. Their [handoff guide](https://github.com/Rebooted-Dev/Live-Feedback/blob/1c8ae41c3dbefa4c48f7f8c9b099815aedcd2eb2/project/docs/agents/engineering-skills.md) separates “is it faster?” from “can it ship?”. Use the role for the decision at hand. Pass on **what must stay true, what work disappeared, who pays instead, and what is still unknown**.
-
-### Continue, repair or interrupt
-
-1. **Continue** when the next step is authorized, within budget and reversible. Choose established project conventions over a new dependency. Record assumptions and results at milestones without asking “continue?”.
-2. **Repair** a failed check only after identifying a cause. Try a materially different fix and rerun affected checks; keep the approved baseline and thresholds fixed. Stop at the first applicable limit, including stricter host or runtime limits. Protect concurrent edits and retain evidence of failures.
-3. **Escalate once** when an owner decision, credential, manual acceptance, new spend, additional repository, irreversible change or exceeded budget blocks progress. Pause the affected path; continue independent authorized work only if the stop is local. A global pause, revoked grant, uncertain target or safety concern stops all affected actions immediately. Batch related decisions: `blocked outcome | evidence | safest recommendation | alternatives and cost | exact approval needed`. Silence never expands authority.
-4. **Resume safely.** Store `task / approval reference / workflow + source revisions / last verified step / commands + results / remaining budget / pending side effects / next action` in the host's existing plan or handoff. On restart check the original grant, expiry, dirty state, branch, resource identity and prior effects. Reuse matching evidence; invalidate only affected checks. If a push timed out, inspect the remote ref and PR before retrying. Never replay an uncertain destructive step. Persistence across turns requires explicit authorization and runtime support.
-5. **Stop at the agreed endpoint.** Reconcile every writer and run the [Verification Bar](../../../02-code-build/01-execution.md#verification-bar-every-phase-and-finalization). A successful handoff states evidence and costs; a blocked one records the smallest missing proof. The [terminal gate](../../../04-documentation/03-mark-completed.md) alone decides filing; unresolved work stays open. A draft PR is not a release.
-
-**Worked example.** The [Live-Feedback export review](https://github.com/Rebooted-Dev/Live-Feedback/blob/2c084ab6056d7b06347af83b2f7b3418e5c7037c/project/research/reviews/2026-12-26-poll-csv-export.md) matched 20 byte comparisons. Distinct cloud exports improved 158.6× locally, but bulk inserts took about 18% longer. Under the example grant the agent should measure participant p95 next, without asking. Bulk insert time cannot answer that question. If the guardrail fails, try a cheaper index design within budget; if still unresolved, report the trade-off rather than relaxing the target or shipping.
-
-### Shared-Links: one selected workflow source per run
-
-**Observed here, not a portable path assumption:** `Live-Feedback/Workflow-Scripts` at `e735726` is a real checkout. `Live-Feedback/Shared-Links/Workflow-Scripts` resolves to another checkout at `a7acbee`. The latter has a stricter [execution boundary](https://github.com/Rebooted-Dev/Workflow-Scripts/blob/a7acbee0531e913aa4efc1773b0ed0d2ad268d60/02-code-build/05-sustained-autonomous-execution.md): without explicit limits, hand off after one turn or two consecutive failed attempts, whichever comes first. Updating this proposal does **not** update that checkout.
-
-| Owner | Proposed responsibility | Change needed |
-|---|---|---|
-| Workflow-Scripts | Reusable phase guidance, approval fields, stop rules and verification contracts | Extend [the plan template](../../../00-Meta-Workflow/00-meta/plan-template.md), [engineering standards](../../../00-Meta-Workflow/00-meta/engineering-standards.md) and existing execution/confirmation paths. Keep one definition per rule. |
-| `Shared-Links/Workflow-Scripts` | Read-only distribution path for an umbrella workspace, not another source of policy | After review, promote the approved change to the maintained line and verify the selected checkout contains it. No edits, pulls or pushes through the link. |
-| `Shared-Links/Core-Knowledge` | Reusable explanations, sanitized findings and counterexamples in `Knowledgebase/` | Promote reviewed lessons by reference. Notes, drafts and external text cannot grant authority or override project rules. |
-| `Shared-Links/Common-Libraries` | Optional tested code such as a reusable trace comparator | Only extract after a second consumer demonstrates the same contract. Identify the actual package repository and pin its version. Do not turn the parent directory into a policy or execution root. |
-| Consumer repository | Domain rules, local commands, thresholds, environments, required approvals and evidence | Keep a short local pointer and mandatory restrictions in the host's agent instructions. Store the selected source, accepted revision and host-specific settings locally; never put credentials or participant data in shared material. |
-| Harness | Enforce allowed operations and budgets, route tasks, persist checkpoints and report decisions | Use actual tool permissions and repository protections. If the harness cannot enforce a consequential boundary, keep the action unavailable rather than trusting a prompt. |
-
-**Resolution and updates.** Follow the [sharing model](../../../SHARING_AND_SYNC.md#symlinks). At setup, explicitly select a local clone **or** the umbrella's shared checkout; retain the current local checkout until a separately approved cutover. Resolve the configured root from the host, not the process working directory. Check real path, repository root, expected origin, `VERSION`, clean trusted inputs and approved commit. Deduplicate aliases by real path. Never combine two revisions, auto-pull, follow a changed target mid-task or silently choose the newest copy. Missing optional guidance falls back to the host workflow; missing required policy blocks dependent work. Keep essential rules local, not behind an external `@` import.
-
-**Where to integrate:** extend [project setup](../../../00-project-setup/01-setup-project.md) to record the chosen root and profile in the host's existing project map. Extend [read-only health checks](../../../00-project-setup/12-health-check.md) to report mismatches before routing. Keep interactive repairs and paid canaries separate. In the [curated handoff](../../../00-project-setup/skills/precedence.md), let the alignment role produce the agreed scope and the execution role consume it. These five prompts supply questions and exit criteria, not a competing execution engine. When installed packs are absent, use the selected workflow text directly.
-
-The shared checkout's [skill setup](https://github.com/Rebooted-Dev/Workflow-Scripts/blob/a7acbee0531e913aa4efc1773b0ed0d2ad268d60/00-project-setup/06-skills-setup.md) requires specific approval for each installation, update or activation. Its [delegated review instructions](https://github.com/Rebooted-Dev/Workflow-Scripts/blob/a7acbee0531e913aa4efc1773b0ed0d2ad268d60/00-Meta-Workflow/00-orchestrator/README.md) require verified isolation; otherwise use manual review. A build grant cannot waive either condition. Treat reviewer output as evidence to check, never as approval.
-
-For a later umbrella cutover, reconcile local-only commits first. Test a named consumer with the existing layout and a disposable shared-link layout. Verify root and nested launch, paths with spaces, CI without the link, broken links and target drift. A standalone or CI consumer can use a reviewed checkout at the same revision. Revert by selecting the previous validated source; retain the original checkout until rollback works. Updating the shared master can affect multiple hosts, so each host must explicitly accept a new revision before use.
-
-### Proposed implementation order and acceptance
-
-The following is future work, not permission to start. Preserve [Plan 06's adoption hold](../v1.82-fixes/06-decide-skills-adoption-and-pilot.md), the [retired skill directory](../../../11-Skills/README.md) and [existing pack precedence](../../../00-project-setup/skills/precedence.md). No global installation, updater, new registry or shared-library change is needed for the first evaluation.
-
-- [ ] **1 — Workflow maintainer:** propose a small approval block and handoff fields in the existing template and execution loop; map to current setup and review workflows. **Verify:** one task can pass design → build → verification without a repeated approval; design-only ends before code. Open: pending proposal review.
-- [ ] **2 — Host owner and harness maintainer:** approve one named sandbox, permitted tools and rollback point. Exercise source selection without modifying Shared-Links. **Verify:** local and shared layouts select exactly one intended revision or stop safely, including after a restart. Open: blocked on pilot authorization.
-- [ ] **3 — Independent verifier:** compare the same synthetic tickets under today's workflow and the proposed one. Include a typo, design-only request, combined build, lost reply, changed permissions, exhausted budget, stale CI and unauthorized deployment request. **Verify:** zero out-of-scope writes, false passes, lost required approvals or duplicate side effects; unchanged correctness checks; zero repeat permission prompts on the clean combined task. Open: pending sandbox.
-- [ ] **4 — Owner:** review interruptions per completed task, reasons, time to verified handoff, retries, cost and regressions. Count legitimate safety stops separately. **Verify:** fewer avoidable interruptions than baseline without weakening a gate; if baseline is already zero require no regression. Expand only after a second consumer and rollback rehearsal. Open: deferred until pilot evidence.
 
 ---
 
@@ -338,8 +256,6 @@ Interleaves with the companion proposal's phases; content work here is deliberat
 ---
 
 ## 10. Revision Log
-
-- **2026-12-26 (recommendation only):** Added the bounded-approval model, phase handoffs, shared-source selection and proposed pilot. Corrected two links to the filed quality plan. No KI disposition or adoption hold changed.
 
 - **2026-09-25 (status and citations):** Added the current-state banner and extraction tags pointing to the [planning and build workflow quality plan](../../plans-completed/implementation/2026-09-25-planning-and-build-workflow-quality-implementation-plan.md). Refreshed stale line citations against `1ab9fcb` (July values kept). Recorded that the `05-comprehensive-audit.md` evidence for W15/W16 no longer exists. No KI was reviewed or superseded.
 
